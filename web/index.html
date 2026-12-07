@@ -484,8 +484,9 @@
                 if (d.exists) {
                     try { await AUTH.signOut(); } catch (e) {}
                     localStorage.removeItem('chat_app_user');
+                    currentUser = null;
+                    showAuth();
                     alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
-                    location.reload();
                     return true;
                 }
             } catch (e) {}
@@ -495,7 +496,8 @@
         AUTH.onAuthStateChanged(function (u) {
             if (!u && localStorage.getItem('chat_app_user')) {
                 localStorage.removeItem('chat_app_user');
-                location.reload();
+                currentUser = null;
+                showAuth();
                 return;
             }
             if (u) { _refuseDeleted(u); setTimeout(nativeBind, 300); }
@@ -590,14 +592,16 @@
             </span>`;
         }
 
-        if (currentUser) {
+        /* التنقل بين الشاشات جوه الصفحة نفسها — من غير أي reload (الـreload في التطبيق كان بيروح لصفحة 404) */
+        function showApp() {
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-chat-app').classList.remove('hidden');
-            document.getElementById('my-display-username').textContent = currentUser;
+            document.getElementById('my-display-username').textContent = currentUser || '';
             loadMyUserData();
             initPresence();
             nativeBind();
             nativeEnsureNotifications();
+            watchDeletedAccount();
             try {
                 if (NATIVE && typeof NATIVE.consumePendingChat === 'function') {
                     const pc = NATIVE.consumePendingChat();
@@ -606,9 +610,35 @@
             } catch (e) {}
             loadChatsList();
             initStoriesListener();
-        } else {
-            document.getElementById('auth-screen').classList.remove('hidden');
         }
+        function showAuth() {
+            document.getElementById('main-chat-app').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            const lp = document.getElementById('login-pass'); if (lp) lp.value = '';
+            const rp = document.getElementById('reg-pass'); if (rp) rp.value = '';
+            const rc = document.getElementById('reg-confirm-pass'); if (rc) rc.value = '';
+        }
+
+        /* لو الإدارة مسحت الحساب: أي جلسة مفتوحة تقفل في نفس اللحظة وترجع لشاشة الدخول */
+        let _delWatch = null;
+        function watchDeletedAccount() {
+            if (_delWatch) return;
+            try {
+                if (!AUTH.currentUser) return;
+                _delWatch = FS.collection('deleted_uids').doc(AUTH.currentUser.uid).onSnapshot(function (d) {
+                    if (d && d.exists) {
+                        _delWatch = null;
+                        try { AUTH.signOut(); } catch (e) {}
+                        localStorage.removeItem('chat_app_user');
+                        currentUser = null;
+                        showAuth();
+                        alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
+                    }
+                });
+            } catch (e) {}
+        }
+
+        if (currentUser) { showApp(); } else { showAuth(); }
         
         function formatUsername(userStr) {
             userStr = userStr.trim();
@@ -715,7 +745,8 @@
                     return;
                 }
                 localStorage.setItem('chat_app_user', u);
-                location.reload();
+                currentUser = u;
+                showApp();
             } catch (err) {
                 const c = (err && err.code) || '';
                 let m = 'اسم المستخدم أو كلمة المرور غلط';
@@ -747,7 +778,8 @@
                 await FS.collection('users').doc(cred.user.uid).set({ username: key, name: '@' + key, avatar: '', createdAt: Date.now() });
                 await db.ref('chat_users/' + u).set({ avatar: '', verified: false, online: true });
                 localStorage.setItem('chat_app_user', u);
-                location.reload();
+                currentUser = u;
+                showApp();
             } catch (err) {
                 alert(err && err.code === 'auth/email-already-in-use' ? 'اسم المستخدم مستخدم مسبقاً' : ('مش قادر أعمل الحساب: ' + (err && err.message ? err.message : err)));
             }
@@ -1663,14 +1695,25 @@
                     await db.ref('chat_users/' + newUser).set({ avatar: oldAvatar, verified: oldVerified, online: true });
                     await db.ref('chat_users/' + currentUser).remove();
                     localStorage.setItem('chat_app_user', newUser);
+                    currentUser = newUser;
                 }
             } catch (err) {
                 alert('مش قادر أحفظ: ' + (err && err.message ? err.message : err));
             }
-            location.reload();
+            document.getElementById('my-display-username').textContent = currentUser || '';
+            loadMyUserData();
+            loadChatsList();
         }
 
-        function logout() { try { AUTH.signOut(); } catch(e){} localStorage.removeItem('chat_app_user'); location.reload(); }
+        function logout() {
+            try { AUTH.signOut(); } catch(e){}
+            localStorage.removeItem('chat_app_user');
+            currentUser = null;
+            activePeer = null;
+            if (_delWatch) { try { _delWatch(); } catch(e){} _delWatch = null; }
+            try { closeChatRoom(); } catch(e){}
+            showAuth();
+        }
     </script>
 </body>
 </html>

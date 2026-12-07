@@ -45,7 +45,7 @@ class WebUiActivity : Activity() {
     private var rootView: android.widget.FrameLayout? = null
 
     companion object {
-        private const val ASSET_BASE = "https://ahmdtamrahmdsyd-prog.github.io/"
+        private const val ASSET_BASE = "https://ahmdtamrahmdsyd-prog.github.io/tajriba-app/"
     }
 
     @SuppressLint("SetJavaScriptEnabled")
