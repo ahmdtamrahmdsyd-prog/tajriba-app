@@ -45,11 +45,34 @@ def inline_css_fonts(css, base_dir):
     return re.sub(r"url\(([^)]+)\)", repl, css)
 
 
+def prune_icon_fonts(css):
+    """الصفحة بتستخدم fa-solid بس، فبنشيل عائلات الأيقونات اللي مش مستخدمة —
+    نفس ملفات الخطوط كانت بتتحط في الصفحه ٣ و٤ مرات، وده كان بيضخّمها ~١ ميجا."""
+    blocks = re.findall(r"@font-face\{[^}]*\}", css)
+    if not blocks:
+        return css
+    keep = []
+    for b in blocks:
+        fam = re.search(r"font-family:\s*'?([^;']+)", b)
+        wt = re.search(r"font-weight:\s*([^;]+)", b)
+        name = (fam.group(1) if fam else "").strip().strip('"')
+        weight = (wt.group(1) if wt else "").strip()
+        if name == "Font Awesome 6 Free" and weight == "900":
+            keep.append(b)
+    if not keep:
+        return css
+    out = css
+    for b in blocks:
+        if b not in keep:
+            out = out.replace(b, "", 1)
+    return out
+
+
 def main():
     html = read(SRC)
 
     tw = read(os.path.join(VENDOR, "tailwind.css"))
-    fa = inline_css_fonts(read(os.path.join(VENDOR, "fa", "all.min.css")), os.path.join(VENDOR, "fa"))
+    fa = inline_css_fonts(prune_icon_fonts(read(os.path.join(VENDOR, "fa", "all.min.css"))), os.path.join(VENDOR, "fa"))
     cairo = inline_css_fonts(read(os.path.join(VENDOR, "cairo.css")), os.path.join(VENDOR, "cairo"))
 
     app_js = read(os.path.join(VENDOR, "firebase-app-compat.js"))
