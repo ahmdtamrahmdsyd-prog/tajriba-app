@@ -290,6 +290,109 @@
             <button onclick="modalStartChat()" class="w-full py-3.5 neon-btn text-white font-black rounded-2xl text-xs cursor-pointer shadow-lg">بدء الدردشة فوراً</button>
         </div>
     </div>
+    <script>
+    /* ===== رسم فوري من الكاش: القايمة وصورة صاحب الحساب قبل أي نت وقبل أي مكتبة ===== */
+    (function () {
+        var t0 = (window.performance && performance.now) ? performance.now() : 0;
+        var BADGE = '<span class="inline-flex items-center justify-center text-sky-400 text-xs ml-1 relative" title="حساب موثق"><i class="fa-solid fa-award text-sm"></i><i class="fa-solid fa-check text-[8px] text-white absolute"></i></span>';
+
+        function cardId(peer) { return 'chat-card-' + String(peer).replace(/[^a-zA-Z0-9]/g, '_'); }
+
+        window.__chatRowBuild = function (peer) {
+            var w = document.createElement('div');
+            w.id = cardId(peer);
+            w.setAttribute('data-peer', peer);
+            w.setAttribute('data-open', '0');
+            w.className = 'relative overflow-hidden rounded-3xl';
+            w.innerHTML = ''
+              + '<button class="chat-del absolute top-0 bottom-0" style="left:0;width:88px;z-index:1;display:flex;align-items:center;justify-content:center;background:rgba(127,29,29,.55);color:#fda4af;font-size:14px;border:0"><i class="fa-solid fa-trash-can"></i></button>'
+              + '<div class="chat-row-inner cyber-glass p-4 rounded-3xl flex items-center justify-between gap-3.5 cursor-pointer" style="position:relative;z-index:2;background:linear-gradient(145deg,rgba(17,24,39,.98),rgba(15,23,42,.98));transition:transform .18s ease;transform:translateX(0)">'
+              +   '<div class="flex items-center gap-3.5 flex-1 chat-open">'
+              +     '<div class="w-13 h-13 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-md overflow-hidden shrink-0 border border-blue-400/30 chat-avatar"></div>'
+              +     '<div class="truncate flex-1">'
+              +       '<div class="flex items-center gap-1"><h4 class="text-xs font-black text-white truncate chat-name"></h4><span class="chat-verified"></span></div>'
+              +       '<p class="text-[11px] text-slate-400 truncate mt-1 font-medium chat-last"></p>'
+              +     '</div>'
+              +   '</div>'
+              +   '<div class="flex items-center gap-3">'
+              +     '<span class="chat-unread"></span>'
+              +     '<span class="text-[9px] text-slate-500 font-bold shrink-0 chat-time"></span>'
+              +   '</div>'
+              + '</div>';
+            return w;
+        };
+
+        window.__chatRowFill = function (wrap, d) {
+            if (!wrap || !d) return;
+            var nameEl = wrap.querySelector('.chat-name');
+            var lastEl = wrap.querySelector('.chat-last');
+            var timeEl = wrap.querySelector('.chat-time');
+            var avEl = wrap.querySelector('.chat-avatar');
+            var verEl = wrap.querySelector('.chat-verified');
+            var unEl = wrap.querySelector('.chat-unread');
+            if (d.peer !== undefined && nameEl && nameEl.textContent !== d.peer) nameEl.textContent = d.peer;
+            if (d.lastMsg !== undefined && lastEl && lastEl.textContent !== d.lastMsg) lastEl.textContent = d.lastMsg;
+            if (d.time !== undefined && timeEl) {
+                var t = d.time ? new Date(d.time).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
+                if (timeEl.textContent !== t) timeEl.textContent = t;
+            }
+            if (d.avatar !== undefined && avEl && avEl.getAttribute('data-av') !== String(d.avatar || '')) {
+                avEl.setAttribute('data-av', String(d.avatar || ''));
+                avEl.innerHTML = d.avatar
+                    ? '<img src="' + d.avatar + '" class="w-full h-full object-cover">'
+                    : '<span class="font-black text-sm">' + String(d.peer || '').replace('@', '').charAt(0).toUpperCase() + '</span>';
+            }
+            if (d.verified !== undefined && verEl && verEl.getAttribute('data-v') !== String(d.verified === true)) {
+                verEl.setAttribute('data-v', String(d.verified === true));
+                verEl.innerHTML = d.verified === true ? (window.getVerifyBadgeHTML ? window.getVerifyBadgeHTML() : BADGE) : '';
+            }
+            if (d.unread !== undefined && unEl) {
+                var html = d.unread > 0
+                    ? '<span class="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-lg">' + d.unread + '</span>'
+                    : '';
+                if (unEl.innerHTML !== html) unEl.innerHTML = html;
+            }
+        };
+
+        try {
+            var me = JSON.parse(localStorage.getItem('me_cache_v1') || 'null');
+            if (me) {
+                var nm = document.getElementById('my-display-username');
+                if (nm && me.name) nm.textContent = me.name;
+                var hi = document.getElementById('my-header-avatar-img');
+                var ht = document.getElementById('my-header-avatar-initial');
+                if (me.avatar && hi && ht) {
+                    hi.src = me.avatar; hi.classList.remove('hidden'); ht.classList.add('hidden');
+                } else if (ht) {
+                    ht.textContent = String(me.name || 'U').replace('@', '').charAt(0).toUpperCase();
+                }
+                var hb = document.getElementById('my-verify-badge-header');
+                if (hb && me.verified === true) { hb.innerHTML = BADGE; hb.classList.remove('hidden'); }
+            }
+        } catch (e) {}
+
+        try {
+            var box = document.getElementById('chats-list');
+            var cached = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || [];
+            if (box && cached.length) {
+                var ph = box.querySelector('.text-center');
+                if (ph) ph.remove();
+                for (var i = 0; i < cached.length; i++) {
+                    var c = cached[i];
+                    if (!c || !c.peer) continue;
+                    var el = window.__chatRowBuild(c.peer);
+                    window.__chatRowFill(el, c);
+                    el.setAttribute('data-t', String(c.time || 0));
+                    box.appendChild(el);
+                }
+                box.setAttribute('data-painted', '1');
+            }
+        } catch (e) {}
+
+        window.__firstPaintAt = t0;
+        try { document.documentElement.setAttribute('data-first-paint', String(Math.round(t0))); } catch (e) {}
+    })();
+    </script>
         <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -683,6 +786,7 @@
             db.ref('chat_users/' + currentUser).on('value', snap => {
                 const uData = snap.val() || {};
                 updateAvatarUI(uData.avatar, currentUser);
+                try { localStorage.setItem('me_cache_v1', JSON.stringify({ name: currentUser, avatar: uData.avatar || '', verified: uData.verified === true })); } catch (e) {}
                 const badgeEl = document.getElementById('my-verify-badge-header');
                 if (uData.verified === true) {
                     badgeEl.innerHTML = getVerifyBadgeHTML();
@@ -1627,57 +1731,15 @@
             if(!container) return null;
             let wrap = chatRowEl(peer);
             if(!wrap){
-                wrap = document.createElement('div');
-                wrap.id = chatCardId(peer);
-                wrap.setAttribute('data-peer', peer);
-                wrap.setAttribute('data-open', '0');
-                wrap.className = 'relative overflow-hidden rounded-3xl';
-                wrap.innerHTML = ''
-                  + '<button class="chat-del absolute top-0 bottom-0" style="left:0;width:88px;z-index:1;display:flex;align-items:center;justify-content:center;background:rgba(127,29,29,.55);color:#fda4af;font-size:14px;border:0"><i class="fa-solid fa-trash-can"></i></button>'
-                  + '<div class="chat-row-inner cyber-glass p-4 rounded-3xl flex items-center justify-between gap-3.5 cursor-pointer" style="position:relative;z-index:2;background:linear-gradient(145deg,rgba(17,24,39,.98),rgba(15,23,42,.98));transition:transform .18s ease;transform:translateX(0)">'
-                  +   '<div class="flex items-center gap-3.5 flex-1 chat-open">'
-                  +     '<div class="w-13 h-13 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-md overflow-hidden shrink-0 border border-blue-400/30 chat-avatar"></div>'
-                  +     '<div class="truncate flex-1">'
-                  +       '<div class="flex items-center gap-1"><h4 class="text-xs font-black text-white truncate chat-name"></h4><span class="chat-verified"></span></div>'
-                  +       '<p class="text-[11px] text-slate-400 truncate mt-1 font-medium chat-last"></p>'
-                  +     '</div>'
-                  +   '</div>'
-                  +   '<div class="flex items-center gap-3">'
-                  +     '<span class="chat-unread"></span>'
-                  +     '<span class="text-[9px] text-slate-500 font-bold shrink-0 chat-time"></span>'
-                  +   '</div>'
-                  + '</div>';
+                wrap = (window.__chatRowBuild ? window.__chatRowBuild(peer) : null);
+                if(!wrap) return null;
                 container.appendChild(wrap);
                 CHAT_ROWS[peer] = wrap;
+            }
+            if(window.__chatRowFill) window.__chatRowFill(wrap, Object.assign({ peer: peer }, d));
+            if(wrap.getAttribute('data-gesture') !== '1'){
                 attachChatRowGesture(wrap, peer);
-            }
-            const nameEl = wrap.querySelector('.chat-name');
-            const lastEl = wrap.querySelector('.chat-last');
-            const timeEl = wrap.querySelector('.chat-time');
-            const avEl = wrap.querySelector('.chat-avatar');
-            const verEl = wrap.querySelector('.chat-verified');
-            const unEl = wrap.querySelector('.chat-unread');
-            if(nameEl && nameEl.textContent !== peer) nameEl.textContent = peer;
-            if(d.lastMsg !== undefined && lastEl && lastEl.textContent !== d.lastMsg) lastEl.textContent = d.lastMsg;
-            if(d.time !== undefined && timeEl){
-                const t = d.time ? new Date(d.time).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'}) : '';
-                if(timeEl.textContent !== t) timeEl.textContent = t;
-            }
-            if(d.avatar !== undefined && avEl && avEl.getAttribute('data-av') !== String(d.avatar || '')){
-                avEl.setAttribute('data-av', String(d.avatar || ''));
-                avEl.innerHTML = d.avatar
-                    ? '<img src="' + d.avatar + '" class="w-full h-full object-cover">'
-                    : '<span class="font-black text-sm">' + String(peer).replace('@','').charAt(0).toUpperCase() + '</span>';
-            }
-            if(d.verified !== undefined && verEl && verEl.getAttribute('data-v') !== String(d.verified === true)){
-                verEl.setAttribute('data-v', String(d.verified === true));
-                verEl.innerHTML = d.verified === true ? getVerifyBadgeHTML() : '';
-            }
-            if(d.unread !== undefined && unEl){
-                const html = d.unread > 0
-                    ? '<span class="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-lg">' + d.unread + '</span>'
-                    : '';
-                if(unEl.innerHTML !== html) unEl.innerHTML = html;
+                wrap.setAttribute('data-gesture', '1');
             }
             return wrap;
         }
