@@ -1,9 +1,15 @@
 package com.mohmed.tajriba
 
 import android.app.Activity
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -44,13 +50,16 @@ class MainActivity : Activity() {
     private lateinit var sectionView: LinearLayout
     private lateinit var actionButton: Button
     private lateinit var statusView: TextView
+    private lateinit var notifStatus: TextView
     private lateinit var rawView: TextView
 
     private var accentColor: Int = Color.parseColor("#0B7A5B")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Notifier.ensureChannel(this)
         buildUi()
+        askNotificationPermission()
         loadConfig()
     }
 
@@ -177,6 +186,13 @@ class MainActivity : Activity() {
         statusView.text = "جاري القراءة من السيرفر…"
         content.addView(statusView)
 
+        notifStatus = TextView(this)
+        notifStatus.setTextColor(Color.parseColor("#6B7280"))
+        notifStatus.textSize = 12f
+        notifStatus.setPadding(0, dp(10), 0, 0)
+        notifStatus.text = "الإشعارات: بنقرا إعداداتها من السيرفر…"
+        content.addView(notifStatus)
+
         rawView = TextView(this)
         rawView.setTextColor(Color.parseColor("#9AA0AC"))
         rawView.textSize = 10f
@@ -254,10 +270,70 @@ class MainActivity : Activity() {
             val stamp = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
             statusView.text = "اتقرأ من السيرفر الساعة $stamp · اقفل التطبيق وافتحه تشوف أي تغيير"
             rawView.text = body
+            applyNotifications(config)
         } catch (error: Exception) {
             statusView.text = "وصلت بيانات بس مش مفهومة: ${error.message}"
             rawView.text = body
         }
+    }
+
+    private fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 71)
+        }
+    }
+
+    private fun applyNotifications(config: JSONObject) {
+        val on = config.optBoolean("notifOn", false)
+        val text = config.optString("notifText", "")
+        val minutes = config.optInt("notifEveryMinutes", 15)
+
+        val prefs = getSharedPreferences("tajriba", Context.MODE_PRIVATE)
+        val previous = prefs.getString("notifText", "")
+        prefs.edit()
+            .putBoolean("notifOn", on)
+            .putString("notifText", text)
+            .putInt("notifEveryMinutes", minutes)
+            .apply()
+
+        if (!on) {
+            cancelNotifications()
+            notifStatus.text = "الإشعارات: مقفولة من السيرفر (notifOn = false)"
+            return
+        }
+        if (!Notifier.canNotify(this)) {
+            notifStatus.text = "الإشعارات: مفعّلة في السيرفر بس صلاحية الإشعارات مرفوضة على التليفون"
+            scheduleNotifications(minutes)
+            return
+        }
+        if (text.isNotBlank() && text != previous) {
+            Notifier.show(this, text)
+        }
+        scheduleNotifications(minutes)
+        notifStatus.text = "الإشعارات: شغالة كل $minutes دقيقة"
+    }
+
+    private fun scheduleNotifications(minutes: Int) {
+        val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pending = PendingIntent.getBroadcast(
+            this, 0, Intent(this, NotificationReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        manager.cancel(pending)
+        val interval = maxOf(minutes, 1).toLong() * 60_000L
+        manager.setRepeating(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + interval, interval, pending)
+    }
+
+    private fun cancelNotifications() {
+        val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pending = PendingIntent.getBroadcast(
+            this, 0, Intent(this, NotificationReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        manager.cancel(pending)
     }
 
     private fun isLight(color: Int): Boolean {
