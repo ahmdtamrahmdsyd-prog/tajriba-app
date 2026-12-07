@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- أندرويد ١٢+: شاشة البداية بتاعت النظام تبقى بنفس لون التطبيق بدل الأبيض -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#030712</item>
+        <item name="android:statusBarColor">#030712</item>
+        <item name="android:navigationBarColor">#030712</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">#030712</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#030712</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/icon_a1</item>
+    </style>
+</resources>

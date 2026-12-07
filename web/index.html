@@ -371,6 +371,7 @@
             }
         } catch (e) {}
 
+        var painted = false;
         try {
             var box = document.getElementById('chats-list');
             var cached = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || [];
@@ -386,8 +387,18 @@
                     box.appendChild(el);
                 }
                 box.setAttribute('data-painted', '1');
+                painted = true;
             }
         } catch (e) {}
+
+        // شاشة البداية في التطبيق بتتشال دلوقتي بس: القايمة اترسمت فعلاً
+        function sayReady() {
+            try {
+                if (window.NativeChat && typeof window.NativeChat.pageReady === 'function') window.NativeChat.pageReady();
+            } catch (e) {}
+        }
+        if (painted) sayReady();
+        else setTimeout(sayReady, 1200);
 
         window.__firstPaintAt = t0;
         try { document.documentElement.setAttribute('data-first-paint', String(Math.round(t0))); } catch (e) {}
@@ -1713,6 +1724,10 @@
                 });
                 reorderChatRows();
                 container.setAttribute('data-painted','1');
+                if (!window.__readySent) {
+                    window.__readySent = true;
+                    try { if (window.NativeChat && typeof window.NativeChat.pageReady === 'function') window.NativeChat.pageReady(); } catch (e) {}
+                }
                 saveChatListCache(peers);
                 peers.forEach(c => watchChatPeer(c.peer));
             });

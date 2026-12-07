@@ -42,10 +42,11 @@ class WebUiActivity : Activity() {
     private var pendingChooser: WebChromeClient.FileChooserParams? = null
     private var pendingAudio: PermissionRequest? = null
     private var splashView: android.view.View? = null
+    private var splashHidden = false
     private var rootView: android.widget.FrameLayout? = null
 
     companion object {
-        private const val ASSET_BASE = "https://ahmdtamrahmdsyd-prog.github.io/"
+        private const val ASSET_BASE = "https://ahmdtamrahmdsyd-prog.github.io/tajriba-app/"
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -122,15 +123,8 @@ class WebUiActivity : Activity() {
         w.webViewClient = object : WebViewClient() {
             override fun onPageCommitVisible(view: WebView?, url: String?) {
                 super.onPageCommitVisible(view, url)
-                try {
-                    val sp = splashView
-                    val rt = rootView
-                    if (sp != null && rt != null) {
-                        sp.animate().alpha(0f).setDuration(160).withEndAction {
-                            try { rt.removeView(sp) } catch (ignored: Exception) {}
-                        }.start()
-                    }
-                } catch (ignored: Exception) {}
+                // مش بنشيل شاشة البداية هنا: أول رسم للصفحه ساعات بيبقى فاضي.
+                // بنستنى الصفحة تقول pageReady بعد ما القايمه تترسم.
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -183,22 +177,40 @@ class WebUiActivity : Activity() {
         splashView = splash
         setContentView(root)
 
-        // الأولوية للنسخة اللي جوه التطبيق: كل حاجة فيها محلية، فتترسم فورًا
-        // من غير أي طلب نت. الصفحة الأونلاين بقت احتياطية بس.
-        val cachedPage = File(filesDir, "page/index.html")
-        if (cachedPage.exists() && cachedPage.length() > 50000L) {
-            val html = try { cachedPage.readText() } catch (e: Exception) { "" }
-            if (html.length > 50000) {
-                usedAsset = true
-                w.loadDataWithBaseURL(ASSET_BASE, html, "text/html", "UTF-8", null)
-            } else if (hasAsset) loadAsset(w) else if (online.isNotEmpty()) w.loadUrl(online) else fallBack()
-        } else if (hasAsset) loadAsset(w) else if (online.isNotEmpty()) w.loadUrl(online) else fallBack()
+        // شاشة البداية بتترسم الأول، وبعد أول إطار بنبدأ نحمّل الصفحة —
+        // عشان ما نأخرش أول رسم بحملة ٢ ميجا.
+        root.post {
+            try {
+                val cachedPage = File(filesDir, "page/index.html")
+                if (cachedPage.exists() && cachedPage.length() > 50000L) {
+                    val html = try { cachedPage.readText() } catch (e: Exception) { "" }
+                    if (html.length > 50000) {
+                        usedAsset = true
+                        w.loadDataWithBaseURL(ASSET_BASE, html, "text/html", "UTF-8", null)
+                    } else if (hasAsset) loadAsset(w) else if (online.isNotEmpty()) w.loadUrl(online) else fallBack()
+                } else if (hasAsset) loadAsset(w) else if (online.isNotEmpty()) w.loadUrl(online) else fallBack()
+            } catch (ignored: Exception) {}
+        }
+        // لو الصفحة ما قالتش جاهزه لأي سبب، نشيل الشاشة بعد ٤ ثواني بالكتير.
+        root.postDelayed({ hideSplash() }, 4000)
 
         // وبعد الرسم، نشوف في نسخة صفحة أحدث على النت ونحفظها للفتحة الجاية.
         refreshPageInBackground()
     }
 
     /** النسخة اللي جوه التطبيق (بتتكتب وقت البناء) — بنقارن بيها اللي على النت. */
+    private fun hideSplash() {
+        if (splashHidden) return
+        splashHidden = true
+        try {
+            val sp = splashView ?: return
+            val rt = rootView ?: return
+            sp.animate().alpha(0f).setDuration(140).withEndAction {
+                try { rt.removeView(sp) } catch (ignored: Exception) {}
+            }.start()
+        } catch (ignored: Exception) {}
+    }
+
     private fun bundledVersion(): String = try {
         assets.open("web/v.txt").bufferedReader().use { it.readText() }.trim()
     } catch (e: Exception) {
@@ -313,6 +325,12 @@ class WebUiActivity : Activity() {
 
     /** الجسر بين الصفحة والحاجات الأصلية: التوكن، الإشعارات، المحادثة المطلوبة. */
     inner class Bridge {
+
+        /** الصفحة بتنادي دي أول ما القايمة تترسم — ساعتها بس نشيل شاشة البداية. */
+        @JavascriptInterface
+        fun pageReady() {
+            runOnUiThread { hideSplash() }
+        }
 
         @JavascriptInterface
         fun platform(): String = "android"
