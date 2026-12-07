@@ -46,6 +46,7 @@ class MainActivity : Activity() {
         }
         Store.listenConfig { cfg ->
             Store.cacheIcon(this, cfg["iconKey"])
+            Store.saveWebUrl(this, cfg["webUrl"])
             if (Ui.applyConfig(cfg)) { recreate(); return@listenConfig }
             applyConfig(cfg)
         }

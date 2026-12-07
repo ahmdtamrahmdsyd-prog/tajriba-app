@@ -298,4 +298,15 @@ object Store {
     fun cachedIcon(ctx: android.content.Context): String =
         ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
             .getString("iconKey", "1") ?: "1"
+
+    /** لينك صفحة الويب اللي التطبيق بيعرضها (من إعدادات السيرفر). */
+    fun saveWebUrl(ctx: android.content.Context, url: Any?) {
+        val u = url?.toString()?.trim() ?: ""
+        ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+            .edit().putString("webUrl", u).apply()
+    }
+
+    fun cachedWebUrl(ctx: android.content.Context): String =
+        ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+            .getString("webUrl", "") ?: ""
 }

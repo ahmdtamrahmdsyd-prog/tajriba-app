@@ -19,7 +19,7 @@ service cloud.firestore {
 
     match /admins/{uid} {
       allow read: if signedIn();
-      allow write: if false;
+      allow write: if isAdmin();
     }
 
     match /usernames/{name} {
@@ -51,7 +51,7 @@ service cloud.firestore {
 
     match /config/{doc} {
       allow read: if true;
-      allow write: if signedIn();
+      allow write: if isAdmin();
     }
 
     match /tokens/{uid} {
