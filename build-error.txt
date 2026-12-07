@@ -1,4 +1,5 @@
 * What went wrong:
-Execution failed for task ':app:validateSigningRelease'.
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:validateSigningRelease'.
-Caused by: org.gradle.api.InvalidUserDataException: Keystore file '/home/runner/work/tajriba-app/tajriba-app/app/app/keystore.jks' not found for signing config 'release'.
+Execution failed for task ':app:mergeReleaseResources'.
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:mergeReleaseResources'.
+Caused by: com.android.build.gradle.tasks.ResourceException: [drawable/icon_a5] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/icon_a5.webp	[drawable/icon_a5] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/icon_a5.xml: Error: Duplicate resources
+Caused by: [drawable/icon_a5] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/icon_a5.webp	[drawable/icon_a5] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/icon_a5.xml: Error: Duplicate resources
