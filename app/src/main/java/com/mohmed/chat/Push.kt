@@ -115,12 +115,18 @@ object Push {
                     .put("avatar", avatar)
                     .put("text", text)
                     .put("ts", System.currentTimeMillis().toString())
-                // data بس: عشان التطبيق هو اللي يرسم الإشعار (شعار + صوره + زرار رد).
-                // لو بعتنا notification كمان، أندرويد بيرسمها لوحده بأيقونه فاضيه.
+                val notification = JSONObject()
+                    .put("title", fromName)
+                    .put("body", text)
+                    .apply { if (avatar.isNotBlank()) put("image", avatar) }
+                val android = JSONObject()
+                    .put("priority", "high")
+                    .put("notification", JSONObject().put("channel_id", "messages"))
                 val message = JSONObject()
                     .put("token", targetToken)
                     .put("data", data)
-                    .put("android", JSONObject().put("priority", "high"))
+                    .put("notification", notification)
+                    .put("android", android)
                 val payload = JSONObject().put("message", message)
                 val url = "https://fcm.googleapis.com/v1/projects/" +
                     sa.optString("project_id") + "/messages:send"
@@ -201,6 +207,38 @@ object Push {
     }
 
     /** إشعار مكالمة داخلة للطرف التاني (ملء الشاشة + رنة). */
+    /** إشعار "مكالمة صوتية فائتة" للطرف اللي محدش رد عليه. */
+    fun sendMissedToken(ctx: Context, targetToken: String, callId: String, fromName: String, fromUid: String) {
+        val sa = serviceAccount(ctx) ?: return
+        pool.execute {
+            try {
+                val at = accessToken(sa) ?: return@execute
+                val data = JSONObject()
+                    .put("type", "missed")
+                    .put("callId", callId)
+                    .put("fromName", fromName)
+                    .put("fromUid", fromUid)
+                    .put("ts", System.currentTimeMillis().toString())
+                val message = JSONObject()
+                    .put("token", targetToken)
+                    .put("data", data)
+                    .put("android", JSONObject().put("priority", "high"))
+                val payload = JSONObject().put("message", message)
+                val url = "https://fcm.googleapis.com/v1/projects/" +
+                    sa.optString("project_id") + "/messages:send"
+                val conn = URL(url).openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.setRequestProperty("Authorization", "Bearer " + at)
+                conn.setRequestProperty("Content-Type", "application/json; UTF-8")
+                conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                try { conn.inputStream.use { it.readBytes() } } catch (ignored: Exception) { conn.errorStream?.use { it.readBytes() } }
+                conn.disconnect()
+            } catch (ignored: Exception) {
+            }
+        }
+    }
+
     fun sendCallToken(ctx: Context, targetToken: String, callId: String, fromName: String) {
         val sa = serviceAccount(ctx) ?: return
         pool.execute {
