@@ -3553,17 +3553,56 @@
             }
             try { inp.dispatchEvent(new Event('input', {bubbles:true})); } catch(e) {}
         }
+        function nativeChat(){ return (window.NativeChat && typeof window.NativeChat.setAppLock === 'function') ? window.NativeChat : null; }
+        function syncAppLockRow(){
+            var row = document.getElementById('applock-row'); if(!row) return;
+            var nc = nativeChat();
+            if(!nc || typeof nc.appLockAvailable !== 'function'){ row.style.display = 'none'; return; }
+            var avail = '0';
+            try { avail = nc.appLockAvailable(); } catch(e) { avail = '0'; }
+            if(String(avail) !== '1'){ row.style.display = 'none'; return; }
+            row.style.display = '';
+            var on = '0';
+            try { on = nc.appLockOn(); } catch(e) { on = '0'; }
+            var isOn = String(on) === '1';
+            row.textContent = isOn ? 'إلغاء قفل البصمة' : 'تفعيل قفل البصمة';
+            row.style.background = isOn ? '#3b0764' : '#1e293b';
+            row.style.borderColor = isOn ? '#7c3aed' : '#334155';
+            row.style.color = isOn ? '#e9d5ff' : '#ffffff';
+        }
+        function toggleAppLock(){
+            var nc = nativeChat(); if(!nc) return;
+            var row = document.getElementById('applock-row');
+            var on = '0';
+            try { on = nc.appLockOn(); } catch(e) { on = '0'; }
+            var want = String(on) !== '1';
+            var res = want ? '0' : '1';
+            try { res = nc.setAppLock(want); } catch(e) { res = '0'; }
+            if(want && String(res) !== '1'){
+                if(row){
+                    row.textContent = 'مفيش بصمة مسجلة على الجهاز — سجّلها من إعدادات التليفون الأول';
+                    setTimeout(function(){ try { syncAppLockRow(); } catch(e) {} }, 2600);
+                }
+                return;
+            }
+            syncAppLockRow();
+        }
         function ensureAppLockRow(){
             var m = document.getElementById('profile-modal'); if(!m) return;
             var card = m.querySelector('div') || m;
             if(document.getElementById('applock-row')) { syncAppLockRow(); return; }
             var row = document.createElement('button');
             row.id = 'applock-row'; row.type = 'button';
-            row.className = 'w-full mt-3 py-3 rounded-2xl text-white text-sm font-bold border border-slate-700';
-            row.style.background = '#1e293b';
-            row.textContent = 'تفعيل وضع البصمه';
-            row.onclick = toggleAppLock;
-            card.appendChild(row);
+            row.className = 'w-full py-3 rounded-2xl text-xs font-bold border';
+            row.style.cssText = 'background:#1e293b;border-color:#334155;color:#fff;margin-top:14px;cursor:pointer';
+            row.textContent = 'تفعيل قفل البصمة';
+            row.onclick = function(){ try { toggleAppLock(); } catch(e) {} };
+            var out = null, btns = card.querySelectorAll('button');
+            for(var i = 0; i < btns.length; i++){
+                var oc = btns[i].getAttribute('onclick') || '';
+                if(oc.indexOf('logout') !== -1){ out = btns[i]; break; }
+            }
+            if(out && out.parentNode === card){ card.insertBefore(row, out); } else { card.appendChild(row); }
             syncAppLockRow();
         }
 
