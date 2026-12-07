@@ -24,18 +24,8 @@ class AuthActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Ui.loadFonts(this)
-        // تبديل الأيقونة بيحصل هنا بس، عند فتح التطبيق. لو الأيقونة اتغيّرت،
-        // أندرويد بيقفل المهمة القديمة، فبنفتح نفسنا فورًا على الأيقونة الجديدة
-        // عشان المستخدم ما يحسّش إن التطبيق قفل.
-        if (IconSwitch.apply(this, Store.cachedIcon(this))) {
-            val want = IconSwitch.wanted(Store.cachedIcon(this))
-            val next = android.content.Intent(Intent.ACTION_MAIN)
-            next.setComponent(android.content.ComponentName(packageName, packageName + ".Launcher" + want))
-            next.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            try { startActivity(next) } catch (ignored: Exception) {}
-            finish()
-            return
-        }
+        // تبديل الأيقونة اتنقل لـ App.kt: بيحصل وقت ما التطبيق يبقى في الخلفية،
+        // عشان أندرويد ما يقفلش المهمة قدام المستخدم وهو جوه التطبيق.
         // الواجهة الافتراضية هي صفحة التصميم، من غير أي إعداد من السيرفر.
         val uiMode = Store.cachedUi(this).ifBlank { DEFAULT_UI }
         val pageUrl = Store.cachedWebUrl(this).ifBlank { DEFAULT_WEB_URL }
