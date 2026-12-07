@@ -123,8 +123,9 @@ class WebUiActivity : Activity() {
         w.webViewClient = object : WebViewClient() {
             override fun onPageCommitVisible(view: WebView?, url: String?) {
                 super.onPageCommitVisible(view, url)
-                // مش بنشيل شاشة البداية هنا: أول رسم للصفحه ساعات بيبقى فاضي.
-                // بنستنى الصفحة تقول pageReady بعد ما القايمه تترسم.
+                // الأصل إن الصفحة تقول pageReady بعد ما القايمه تترسم.
+                // ولو نسخة صفحه قديمه ما نادتش، نشيل الشاشة بعد أول رسم بشويه.
+                try { rootView?.postDelayed({ hideSplash() }, 700) } catch (ignored: Exception) {}
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -192,7 +193,7 @@ class WebUiActivity : Activity() {
             } catch (ignored: Exception) {}
         }
         // لو الصفحة ما قالتش جاهزه لأي سبب، نشيل الشاشة بعد ٤ ثواني بالكتير.
-        root.postDelayed({ hideSplash() }, 4000)
+        root.postDelayed({ hideSplash() }, 2500)
 
         // وبعد الرسم، نشوف في نسخة صفحة أحدث على النت ونحفظها للفتحة الجاية.
         refreshPageInBackground()
