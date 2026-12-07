@@ -51,11 +51,11 @@
         .msg-row.grp-start{margin-top:11px}
         .msg-row.me{justify-content:flex-start}
         .msg-row.peer{justify-content:flex-end}
-        .bub{position:relative;max-width:78%;padding:9px 12px 20px;border-radius:18px;font-size:13px;line-height:1.65;word-break:break-word;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+        .bub{position:relative;max-width:78%;min-width:0;padding:9px 12px 8px;border-radius:18px;font-size:13px;line-height:1.65;word-break:break-word;box-shadow:0 6px 18px rgba(0,0,0,.28)}
         .bub p{margin:0}
         .bub.me{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border-bottom-right-radius:6px}
         .bub.peer{background:#101b2d;color:#e2e8f0;border:1px solid rgba(255,255,255,.07);border-bottom-left-radius:6px}
-        .bub .meta{position:absolute;bottom:6px;left:11px;display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;color:rgba(226,232,240,.62)}
+        .bub .meta{position:static;margin-top:4px;display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:9.5px;font-weight:700;white-space:nowrap;color:rgba(226,232,240,.62)}
         .bub.me .meta{color:rgba(219,234,254,.9)}
         .bub .meta .tk-seen{color:#7dd3fc}
         .composer{display:flex;align-items:center;gap:9px;padding:10px 14px;background:rgba(3,7,18,.96);backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.06)}
@@ -406,37 +406,104 @@
         }
         // اسم الحساب الحقيقي + صورته (مش الهاندل بـ @)
         var PROFILE_CACHE = {};
+        // ===== هوية المحادثة: حساب واحد = محادثة واحدة، مهما كان شكل المعرّف (@name / name / uid) =====
+        function canonPeer(p) {
+            var v = String(p == null ? '' : p).trim();
+            if (!v) return '';
+            v = v.replace(/^@+/, '').replace(/@+$/, '').trim();
+            if (!v) return '';
+            // معرّف حساب Firebase حسّاس لحالة الحروف، فمابنغيّرهاش
+            if (/^[A-Za-z0-9]{20,40}$/.test(v)) return v;
+            return '@' + v.toLowerCase();
+        }
+        // معرّف حساب Firebase (uid) مش اسم مستخدم — عمره ما يبقى صف محادثة
+        function looksLikeUid(p) {
+            var v = canonPeer(p).replace(/^@/, '');
+            return /^[A-Za-z0-9]{20,40}$/.test(v);
+        }
+        var UID2NAME = {};
+        var UID_PENDING = {};
+        function resolveUidToName(uid) {
+            var k = String(uid || '').trim();
+            if (!k) return Promise.resolve('');
+            if (Object.prototype.hasOwnProperty.call(UID2NAME, k)) return Promise.resolve(UID2NAME[k]);
+            if (UID_PENDING[k]) return Promise.resolve('');
+            UID_PENDING[k] = true;
+            return FS.collection('usernames').where('uid', '==', k).limit(1).get().then(function (qs) {
+                var found = '';
+                qs.forEach(function (d) { if (!found) found = canonPeer(d.id); });
+                if (found) return found;
+                return FS.collection('users').doc(k).get().then(function (d) {
+                    var u = d.exists ? ((d.data() || {}).username || '') : '';
+                    return u ? canonPeer(u) : '';
+                });
+            }).then(function (name) {
+                UID2NAME[k] = name || '';
+                delete UID_PENDING[k];
+                if (name) { try { refreshChatsList(); } catch (e) {} }
+                return name;
+            }).catch(function () { delete UID_PENDING[k]; return ''; });
+        }
+        // بيرجّع الاسم الموحّد (@name)، أو '' لو المعرّف لسه بيتحل
+        function resolvePeer(p) {
+            var c = canonPeer(p);
+            if (!c) return '';
+            if (!looksLikeUid(c)) return c;
+            var uid = c.replace(/^@/, '');
+            return Object.prototype.hasOwnProperty.call(UID2NAME, uid) ? (UID2NAME[uid] || '') : '';
+        }
+        var _refreshTimer = null;
+        function refreshChatsList() {
+            if (_refreshTimer) return;
+            _refreshTimer = setTimeout(function () {
+                _refreshTimer = null;
+                try { if (window.__chatSnapList && window.applyChatList) window.applyChatList(window.__chatSnapList); } catch (e) {}
+            }, 60);
+        }
+        function cleanName(v) {
+            return String(v == null ? '' : v).replace(/^@+/, '').replace(/@+$/, '').trim();
+        }
         function nameOf(peer) {
             var c = PROFILE_CACHE[String(peer)];
-            if (c && c !== 'loading' && c.name) return c.name;
-            return String(peer || '').replace(/^@/, '');
+            if (c && c !== 'loading' && c.name) return cleanName(c.name);
+            return cleanName(peer);
         }
         function loadProfile(peer) {
-            var pk = String(peer || '');
+            var pk = canonPeer(peer);
             if (!pk) return;
             var c = PROFILE_CACHE[pk];
             if (c === 'loading' || (c && c.name)) return;
             PROFILE_CACHE[pk] = 'loading';
-            var key = pk.replace(/^@/, '').toLowerCase();
+            var key = pk.replace(/^@/, '');
+            function apply(nm, av) {
+                var name = cleanName(nm) || key;
+                var avatar = av || '';
+                PROFILE_CACHE[pk] = { name: name, avatar: avatar };
+                paintChatRow(pk, { name: name, avatar: avatar });
+                try {
+                    var hp = document.getElementById('chat-peer-name');
+                    if (hp && canonPeer(activePeer) === pk) hp.textContent = name;
+                } catch (e) {}
+            }
+            function fromChatUsers(nm, av) {
+                return FS.collection('chat_users').doc(pk).get().then(function (c2) {
+                    var y = c2.exists ? (c2.data() || {}) : {};
+                    apply(nm || String(y.name || '').trim() || key, av || y.avatar || '');
+                }).catch(function () { apply(nm || key, av || ''); });
+            }
             try {
                 FS.collection('usernames').doc(key).get().then(function (u) {
                     var uid = u.exists ? ((u.data() || {}).uid || '') : '';
-                    if (!uid) throw new Error('no uid');
+                    if (!uid) return null;
                     return FS.collection('users').doc(uid).get().then(function (d) {
                         var x = d.exists ? (d.data() || {}) : {};
-                        var nm = String(x.name || '').replace(/^@/, '').trim() || key;
-                        PROFILE_CACHE[pk] = { name: nm, avatar: x.avatar || '' };
-                        var patch = { name: nm, avatar: x.avatar || '' };
-                        paintChatRow(pk, patch);
-                        try {
-                            var hp = document.getElementById('chat-peer-name');
-                            if (hp && activePeer === pk) hp.textContent = nm;
-                        } catch (e) {}
+                        return { nm: String(x.name || '').trim(), av: x.avatar || '' };
                     });
-                }).catch(function () {
-                    PROFILE_CACHE[pk] = { name: key, avatar: '' };
-                    paintChatRow(pk, { name: key });
-                });
+                }).then(function (r) {
+                    r = r || {};
+                    if (r.nm && r.av) return apply(r.nm, r.av);
+                    return fromChatUsers(r.nm, r.av);
+                }).catch(function () { fromChatUsers('', ''); });
             } catch (e) {
                 PROFILE_CACHE[pk] = { name: key, avatar: '' };
             }
@@ -480,7 +547,8 @@
         function cardId(peer) { return 'chat-card-' + String(peer).replace(/[^a-zA-Z0-9]/g, '_'); }
 
         window.__chatRowBuild = function (peer) {
-            if (!validPeer(peer)) return null;
+            if (!validPeer(peer) || looksLikeUid(peer)) return null;   // عمر ما يظهر صف بمعرّف حساب
+            peer = canonPeer(peer);
             var w = document.createElement('div');
             w.id = cardId(peer);
             w.setAttribute('data-peer', peer);
@@ -518,7 +586,7 @@
             var unEl = wrap.querySelector('.chat-unread');
             var pName = validPeer(d.peer);
             var disp = '';
-            if (d.name !== undefined && String(d.name).trim()) disp = String(d.name).replace(/^@/, '').trim();
+            if (d.name !== undefined && String(d.name).trim()) disp = cleanName(d.name);
             else if (pName) disp = nameOf(pName);
             if (nameEl && disp && nameEl.textContent !== disp) nameEl.textContent = disp;
             if (d.lastMsg !== undefined && lastEl) {
@@ -654,6 +722,9 @@
         try {
             window.safeTime = safeTime; window.nameOf = nameOf; window.cleanPreview = cleanPreview;
             window.validPeer = validPeer; window.loadProfile = loadProfile; window.dayLabel = dayLabel;
+            window.canonPeer = canonPeer; window.looksLikeUid = looksLikeUid; window.cleanName = cleanName;
+            window.resolveUidToName = resolveUidToName; window.resolvePeer = resolvePeer;
+            window.refreshChatsList = refreshChatsList; window.__UID2NAME = UID2NAME;
         } catch (e) {}
         window.__firstPaintAt = t0;
         try { document.documentElement.setAttribute('data-first-paint', String(Math.round(t0))); } catch (e) {}
@@ -728,6 +799,11 @@
             storageBucket: "mohmed-e9bc6.firebasestorage.app"
         };
         firebase.initializeApp(firebaseConfig);
+
+        /* أدوات توحيد هوية المحادثة (معرّفة فوق، وهنا بنستخدمها) */
+        var canonPeer = window.canonPeer, looksLikeUid = window.looksLikeUid, cleanName = window.cleanName;
+        var resolveUidToName = window.resolveUidToName, resolvePeer = window.resolvePeer;
+        var refreshChatsList = window.refreshChatsList, UID2NAME = window.__UID2NAME || {};
 
         /* ============================================================
            طبقة البيانات: Firestore + Auth بدل الـ RTDB القديم.
@@ -1004,8 +1080,8 @@
                 if (raw.charAt(0) === '{') {
                     try { var o = JSON.parse(raw); raw = String(o.chatId || o.peerName || ''); } catch (e) {}
                 }
-                var parts = raw.split('_').filter(function (p) { return p && p !== currentUser; });
-                var peer = validPeer(parts[0] || '');
+                var parts = raw.split('_').filter(function (p) { return p && canonPeer(p) !== canonPeer(currentUser); });
+                var peer = canonPeer(parts[0] || '');
                 if (peer) openChat(peer);
             } catch (e) {}
         };
@@ -1075,7 +1151,7 @@
         function showApp() {
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-chat-app').classList.remove('hidden');
-            document.getElementById('my-display-username').textContent = currentUser || '';
+            document.getElementById('my-display-username').textContent = (cleanName(currentUser) || '');
             loadChatsList();
             loadMyUserData();
             initPresence();
@@ -1162,13 +1238,13 @@
                 updateAvatarUI(keptAvatar, currentUser);
                 try {
                     if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
-                    localStorage.setItem('me_cache_v1', JSON.stringify({ name: currentUser, avatar: keptAvatar, verified: uData.verified === true }));
+                    localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: uData.verified === true }));
                 } catch (e) {
                     // لو التخزين اتملى بكاش الرسايل القديم، نفضّيه ونحاول تاني.
                     try {
                         Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0) localStorage.removeItem(k); });
                         if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
-                        localStorage.setItem('me_cache_v1', JSON.stringify({ name: currentUser, avatar: keptAvatar, verified: uData.verified === true }));
+                        localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: uData.verified === true }));
                     } catch (e2) {}
                 }
                 const badgeEl = document.getElementById('my-verify-badge-header');
@@ -1831,6 +1907,14 @@
         }
 
         async function openChat(peer) {
+            let p = canonPeer(peer);
+            if (!p) return;
+            if (looksLikeUid(p)) {
+                const nm = await resolveUidToName(p.replace(/^@/, ''));
+                if (!nm) return;   // معرّف حساب مش معروف: مفيش محادثة وهمية باسمه
+                p = nm;
+            }
+            peer = p;
             activePeer = peer;
             db.ref(`chat_user_lists/${currentUser}/${peer}`).update({
                 peer: peer,
@@ -1847,7 +1931,10 @@
             setupChat(peer);
         }
 
-        function getChatId(u1, u2) { return u1 < u2 ? `${u1}_${u2}` : `${u2}_${u1}`; }
+        function getChatId(u1, u2) {
+            const a = canonPeer(u1), b = canonPeer(u2);
+            return a < b ? `${a}_${b}` : `${b}_${a}`;
+        }
                 let _chatToken = 0;
         let _chatSetupPeer = null;
         function setupChat(peer) {
@@ -2560,46 +2647,85 @@
             }
             // ٢) بعد كده بنستمع للتغييرات وبنحدّث الصف اللي اتغير بس
             db.ref(`chat_user_lists/${currentUser}`).on('value', snap => {
-                const list = snap.val() || {};
-                const container = document.getElementById('chats-list');
-                const keys = Object.keys(list);
-                const map = {};
-                keys.forEach(k => {
-                    const item = list[k] || {};
-                    const peer = item.peer || k;
-                    if(!map[peer] || (item.time || 0) > (map[peer].time || 0)){
-                        map[peer] = { peer: peer, lastMsg: item.lastMsg || '', time: item.time || 0 };
-                    }
-                });
-                const peers = Object.keys(map).map(p => map[p]);
-                peers.sort((a, b) => b.time - a.time);
-
-                if(!peers.length){
-                    if(container.getAttribute('data-painted') !== '1'){
-                        container.innerHTML = '<div class="empty"><div class="empty-ic"><i class="fa-regular fa-comments"></i></div><h3>لا توجد محادثات بعد</h3><p>ابحث باسم المستخدم من فوق وابدأ أول محادثة، وكل رسايلك هتظهر هنا.</p><button onclick="openNewChatModal()"><i class="fa-solid fa-plus"></i> محادثة جديدة</button></div>';
-                    }
-                    return;
-                }
-                const empty = container.querySelector('.text-center') || container.querySelector('.empty');
-                if(empty) empty.remove();
-                peers.forEach(c => {
-                    const w = paintChatRow(c.peer, c);
-                    if(w) w.setAttribute('data-t', String(c.time || 0));
-                });
-                Array.prototype.slice.call(container.querySelectorAll('[id^="chat-card-"]')).forEach(el => {
-                    const p = el.getAttribute('data-peer');
-                    if(p && !map[p]) el.remove();
-                });
-                reorderChatRows();
-                container.setAttribute('data-painted','1');
-                if (!window.__readySent) {
-                    window.__readySent = true;
-                    try { if (window.NativeChat && typeof window.NativeChat.pageReady === 'function') window.NativeChat.pageReady(); } catch (e) {}
-                }
-                saveChatListCache(peers);
-                peers.forEach(c => watchChatPeer(c.peer));
+                window.__chatSnapList = snap.val() || {};
+                applyChatList(window.__chatSnapList);
             });
         }
+
+        // محادثة واحدة لكل حساب: بنحوّل كل أشكال المعرّف (@name / name / uid) لصف واحد بالاسم الصح
+        function applyChatList(list) {
+            const container = document.getElementById('chats-list');
+            if (!container) return;
+            const keys = Object.keys(list || {});
+            const map = {};
+            const junk = {};
+            keys.forEach(k => {
+                const item = list[k] || {};
+                const raw = canonPeer(item.peer || k);
+                const keyCanon = canonPeer(k);
+                if (k !== keyCanon || looksLikeUid(k)) junk[k] = 1;      // مفتاح مش موحّد (زي tajriba9@ أو uid)
+                if (!raw) { junk[k] = 1; return; }
+                let peer = raw;
+                if (looksLikeUid(raw)) {
+                    const uid = raw.replace(/^@/, '');
+                    const known = UID2NAME[uid];
+                    if (!known) { resolveUidToName(uid); return; }   // مستنيين نعرف صاحب المعرّف
+                    peer = known;
+                }
+                const t = safeTime(item.time);
+                if (!map[peer]) map[peer] = { peer: peer, lastMsg: item.lastMsg || '', time: t };
+                else {
+                    if (t > map[peer].time) { map[peer].time = t; if (item.lastMsg) map[peer].lastMsg = item.lastMsg; }
+                    else if (!map[peer].lastMsg && item.lastMsg) map[peer].lastMsg = item.lastMsg;
+                }
+            });
+            // تنضيف الداتا: أي مفتاح مش موحّد بيتشال، ومفتاح الـuid بيتحوّل للاسم الصح قبل الحذف
+            const finishJunk = function (k, item, peer) {
+                try {
+                    if (!peer) return;    // معرّف لسه مش معروف: نسيب المستند مخفي لحد ما يتحل
+                    if (!list[peer]) {
+                        db.ref(`chat_user_lists/${currentUser}/${peer}`).set({ peer: peer, lastMsg: item.lastMsg || '', time: safeTime(item.time) });
+                    }
+                    db.ref(`chat_user_lists/${currentUser}/${k}`).remove();
+                } catch (e) {}
+            };
+            Object.keys(junk).forEach(k => {
+                const item = list[k] || {};
+                const raw = canonPeer(item.peer || k);
+                if (!raw) { finishJunk(k, item, ''); return; }
+                if (looksLikeUid(raw)) { resolveUidToName(raw).then(function (nm) { finishJunk(k, item, nm); }); return; }
+                finishJunk(k, item, raw);
+            });
+            const peers = Object.keys(map).map(p => map[p]);
+            peers.sort((a, b) => b.time - a.time);
+
+            if(!peers.length){
+                if(container.getAttribute('data-painted') !== '1'){
+                    container.innerHTML = '<div class="empty"><div class="empty-ic"><i class="fa-regular fa-comments"></i></div><h3>لا توجد محادثات بعد</h3><p>ابحث باسم المستخدم من فوق وابدأ أول محادثة، وكل رسايلك هتظهر هنا.</p><button onclick="openNewChatModal()"><i class="fa-solid fa-plus"></i> محادثة جديدة</button></div>';
+                }
+                return;
+            }
+            const empty = container.querySelector('.text-center') || container.querySelector('.empty');
+            if(empty) empty.remove();
+            peers.forEach(c => {
+                const w = paintChatRow(c.peer, c);
+                if(w) w.setAttribute('data-t', String(c.time || 0));
+            });
+            Array.prototype.slice.call(container.querySelectorAll('[id^="chat-card-"]')).forEach(el => {
+                const p = el.getAttribute('data-peer');
+                if(p && !map[p]) el.remove();
+            });
+            reorderChatRows();
+            container.setAttribute('data-painted','1');
+            if (!window.__readySent) {
+                window.__readySent = true;
+                try { if (window.NativeChat && typeof window.NativeChat.pageReady === 'function') window.NativeChat.pageReady(); } catch (e) {}
+            }
+            saveChatListCache(peers);
+            peers.forEach(c => watchChatPeer(c.peer));
+        }
+
+        window.applyChatList = applyChatList;
 
         /* ===== صفوف المحادثات: كارت لكل محادثة بيتحدّث في مكانه، والسحب بيكشف زر الحذف ===== */
         const CHAT_ROWS = {};
@@ -2755,9 +2881,15 @@
             try {
                 var arr = JSON.parse(localStorage.getItem(CHAT_LIST_CACHE_KEY) || '[]') || [];
                 // نشيل أي صف مش اسم مستخدم حقيقي أو بريفيو JSON (بقايا الصف الوهمي القديم)
-                return arr.filter(function (c) {
-                    return c && validPeer(c.peer) && !/^\s*[{\[]/.test(String(c.lastMsg || '')) && String(c.lastMsg || '').indexOf('"chatId"') < 0;
+                var out = [];
+                arr.forEach(function (c) {
+                    if (!c) return;
+                    var peer = canonPeer(c.peer);
+                    if (!peer || !validPeer(peer) || looksLikeUid(peer)) return;
+                    if (/^\s*[{\[]/.test(String(c.lastMsg || '')) || String(c.lastMsg || '').indexOf('"chatId"') >= 0) return;
+                    out.push({ peer: peer, lastMsg: c.lastMsg || '', time: c.time || 0, name: c.name || '', avatar: c.avatar || '' });
                 });
+                return out;
             } catch(e){ return []; }
         }
 
@@ -2869,7 +3001,7 @@
             } catch (err) {
                 alert('مش قادر أحفظ: ' + (err && err.message ? err.message : err));
             }
-            document.getElementById('my-display-username').textContent = currentUser || '';
+            document.getElementById('my-display-username').textContent = (cleanName(currentUser) || '');
             loadMyUserData();
             loadChatsList();
         }
