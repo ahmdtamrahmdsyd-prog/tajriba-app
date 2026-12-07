@@ -21,6 +21,12 @@ import android.webkit.WebViewClient
 import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONObject
 import java.io.File
+import android.app.KeyguardManager
+import android.content.Context
+import android.hardware.biometrics.BiometricPrompt
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 
 /** اختيار الصور والملفات من داخل صفحة الويب. */
 private const val REQ_FILE = 1001
@@ -47,6 +53,9 @@ class WebUiActivity : Activity() {
     private var splashView: android.view.View? = null
     private var splashHidden = false
     private var rootView: android.widget.FrameLayout? = null
+    private var lockView: android.view.View? = null
+    private var unlocked = true
+    private var prompting = false
 
     companion object {
         private const val ASSET_BASE = "https://ahmdtamrahmdsyd-prog.github.io/tajriba-app/"
@@ -200,6 +209,18 @@ class WebUiActivity : Activity() {
         rootView = root
         splashView = splash
         setContentView(root)
+
+        // شاشة قفل التطبيق (لو مفعّل): بتتحط فوق كل حاجه، والشات ما يبانش قبل الفتح.
+        AppLock.ensureInitialized(this)
+        lockView = buildLockView()
+        root.addView(lockView, android.widget.FrameLayout.LayoutParams(-1, -1))
+        if (AppLock.isOn(this)) {
+            unlocked = false
+            showLock()
+        } else {
+            unlocked = true
+            hideLock()
+        }
 
         // شاشة البداية بتترسم الأول، وبعد أول إطار بنبدأ نحمّل الصفحة —
         // عشان ما نأخرش أول رسم بحملة ٢ ميجا.
@@ -391,6 +412,14 @@ class WebUiActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // القفل: أول فتحة أو رجوع من الخلفية بعد المده المحدده -> بصمة تاني.
+        if (AppLock.isOn(this)) {
+            val need = !unlocked || AppLock.backgroundAgoMs(this) > AppLock.delayMs(this)
+            if (need && !prompting) requestUnlock()
+        } else {
+            unlocked = true
+            hideLock()
+        }
         // بنحفظ أي أيقونة جديدة من السيرفر، والتطبيق بيطبّقها عند الفتحة الجاية.
         Store.configOnce { cfg ->
             if (cfg["iconKey"] != null) {
@@ -401,6 +430,77 @@ class WebUiActivity : Activity() {
                 // الاستثناء الوحيد: أول فتحة بعد التثبيت، لو الاختيار المحفوظ على حسابه
                 // مختلف عن اللي جوه النسخة — بتتغيّر في أول ثانية والتطبيق بيرجع لوحده.
                 if (firstRun) IconSwitch.startupCatchUp(this)
+            }
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (AppLock.isOn(this) && !prompting) {
+            AppLock.markBackground(this)
+            if (AppLock.delayMs(this) <= 0L) unlocked = false
+        }
+    }
+
+    /** شاشة القفل بستايل التطبيق: خلفية غامقه + الأيقونة + كلمة البصمه. */
+    private fun buildLockView(): android.view.View {
+        val v = android.widget.LinearLayout(this)
+        v.orientation = android.widget.LinearLayout.VERTICAL
+        v.gravity = android.view.Gravity.CENTER
+        v.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
+        v.isClickable = true
+        try {
+            val icon = android.widget.ImageView(this)
+            icon.setImageResource(currentIconRes())
+            icon.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            val side = (88 * resources.displayMetrics.density).toInt()
+            v.addView(icon, android.widget.LinearLayout.LayoutParams(side, side))
+        } catch (ignored: Exception) {}
+        val fp = android.widget.TextView(this)
+        fp.text = "\uD83D\uDD12"
+        fp.textSize = 38f
+        val fpLp = android.widget.LinearLayout.LayoutParams(-2, -2)
+        fpLp.topMargin = (16 * resources.displayMetrics.density).toInt()
+        v.addView(fp, fpLp)
+        val t = android.widget.TextView(this)
+        t.text = "التطبيق مقفول\nالمس البصمة عشان تفتح"
+        t.setTextColor(android.graphics.Color.parseColor("#E5E7EB"))
+        t.gravity = android.view.Gravity.CENTER
+        t.textSize = 16f
+        t.setLineSpacing(0f, 1.3f)
+        val tLp = android.widget.LinearLayout.LayoutParams(-2, -2)
+        tLp.topMargin = (12 * resources.displayMetrics.density).toInt()
+        v.addView(t, tLp)
+        v.setOnClickListener { if (!prompting) requestUnlock() }
+        return v
+    }
+
+    private fun showLock() {
+        try { lockView?.visibility = android.view.View.VISIBLE } catch (ignored: Exception) {}
+    }
+
+    private fun hideLock() {
+        try { lockView?.visibility = android.view.View.GONE } catch (ignored: Exception) {}
+    }
+
+    /** يطلب بصمة (أو PIN الجهاز) ويوري/يشيل شاشة القفل حسب النتيجة. */
+    private fun requestUnlock() {
+        if (!AppLock.isOn(this) || !AppLock.canLock(this)) {
+            unlocked = true
+            hideLock()
+            return
+        }
+        showLock()
+        prompting = true
+        AppLock.request(this) { ok ->
+            prompting = false
+            if (ok) {
+                unlocked = true
+                AppLock.clearBackground(this)
+                hideLock()
+            } else {
+                unlocked = false
+                showLock()
             }
         }
     }
@@ -448,6 +548,31 @@ class WebUiActivity : Activity() {
         @JavascriptInterface
         fun pageReady() {
             runOnUiThread { hideSplash() }
+        }
+
+        /** القفل بالبصمة: هل مفعّل على الجهاز ده؟ */
+        @JavascriptInterface
+        fun appLockOn(): String = if (AppLock.isOn(this@WebUiActivity)) "1" else "0"
+
+        /** هل الجهاز عنده قفل شاشة (بصمة أو PIN) نقدر نستخدمه؟ */
+        @JavascriptInterface
+        fun appLockAvailable(): String = if (AppLock.canLock(this@WebUiActivity)) "1" else "0"
+
+        /** تفعيل/إلغاء القفل من الإعدادات جوه الصفحه. بيرجع الحالة النهائيه. */
+        @JavascriptInterface
+        fun setAppLock(on: Boolean): String {
+            if (on && !AppLock.canLock(this@WebUiActivity)) return "0"
+            AppLock.setOn(this@WebUiActivity, on)
+            runOnUiThread {
+                if (on) {
+                    unlocked = false
+                    requestUnlock()
+                } else {
+                    unlocked = true
+                    hideLock()
+                }
+            }
+            return if (on) "1" else "0"
         }
 
         /** الرد السريع اللي اتكتب من الإشعار (peer\u0001name\u0001text). */
@@ -737,6 +862,10 @@ class WebUiActivity : Activity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == AppLock.REQ_CREDENTIAL) {
+            AppLock.onActivityResult(requestCode, resultCode)
+            return
+        }
         if (requestCode == REQ_FILE) {
             val cb = fileCallback
             fileCallback = null
@@ -766,5 +895,201 @@ class WebUiActivity : Activity() {
     override fun onBackPressed() {
         val w = web
         if (w != null && w.canGoBack()) w.goBack() else super.onBackPressed()
+    }
+}
+
+object AppLock {
+
+    private const val PREFS = "applock"
+    private const val KEY_ON = "on"
+    private const val KEY_DELAY = "delayMs"
+    private const val KEY_BG = "lastBackground"
+    private const val KEY_INIT = "initialized"
+
+    const val REQ_CREDENTIAL = 2101
+
+    private fun p(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /**
+     * أول مرة التطبيق يفتح بعد التحديث: لو الجهاز فيه بصمه، القفل يتفعّل تلقائي
+     * (هو اللي طلبه). بعد كده الإعداد بيفضل زي ما المستخدم سيبه.
+     */
+    fun ensureInitialized(c: Context) {
+        val sp = p(c)
+        if (sp.getBoolean(KEY_INIT, false)) return
+        val on = canLock(c) && hasFingerprint(c)
+        sp.edit().putBoolean(KEY_INIT, true).putBoolean(KEY_ON, on).apply()
+    }
+
+    fun isOn(c: Context): Boolean = p(c).getBoolean(KEY_ON, false)
+
+    fun setOn(c: Context, on: Boolean) {
+        p(c).edit().putBoolean(KEY_ON, on).apply()
+    }
+
+    /** 0 = يقفل كل مرة التطبيق يرجع من الخلفية. */
+    fun delayMs(c: Context): Long = p(c).getLong(KEY_DELAY, 2000L)
+
+    fun setDelayMs(c: Context, ms: Long) {
+        p(c).edit().putLong(KEY_DELAY, ms).apply()
+    }
+
+    fun markBackground(c: Context) {
+        p(c).edit().putLong(KEY_BG, System.currentTimeMillis()).apply()
+    }
+
+    fun clearBackground(c: Context) {
+        p(c).edit().putLong(KEY_BG, 0L).apply()
+    }
+
+    /** كام مللي ثانيه عدت من آخر مرة التطبيق راح للخلفيه (0 لو لسه ما راحش). */
+    fun backgroundAgoMs(c: Context): Long {
+        val t = p(c).getLong(KEY_BG, 0L)
+        if (t <= 0L) return 0L
+        return System.currentTimeMillis() - t
+    }
+
+    private fun keyguard(c: Context) =
+        c.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+
+    /** هل الجهاز عنده قفل شاشة (بصمة أو PIN/نمط) نقدر نستخدمه؟ */
+    fun canLock(c: Context): Boolean = try {
+        if (Build.VERSION.SDK_INT >= 23) keyguard(c).isDeviceSecure else false
+    } catch (e: Exception) {
+        false
+    }
+
+    /** هل فيه بصمة متسجلة فعلًا؟ */
+    fun hasFingerprint(c: Context): Boolean = try {
+        when {
+            Build.VERSION.SDK_INT >= 29 -> Biometric29.available(c)
+            Build.VERSION.SDK_INT >= 23 -> keyguard(c).isDeviceSecure
+            else -> false
+        }
+    } catch (e: Exception) {
+        false
+    }
+
+    /**
+     * يطلب الفتح. onResult(true) يعني اتفتح، false يعني المستخدم لغى أو فشل.
+     * لازم يتنادى من الـ UI thread.
+     */
+    fun request(activity: Activity, onResult: (Boolean) -> Unit) {
+        if (!canLock(activity)) {
+            onResult(true) // مفيش قفل شاشة أصلاً — ما نعلّقش المستخدم بره التطبيق
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            // بصمة أو PIN الجهاز في نفس الشاشة.
+            if (!Biometric30.prompt(activity, onResult)) promptCredential(activity, onResult)
+        } else if (Build.VERSION.SDK_INT >= 28 && hasFingerprint(activity)) {
+            if (!Biometric28.prompt(activity, onResult)) promptCredential(activity, onResult)
+        } else {
+            promptCredential(activity, onResult)
+        }
+    }
+
+    @Volatile
+    private var pending: ((Boolean) -> Unit)? = null
+
+    /** نتيجة شاشة قفل الجهاز (PIN/نمط) بترجع هنا. */
+    fun onActivityResult(requestCode: Int, resultCode: Int) {
+        if (requestCode != REQ_CREDENTIAL) return
+        val cb = pending ?: return
+        pending = null
+        cb(resultCode == Activity.RESULT_OK)
+    }
+
+    private fun promptCredential(activity: Activity, onResult: (Boolean) -> Unit) {
+        try {
+            val km = keyguard(activity)
+            @Suppress("DEPRECATION")
+            val i: Intent? = km.createConfirmDeviceCredentialIntent(
+                "فتح دردشة",
+                "أكد إنك صاحب الجهاز عشان تفتح التطبيق"
+            )
+            if (i == null) {
+                onResult(true)
+                return
+            }
+            pending = onResult
+            activity.startActivityForResult(i, REQ_CREDENTIAL)
+        } catch (e: Exception) {
+            pending = null
+            onResult(true)
+        }
+    }
+
+    /** بصمة أندرويد 9 و10 (API 28-29). بيرجع false لو ما قدرش يفتح الشاشة. */
+    private object Biometric28 {
+        fun prompt(activity: Activity, onResult: (Boolean) -> Unit): Boolean = try {
+            val builder = BiometricPrompt.Builder(activity)
+                .setTitle("فتح دردشة")
+                .setSubtitle("المس البصمة عشان تفتح التطبيق")
+                .setNegativeButton("إلغاء", activity.mainExecutor) { _, _ ->
+                    onResult(false)
+                }
+            val prompt = builder.build()
+            val signal = CancellationSignal()
+            prompt.authenticate(
+                signal,
+                activity.mainExecutor,
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
+                        Handler(Looper.getMainLooper()).post { onResult(true) }
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                        Handler(Looper.getMainLooper()).post { onResult(false) }
+                    }
+                }
+            )
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** بصمة أو PIN الجهاز مع بعض — من أندرويد 11 (API 30). */
+    private object Biometric30 {
+        fun prompt(activity: Activity, onResult: (Boolean) -> Unit): Boolean = try {
+            val builder = BiometricPrompt.Builder(activity)
+                .setTitle("فتح دردشة")
+                .setSubtitle("المس البصمة عشان تفتح التطبيق")
+                .setAllowedAuthenticators(
+                    android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                )
+            val prompt = builder.build()
+            val signal = CancellationSignal()
+            prompt.authenticate(
+                signal,
+                activity.mainExecutor,
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
+                        Handler(Looper.getMainLooper()).post { onResult(true) }
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                        Handler(Looper.getMainLooper()).post { onResult(false) }
+                    }
+                }
+            )
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** فحص وجود بصمه متسجله — أندرويد 10+ (API 29). */
+    private object Biometric29 {
+        fun available(c: Context): Boolean = try {
+            val bm = c.getSystemService(android.hardware.biometrics.BiometricManager::class.java)
+            bm != null &&
+                bm.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+                android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS
+        } catch (e: Exception) {
+            false
+        }
     }
 }
