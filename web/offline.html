@@ -396,27 +396,27 @@
                 <div id="call-status" class="call-status">جاري الاتصال...</div>
             </div>
         </div>
-        <div class="w-full max-w-sm pb-2 relative z-10">
+        <div class="w-full max-w-sm pb-8 relative z-10">
             <div id="call-btns-active" class="grid grid-cols-3 gap-5 place-items-center hidden">
-                <div class="text-center">
+                <div class="call-btn-wrap">
                     <button onclick="toggleMute()" id="call-btn-mute" class="call-btn call-btn-neutral"><i class="fa-solid fa-microphone"></i></button>
                     <div class="call-btn-label">كتم</div>
                 </div>
-                <div class="text-center">
+                <div class="call-btn-wrap">
                     <button onclick="toggleSpeaker()" id="call-btn-speaker" class="call-btn call-btn-neutral"><i class="fa-solid fa-volume-high"></i></button>
                     <div class="call-btn-label">السماعة</div>
                 </div>
-                <div class="text-center">
+                <div class="call-btn-wrap">
                     <button onclick="hangup()" class="call-btn call-btn-decline"><i class="fa-solid fa-phone-slash"></i></button>
                     <div class="call-btn-label">إنهاء</div>
                 </div>
             </div>
             <div id="call-btns-incoming" class="grid grid-cols-2 gap-16 place-items-center hidden">
-                <div class="text-center">
+                <div class="call-btn-wrap">
                     <button onclick="rejectCall()" class="call-btn call-btn-decline"><i class="fa-solid fa-phone-slash"></i></button>
                     <div class="call-btn-label">رفض</div>
                 </div>
-                <div class="text-center">
+                <div class="call-btn-wrap">
                     <button onclick="acceptCall()" class="call-btn call-btn-answer"><i class="fa-solid fa-phone"></i></button>
                     <div class="call-btn-label">رد</div>
                 </div>
@@ -2625,11 +2625,26 @@
                     var d = sn.data() || {};
                     var arr = d.ice;
                     if (Object.prototype.toString.call(arr) === '[object Array]' && arr.length) {
-                        CALL_SERVERS = arr;
+                        CALL_SERVERS = callServersWithStun(arr);
                     }
                 }).catch(function () {});
             } catch (e) {}
         })();
+        // إعداد احتياطي: STUN + مباشر، بنستخدمه لو الـTURN فشل أو رصيده خلص.
+        var CALL_STUN_ONLY = [
+            { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+        ];
+        function callServersWithStun(list) {
+            var out = [], hasStun = false, i;
+            for (i = 0; i < list.length; i++) {
+                var u = list[i] && list[i].urls;
+                var us = Object.prototype.toString.call(u) === '[object Array]' ? u : [u];
+                for (var k = 0; k < us.length; k++) { if (String(us[k] || '').indexOf('stun:') === 0) hasStun = true; }
+                out.push(list[i]);
+            }
+            if (!hasStun) out = CALL_STUN_ONLY.concat(out);
+            return out;
+        }
         var CALL = null;
         var CALL_RING_MS = 45000;
 
@@ -2711,7 +2726,22 @@
             q.forEach(function (c) { try { CALL.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {} });
         }
         function callPc(id, role) {
-            var pc = new RTCPeerConnection({ iceServers: CALL_SERVERS, iceCandidatePoolSize: 2 });
+            var pc = new RTCPeerConnection({ iceServers: callServersWithStun(CALL_SERVERS), iceCandidatePoolSize: 2 });
+            // لو الـTURN مش شغال: من غير أي رسالة للمستخدم، نجرب تاني على STUN/مباشر.
+            (function (pcRef) {
+                var tries = 0;
+                function checkFallback() {
+                    try {
+                        var st = pcRef.connectionState || '';
+                        if (st === 'connected' || st === 'completed') return;
+                        if (tries >= 1) return;
+                        tries++;
+                        pcRef.setConfiguration({ iceServers: CALL_STUN_ONLY });
+                        if (typeof pcRef.restartIce === 'function') pcRef.restartIce();
+                    } catch (e) {}
+                }
+                setTimeout(checkFallback, 12000);
+            })(pc);
             pc.onicecandidate = function (ev) {
                 if (!ev.candidate || !CALL) return;
                 try {
@@ -3560,7 +3590,12 @@ html,body{height:100%}
         }
         .call-btn-neutral { background: rgba(139, 92, 246, .16); border: 1px solid rgba(168, 85, 247, .35); color: #ede9fe; }
         .call-btn-neutral.is-on { background: #ede9fe; color: #3b0764; }
-        .call-btn-label { margin-top: 8px; font-size: 11px; font-weight: 700; color: rgba(226, 232, 240, .85); }
+        .call-btn-wrap { display: flex; flex-direction: column; align-items: center; }
+        .call-btn-label {
+            position: relative; z-index: 3; margin-top: 14px; padding: 2px 8px;
+            font-size: 12px; line-height: 20px; font-weight: 700; letter-spacing: .01em;
+            color: rgba(237, 233, 254, .95); white-space: nowrap;
+        }
 </style>
 </body>
 </html>
