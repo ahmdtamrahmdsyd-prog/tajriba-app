@@ -1490,7 +1490,7 @@
                     } else if (m.type === 'audio') {
                         contentHtml = `
                         <div class="flex items-center gap-3 py-1">
-                            <button onclick="playAudioMsg('${mKey}', '${m.audioData}')" id="audio-btn-${mKey}" class="w-9 h-9 rounded-full bg-slate-900 border border-slate-700 text-blue-400 flex items-center justify-center text-xs">
+                            <button onclick="playAudioMsg('${mKey}')" id="audio-btn-${mKey}" class="w-9 h-9 rounded-full bg-slate-900 border border-slate-700 text-blue-400 flex items-center justify-center text-xs">
                                 <i class="fa-solid fa-play"></i>
                             </button>
                             <audio id="audio-elem-${mKey}" src="${m.audioData}" class="hidden" onended="resetAudioBtn('${mKey}')"></audio>
@@ -1519,10 +1519,10 @@
                 }
             });
         }
-                function playAudioMsg(msgKey, audioSrc) {
+                function playAudioMsg(msgKey) {
             const audioElem = document.getElementById(`audio-elem-${msgKey}`);
             const btn = document.getElementById(`audio-btn-${msgKey}`);
-            if (!audioElem) return;
+            if (!audioElem || !btn) return;
 
             if (audioElem.paused) {
                 audioElem.play();

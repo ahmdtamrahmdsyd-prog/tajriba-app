@@ -17,6 +17,7 @@
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <application
+        android:name=".App"
         android:allowBackup="false"
         android:debuggable="false"
         android:usesCleartextTraffic="false"
