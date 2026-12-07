@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private val pool = Executors.newSingleThreadExecutor()
 
     private lateinit var header: LinearLayout
+    private lateinit var brandView: TextView
     private lateinit var titleView: TextView
     private lateinit var messageView: TextView
     private lateinit var sectionView: LinearLayout
@@ -80,11 +81,11 @@ class MainActivity : Activity() {
         header.setPadding(dp(22), dp(30), dp(22), dp(24))
         header.setBackgroundColor(accentColor)
 
-        val brand = TextView(this)
-        brand.text = "تطبيق تجربة · شاشة native"
-        brand.setTextColor(Color.parseColor("#D9FFFFFF"))
-        brand.textSize = 12f
-        header.addView(brand)
+        brandView = TextView(this)
+        brandView.text = "تطبيق تجربة · شاشة native"
+        brandView.setTextColor(Color.parseColor("#D9FFFFFF"))
+        brandView.textSize = 12f
+        header.addView(brandView)
 
         titleView = TextView(this)
         titleView.text = "بنقرا من السيرفر…"
@@ -242,6 +243,12 @@ class MainActivity : Activity() {
             messageView.text = message
             header.setBackgroundColor(accentColor)
             actionButton.background = rounded(accentColor, 12)
+
+            // الكلام فوق اللون يتظبط لوحده: أبيض على الغامق، غامق على الفاتح (زي الأصفر)
+            val onAccent = if (isLight(accentColor)) Color.parseColor("#1B1B1B") else Color.WHITE
+            titleView.setTextColor(onAccent)
+            actionButton.setTextColor(onAccent)
+            brandView.setTextColor(if (isLight(accentColor)) Color.parseColor("#661B1B1B") else Color.parseColor("#D9FFFFFF"))
             sectionView.visibility = if (showSection) View.VISIBLE else View.GONE
 
             val stamp = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
@@ -251,6 +258,13 @@ class MainActivity : Activity() {
             statusView.text = "وصلت بيانات بس مش مفهومة: ${error.message}"
             rawView.text = body
         }
+    }
+
+    private fun isLight(color: Int): Boolean {
+        val r = Color.red(color) / 255.0
+        val g = Color.green(color) / 255.0
+        val b = Color.blue(color) / 255.0
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.6
     }
 
     private fun parseColor(hex: String): Int? {
