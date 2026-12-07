@@ -387,8 +387,14 @@
                 if (nm && me.name) nm.textContent = me.name;
                 var hi = document.getElementById('my-header-avatar-img');
                 var ht = document.getElementById('my-header-avatar-initial');
-                if (me.avatar && hi && ht) {
-                    hi.src = me.avatar; hi.classList.remove('hidden'); ht.classList.add('hidden');
+                // الصوره محفوظه لوحدها كمان، فمش بتضيع لو حصل تحديث فاضي من السيرفر.
+                var cachedAv = me.avatar || '';
+                if (!cachedAv) { try { cachedAv = localStorage.getItem('me_avatar_v1') || ''; } catch (e) {} }
+                if (cachedAv && hi && ht) {
+                    hi.src = cachedAv; hi.classList.remove('hidden'); ht.classList.add('hidden');
+                    var mi = document.getElementById('modal-avatar-img');
+                    var mt = document.getElementById('modal-avatar-initial');
+                    if (mi && mt) { mi.src = cachedAv; mi.classList.remove('hidden'); mt.classList.add('hidden'); }
                 } else if (ht) {
                     ht.textContent = String(me.name || 'U').replace('@', '').charAt(0).toUpperCase();
                 }
@@ -903,8 +909,26 @@
         function loadMyUserData() {
             db.ref('chat_users/' + currentUser).on('value', snap => {
                 const uData = snap.val() || {};
-                updateAvatarUI(uData.avatar, currentUser);
-                try { localStorage.setItem('me_cache_v1', JSON.stringify({ name: currentUser, avatar: uData.avatar || '', verified: uData.verified === true })); } catch (e) {}
+                // لو التحديث جه من غير صوره، منمسحش الصوره اللي معانا.
+                let keptAvatar = uData.avatar || '';
+                if (!keptAvatar) {
+                    try {
+                        const prevMe = JSON.parse(localStorage.getItem('me_cache_v1') || 'null');
+                        keptAvatar = (prevMe && prevMe.avatar) || localStorage.getItem('me_avatar_v1') || '';
+                    } catch (e) {}
+                }
+                updateAvatarUI(keptAvatar, currentUser);
+                try {
+                    if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
+                    localStorage.setItem('me_cache_v1', JSON.stringify({ name: currentUser, avatar: keptAvatar, verified: uData.verified === true }));
+                } catch (e) {
+                    // لو التخزين اتملى بكاش الرسايل القديم، نفضّيه ونحاول تاني.
+                    try {
+                        Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0) localStorage.removeItem(k); });
+                        if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
+                        localStorage.setItem('me_cache_v1', JSON.stringify({ name: currentUser, avatar: keptAvatar, verified: uData.verified === true }));
+                    } catch (e2) {}
+                }
                 const badgeEl = document.getElementById('my-verify-badge-header');
                 if (uData.verified === true) {
                     badgeEl.innerHTML = getVerifyBadgeHTML();
