@@ -476,20 +476,29 @@
             return { ref: function (p) { return new RRef(p); }, ServerValue: { TIMESTAMP: Date.now() } };
         }
 
+        /* الحساب المحذوف: القواعد بترفض أي قراءة ليه، فرفض الصلاحية نفسه معناه "محذوف" */
+        async function _isDeleted(uid){
+            if(!uid) return false;
+            try{
+                const d = await FS.collection('deleted_uids').doc(uid).get();
+                return d.exists === true;
+            }catch(e){
+                const c = String((e && e.code) || (e && e.message) || "");
+                return c.indexOf('permission-denied') >= 0;
+            }
+        }
+
         /* لو الحساب اتحذف من الإدارة: ممنوع أي جلسة، ورسالة عربية واضحة. */
         async function _refuseDeleted(u) {
             if (!u) return false;
-            try {
-                const d = await FS.collection('deleted_uids').doc(u.uid).get();
-                if (d.exists) {
-                    try { await AUTH.signOut(); } catch (e) {}
-                    localStorage.removeItem('chat_app_user');
-                    currentUser = null;
-                    showAuth();
-                    alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
-                    return true;
-                }
-            } catch (e) {}
+            if (await _isDeleted(u.uid)) {
+                try { await AUTH.signOut(); } catch (e) {}
+                localStorage.removeItem('chat_app_user');
+                currentUser = null;
+                showAuth();
+                alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
+                return true;
+            }
             return false;
         }
 
@@ -625,7 +634,16 @@
             if (_delWatch) return;
             try {
                 if (!AUTH.currentUser) return;
-                _delWatch = FS.collection('deleted_uids').doc(AUTH.currentUser.uid).onSnapshot(function (d) {
+                const uid0 = AUTH.currentUser.uid;
+                const kick = function () {
+                    try { AUTH.signOut(); } catch (e) {}
+                    localStorage.removeItem('chat_app_user');
+                    currentUser = null;
+                    showAuth();
+                    alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
+                };
+                setInterval(function () { _isDeleted(uid0).then(function (gone) { if (gone && !_delWatch) { _delWatch = null; kick(); } }); }, 15000);
+                _delWatch = FS.collection('deleted_uids').doc(uid0).onSnapshot(function (d) {
                     if (d && d.exists) {
                         _delWatch = null;
                         try { AUTH.signOut(); } catch (e) {}
@@ -738,9 +756,9 @@
             try {
                 const email = await emailForUser(u);
                 const cred = await AUTH.signInWithEmailAndPassword(email, p);
-                const del = await FS.collection('deleted_uids').doc(cred.user.uid).get();
-                if (del.exists) {
+                if (await _isDeleted(cred.user.uid)) {
                     await AUTH.signOut();
+                    showAuth();
                     alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
                     return;
                 }
