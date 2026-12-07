@@ -1,4 +1,4 @@
-# build-apk: rebuild3 79306
+# build-apk: rebuild4 79306
 name: build-apk
 
 on:
@@ -23,6 +23,8 @@ jobs:
       - name: Fix sources
         run: |
           cd app/src/main/java/com/mohmed/chat
+          sed -i 's/return """"/return ""/g' WebUiActivity.kt || true
+          grep -c 'return ""' WebUiActivity.kt || true
           for f in [0-9]*-*.kt; do
             [ -f "$f" ] || continue
             rm -f "$f"
