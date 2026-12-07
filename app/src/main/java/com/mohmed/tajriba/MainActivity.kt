@@ -60,6 +60,7 @@ class MainActivity : Activity() {
         Notifier.ensureChannel(this)
         buildUi()
         askNotificationPermission()
+        registerForPush()
         loadConfig()
     }
 
@@ -274,6 +275,21 @@ class MainActivity : Activity() {
         } catch (error: Exception) {
             statusView.text = "وصلت بيانات بس مش مفهومة: ${error.message}"
             rawView.text = body
+        }
+    }
+
+    private fun registerForPush() {
+        try {
+            val messaging = com.google.firebase.messaging.FirebaseMessaging.getInstance()
+            messaging.subscribeToTopic("all")
+            messaging.token.addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    TokenSync.save(this, task.result)
+                    notifStatus.text = "الإشعارات: الجهاز متسجل للبوش"
+                }
+            }
+        } catch (error: Exception) {
+            // من غير إعدادات Firebase، التطبيق بيفضل شغال بالإشعارات المحلية بس
         }
     }
 
