@@ -285,6 +285,27 @@
             <i class="fa-solid fa-plus"></i>
         </button>
     </div>
+        <!-- شاشة المكالمه الصوتيه -->
+    <div id="call-screen" class="fixed inset-0 bg-[#030712] z-[9999] hidden flex-col items-center justify-between py-12 px-6">
+        <div class="text-center space-y-2 pt-8">
+            <div id="call-name" class="text-xl font-black text-white"></div>
+            <div id="call-status" class="text-xs text-slate-300">جاري الاتصال...</div>
+        </div>
+        <div id="call-avatar" class="w-56 h-56 rounded-full overflow-hidden bg-blue-600 text-white flex items-center justify-center text-4xl font-black shadow-2xl border-4 border-slate-800">?</div>
+        <div class="w-full max-w-md pb-6">
+            <div id="call-btns-active" class="grid grid-cols-3 gap-4 place-items-center hidden">
+                <div class="text-center"><button onclick="toggleMute()" id="call-btn-mute" class="w-16 h-16 rounded-full bg-slate-800 border border-slate-700 text-white text-lg flex items-center justify-center mx-auto"><i class="fa-solid fa-microphone"></i></button><div class="text-[10px] text-slate-300 mt-2">كتم</div></div>
+                <div class="text-center"><button onclick="toggleSpeaker()" id="call-btn-speaker" class="w-16 h-16 rounded-full bg-slate-800 border border-slate-700 text-white text-lg flex items-center justify-center mx-auto"><i class="fa-solid fa-volume-high"></i></button><div class="text-[10px] text-slate-300 mt-2">السماعة</div></div>
+                <div class="text-center"><button onclick="hangup()" class="w-16 h-16 rounded-full bg-rose-600 text-white text-lg flex items-center justify-center mx-auto"><i class="fa-solid fa-phone-slash"></i></button><div class="text-[10px] text-slate-300 mt-2">إنهاء المكالمة</div></div>
+            </div>
+            <div id="call-btns-incoming" class="grid grid-cols-2 gap-10 place-items-center hidden">
+                <div class="text-center"><button onclick="rejectCall()" class="w-16 h-16 rounded-full bg-rose-600 text-white text-lg flex items-center justify-center mx-auto"><i class="fa-solid fa-phone-slash"></i></button><div class="text-[10px] text-slate-300 mt-2">رفض</div></div>
+                <div class="text-center"><button onclick="acceptCall()" class="w-16 h-16 rounded-full bg-emerald-600 text-white text-lg flex items-center justify-center mx-auto"><i class="fa-solid fa-phone"></i></button><div class="text-[10px] text-slate-300 mt-2">رد</div></div>
+            </div>
+        </div>
+        <audio id="call-audio" autoplay></audio>
+    </div>
+
         <!-- نافذة المحادثة الفردية -->
     <div id="chat-room-screen" class="fixed inset-0 bg-[#030712] z-50 hidden flex flex-col">
         <header id="chat-room-header" class="bg-[#030712]/95 backdrop-blur-2xl px-4 py-3.5 flex items-center justify-between border-b border-slate-800/80 shadow-lg relative transition-all z-30">
@@ -310,6 +331,7 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
+                <button onclick="startCall(activePeer)" class="px-3 py-2 bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-[10px] font-bold rounded-xl cursor-pointer hover:bg-emerald-900/40 transition-all flex items-center gap-1.5"><i class="fa-solid fa-phone"></i> مكالمة</button>
                 <button onclick="openThemeModal()" class="px-3 py-2 bg-slate-900/80 border border-slate-700 text-blue-400 text-[10px] font-bold rounded-xl cursor-pointer hover:bg-slate-800 transition-all flex items-center gap-1.5"><i class="fa-solid fa-palette"></i> السمات</button>
                 <button onclick="toggleBlock()" id="block-btn" class="px-3 py-2 bg-rose-950/60 border border-rose-900/60 text-rose-400 text-[10px] font-bold rounded-xl cursor-pointer hover:bg-rose-900/40 transition-all">حظر</button>
             </div>
@@ -958,6 +980,7 @@
             loadMyUserData();
             initPresence();
             nativeBind();
+            listenInbox();
             nativeEnsureNotifications();
             watchDeletedAccount();
             let _hadPending = false;
@@ -1779,6 +1802,28 @@
                                 <span class="text-[10px] font-bold tracking-wide">رسالة صوتية 🎵</span>
                             </div>
                         </div>`;
+                    } else if (m.type === 'call') {
+                        const cst = m.callStatus || 'answered';
+                        const labels = {
+                            missed: 'مكالمة صوتية فائتة',
+                            rejected: (m.dir === 'out' ? 'المكالمة اترفضت' : 'مكالمة صوتية مرفوضة'),
+                            answered: (m.dir === 'out' ? 'مكالمة صوتية صادرة' : 'مكالمة صوتية واردة'),
+                            noanswer: 'مكالمة صوتية لم يتم الرد عليها',
+                            busy: 'مكالمة صوتية — كان مشغول',
+                            failed: 'المكالمة فشلت'
+                        };
+                        const lbl = labels[cst] || 'مكالمة صوتية';
+                        const dur = (cst === 'answered' && m.duration) ? (' · ' + (Math.floor(m.duration/60)) + ':' + ('0' + (m.duration%60)).slice(-2)) : '';
+                        let extra = '';
+                        if (cst === 'missed' || cst === 'noanswer') {
+                            extra = '<div class="flex items-center gap-2 mt-2">'
+                                + '<button onclick="startCall(\'' + String(m.sender === currentUser ? (m.peer || activePeer) : m.sender).replace(/'/g,'') + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-800/60 text-emerald-400 text-[10px] font-bold"><i class="fa-solid fa-phone mr-1"></i> معاودة الاتصال</button>'
+                                + '<button onclick="closeCallRow()" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 text-[10px] font-bold"><i class="fa-solid fa-comment mr-1"></i> مراسلة</button>'
+                                + '</div>';
+                        }
+                        contentHtml = '<div class="flex items-center gap-2 text-[11px] font-bold">'
+                            + '<i class="fa-solid fa-phone ' + (cst === 'missed' ? 'text-rose-400' : 'text-emerald-400') + '"></i>'
+                            + '<span>' + lbl + dur + '</span></div>' + extra;
                     } else {
                         contentHtml = `<p class="leading-relaxed font-medium">${m.text}</p>`;
                     }
@@ -1952,6 +1997,311 @@
             if (!activePeer) return;
             const ref = db.ref(`chat_blocks/${currentUser}/${activePeer}`);
             ref.once('value', s => ref.set(!(s.val() === true)));
+        }
+
+        /* ===== المكالمات الصوتيه: WebRTC + التنسيق على Firestore ===== */
+        var CALL_SERVERS = [
+            { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+            { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'],
+              username: 'openrelayproject', credential: 'openrelayproject' }
+        ];
+        var CALL = null;
+        var CALL_RING_MS = 45000;
+
+        function callEl(id) { return document.getElementById(id); }
+        function callNative(fn, a, b) {
+            try { if (NATIVE && typeof NATIVE[fn] === 'function') return NATIVE[fn](a, b); } catch (e) {}
+            return null;
+        }
+        function phoneBusy() {
+            var st = callNative('callState');
+            return st === 'ringing' || st === 'offhook';
+        }
+        function callUI(show) {
+            var el = callEl('call-screen');
+            if (!el) return;
+            if (show) { el.classList.remove('hidden'); el.classList.add('flex'); }
+            else { el.classList.add('hidden'); el.classList.remove('flex'); }
+        }
+        function callSetStatus(t) { var e = callEl('call-status'); if (e) e.textContent = t; }
+        function callButtons(mode) {
+            var a = callEl('call-btns-active'), b = callEl('call-btns-incoming');
+            if (a) { a.classList.add('hidden'); }
+            if (b) { b.classList.add('hidden'); }
+            var t = mode === 'incoming' ? b : a;
+            if (t) t.classList.remove('hidden');
+        }
+        function callShow(peer, status, mode) {
+            var n = callEl('call-name'); if (n) n.textContent = peer || '';
+            var av = callEl('call-avatar');
+            if (av) {
+                av.innerHTML = '';
+                var cached = null;
+                try {
+                    var list = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || [];
+                    for (var i = 0; i < list.length; i++) { if (list[i] && list[i].peer === peer) { cached = list[i]; break; } }
+                } catch (e) {}
+                if (cached && cached.avatar) {
+                    var im = document.createElement('img'); im.src = cached.avatar;
+                    im.className = 'w-full h-full object-cover'; av.appendChild(im);
+                } else {
+                    av.textContent = String(peer || '?').replace('@', '').slice(0, 2).toUpperCase();
+                }
+            }
+            callSetStatus(status);
+            callButtons(mode);
+            callUI(true);
+            try {
+                FS.collection('chat_users').doc(peer).get().then(function (d) {
+                    if (!d.exists || !av) return;
+                    var u = d.data() || {};
+                    if (!u.avatar) return;
+                    av.innerHTML = '';
+                    var im2 = document.createElement('img'); im2.src = u.avatar;
+                    im2.className = 'w-full h-full object-cover'; av.appendChild(im2);
+                }).catch(function () {});
+            } catch (e) {}
+        }
+        function callLog(peer, dir, status, duration) {
+            try {
+                var chatId = getChatId(currentUser, peer);
+                db.ref('chat_messages/' + chatId + '/msgs').push({
+                    sender: currentUser, peer: peer, time: Date.now(),
+                    type: 'call', callStatus: status, dir: dir, duration: duration || 0, text: ''
+                });
+            } catch (e) {}
+        }
+        function callMic() {
+            return navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false
+            });
+        }
+        function callFlushIce() {
+            if (!CALL || !CALL.pc) return;
+            var q = CALL.pendingIce || []; CALL.pendingIce = [];
+            q.forEach(function (c) { try { CALL.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {} });
+        }
+        function callPc(id, role) {
+            var pc = new RTCPeerConnection({ iceServers: CALL_SERVERS, iceCandidatePoolSize: 2 });
+            pc.onicecandidate = function (ev) {
+                if (!ev.candidate || !CALL) return;
+                try {
+                    FS.collection('calls').doc(id).collection('ice').add({
+                        from: role, c: ev.candidate.toJSON(), t: Date.now()
+                    });
+                } catch (e) {}
+            };
+            pc.ontrack = function (ev) {
+                var au = callEl('call-audio');
+                if (au) { au.srcObject = ev.streams[0]; au.play().catch(function () {}); }
+                callSetStatus('متصل');
+            };
+            pc.onconnectionstatechange = function () {
+                if (!CALL) return;
+                if (pc.connectionState === 'connected') callSetStatus('متصل');
+                if (pc.connectionState === 'failed') { callSetStatus('الاتصال فشل'); setTimeout(function () { callEnd('failed'); }, 1200); }
+            };
+            return pc;
+        }
+        function callWatchIce(id, role) {
+            return FS.collection('calls').doc(id).collection('ice').onSnapshot(function (snap) {
+                snap.docChanges().forEach(function (ch) {
+                    if (ch.type !== 'added') return;
+                    var d = ch.doc.data() || {};
+                    if (d.from === role || !CALL || !CALL.pc) return;
+                    if (CALL.pc.remoteDescription) { try { CALL.pc.addIceCandidate(new RTCIceCandidate(d.c)); } catch (e) {} }
+                    else { (CALL.pendingIce = CALL.pendingIce || []).push(d.c); }
+                });
+            });
+        }
+        function callTimerStart() {
+            if (!CALL) return;
+            CALL.t0 = Date.now();
+            CALL.timer = setInterval(function () {
+                if (!CALL || !CALL.t0) return;
+                var s = Math.round((Date.now() - CALL.t0) / 1000);
+                callSetStatus((Math.floor(s / 60)) + ':' + ('0' + (s % 60)).slice(-2));
+            }, 1000);
+        }
+        async function startCall(peer) {
+            if (!peer) return;
+            if (CALL) { callSetStatus('فيه مكالمه شغاله'); return; }
+            if (phoneBusy()) { alert('انت في مكالمه تانيه دلوقتي'); return; }
+            var id = 'c_' + String(currentUser).replace(/[^A-Za-z0-9]/g, '') + '_' + Date.now();
+            CALL = { id: id, peer: peer, role: 'caller', state: 'ringing', pendingIce: [] };
+            callShow(peer, 'جاري الاتصال...', 'active');
+            try { callNative('requestPermission', 'android.permission.RECORD_AUDIO'); } catch (e) {}
+            try {
+                var stream = await callMic();
+                if (!CALL) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+                CALL.local = stream;
+                CALL.pc = callPc(id, 'caller');
+                stream.getTracks().forEach(function (t) { CALL.pc.addTrack(t, stream); });
+                var offer = await CALL.pc.createOffer({ offerToReceiveAudio: true });
+                await CALL.pc.setLocalDescription(offer);
+                await FS.collection('calls').doc(id).set({
+                    caller: currentUser, callee: peer, callerName: currentUser, calleeName: peer,
+                    state: 'ringing', offer: { type: 'offer', sdp: offer.sdp }, createdAt: Date.now()
+                });
+                try {
+                    await FS.collection('call_inbox').doc(peer).set({
+                        callId: id, from: currentUser, fromName: currentUser, t: Date.now(), state: 'ringing'
+                    });
+                } catch (e) {}
+                CALL.iceUnsub = callWatchIce(id, 'caller');
+                CALL.unsub = FS.collection('calls').doc(id).onSnapshot(function (snap) {
+                    if (!CALL) return;
+                    var d = snap.exists ? snap.data() : null;
+                    if (!d) return;
+                    if (d.answer && !CALL.remoteSet) {
+                        CALL.remoteSet = true;
+                        CALL.pc.setRemoteDescription(new RTCSessionDescription(d.answer))
+                            .then(callFlushIce).catch(function () {});
+                    }
+                    if (d.state === 'accepted' && CALL.state !== 'accepted') { CALL.state = 'accepted'; callSetStatus('متصل'); callTimerStart(); }
+                    if (d.state === 'rejected') { callSetStatus('تم رفض المكالمه'); setTimeout(function () { callEnd('rejected'); }, 1200); }
+                    if (d.state === 'busy') { callSetStatus('مشغول'); setTimeout(function () { callEnd('busy'); }, 1200); }
+                    if (d.state === 'missed') { callSetStatus('مفيش رد'); setTimeout(function () { callEnd('noanswer'); }, 900); }
+                    if (d.state === 'ended') { callEnd('ended'); }
+                });
+                CALL.ringTimer = setTimeout(function () {
+                    if (CALL && CALL.state === 'ringing') {
+                        try { FS.collection('calls').doc(id).update({ state: 'missed' }); } catch (e) {}
+                        callEnd('noanswer');
+                    }
+                }, CALL_RING_MS);
+            } catch (e) {
+                callSetStatus('مش قادر أفتح المايك');
+                setTimeout(function () { callEnd('failed'); }, 1500);
+            }
+        }
+        async function incomingCall(callId, from) {
+            if (CALL) {
+                try { FS.collection('calls').doc(callId).update({ state: 'busy' }); } catch (e) {}
+                return;
+            }
+            CALL = { id: callId, peer: from, role: 'callee', state: 'ringing', pendingIce: [] };
+            callShow(from, 'مكالمة صوتية واردة', 'incoming');
+            try { callNative('startRing'); } catch (e) {}
+            CALL.unsub = FS.collection('calls').doc(callId).onSnapshot(function (snap) {
+                if (!CALL) return;
+                var d = snap.exists ? snap.data() : null;
+                if (!d) return;
+                if (d.state === 'ended') callEnd('ended');
+                if (d.state === 'missed') callEnd('missed');
+            });
+            CALL.ringTimer = setTimeout(function () {
+                if (CALL && CALL.state === 'ringing') {
+                    try { FS.collection('calls').doc(callId).update({ state: 'missed' }); } catch (e) {}
+                    callEnd('missed');
+                }
+            }, CALL_RING_MS);
+        }
+        async function acceptCall() {
+            if (!CALL) return;
+            callNative('stopRing');
+            clearTimeout(CALL.ringTimer);
+            if (phoneBusy()) {
+                try { FS.collection('calls').doc(CALL.id).update({ state: 'busy' }); } catch (e) {}
+                callEnd('busy');
+                return;
+            }
+            callSetStatus('جاري التوصيل...');
+            callButtons('active');
+            try { callNative('requestPermission', 'android.permission.RECORD_AUDIO'); } catch (e) {}
+            try {
+                var stream = await callMic();
+                if (!CALL) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+                CALL.local = stream;
+                CALL.pc = callPc(CALL.id, 'callee');
+                stream.getTracks().forEach(function (t) { CALL.pc.addTrack(t, stream); });
+                var doc = await FS.collection('calls').doc(CALL.id).get();
+                var d = doc.exists ? doc.data() : null;
+                if (!d || !d.offer) throw new Error('no offer');
+                await CALL.pc.setRemoteDescription(new RTCSessionDescription(d.offer));
+                callFlushIce();
+                var ans = await CALL.pc.createAnswer();
+                await CALL.pc.setLocalDescription(ans);
+                await FS.collection('calls').doc(CALL.id).update({
+                    state: 'accepted', answer: { type: 'answer', sdp: ans.sdp }
+                });
+                CALL.state = 'accepted';
+                CALL.iceUnsub = callWatchIce(CALL.id, 'callee');
+                callTimerStart();
+            } catch (e) {
+                callSetStatus('تعذر بدء المكالمه');
+                setTimeout(function () { callEnd('failed'); }, 1200);
+            }
+        }
+        function rejectCall() {
+            if (!CALL) return;
+            try { FS.collection('calls').doc(CALL.id).update({ state: 'rejected' }); } catch (e) {}
+            callEnd('rejected');
+        }
+        function hangup() {
+            if (!CALL) return;
+            try { FS.collection('calls').doc(CALL.id).update({ state: 'ended' }); } catch (e) {}
+            callEnd('ended');
+        }
+        function closeCallRow() { /* زرار مراسلة: الشات مفتوح أصلاً */ }
+        function toggleMute() {
+            if (!CALL || !CALL.local) return;
+            var t = CALL.local.getAudioTracks()[0];
+            if (!t) return;
+            t.enabled = !t.enabled;
+            var b = callEl('call-btn-mute');
+            if (b) b.className = 'w-16 h-16 rounded-full text-lg flex items-center justify-center mx-auto ' +
+                (t.enabled ? 'bg-slate-800 border border-slate-700 text-white' : 'bg-white text-slate-900');
+        }
+        function toggleSpeaker() {
+            var b = callEl('call-btn-speaker');
+            var on = b && b.getAttribute('data-on') === '1';
+            var next = !on;
+            callNative('speakerOn', next);
+            if (b) {
+                b.setAttribute('data-on', next ? '1' : '0');
+                b.className = 'w-16 h-16 rounded-full text-lg flex items-center justify-center mx-auto ' +
+                    (next ? 'bg-white text-slate-900' : 'bg-slate-800 border border-slate-700 text-white');
+            }
+        }
+        function callEnd(reason) {
+            if (!CALL) return;
+            var c = CALL; CALL = null;
+            try { callNative('stopRing'); } catch (e) {}
+            try { callNative('speakerOn', false); } catch (e) {}
+            clearTimeout(c.ringTimer); clearInterval(c.timer);
+            try { if (c.unsub) c.unsub(); } catch (e) {}
+            try { if (c.iceUnsub) c.iceUnsub(); } catch (e) {}
+            try { if (c.pc) c.pc.close(); } catch (e) {}
+            try { if (c.local) c.local.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+            var au = callEl('call-audio'); if (au) au.srcObject = null;
+            callUI(false);
+            var dur = c.t0 ? Math.round((Date.now() - c.t0) / 1000) : 0;
+            var dir = c.role === 'caller' ? 'out' : 'in';
+            var status = 'answered';
+            if (reason === 'rejected') status = 'rejected';
+            else if (reason === 'missed') status = 'missed';
+            else if (reason === 'noanswer') status = 'noanswer';
+            else if (reason === 'busy') status = 'busy';
+            else if (reason === 'failed') status = 'failed';
+            else if (!c.t0) status = (c.role === 'caller' ? 'noanswer' : 'missed');
+            callLog(c.peer, dir, status, dur);
+            try { FS.collection('calls').doc(c.id).update({ state: 'ended' }); } catch (e) {}
+            try { if (currentUser) FS.collection('call_inbox').doc(currentUser).set({ callId: '', from: '', t: 0, state: 'idle' }); } catch (e) {}
+            try { loadChatsList(); } catch (e) {}
+        }
+        function listenInbox() {
+            if (!currentUser) return;
+            try {
+                FS.collection('call_inbox').doc(currentUser).onSnapshot(function (snap) {
+                    var d = snap.exists ? snap.data() : null;
+                    if (!d || !d.callId) return;
+                    if (CALL) return;
+                    if (d.state !== 'ringing') return;
+                    if (Date.now() - (d.t || 0) > 90000) return;
+                    incomingCall(d.callId, d.from);
+                });
+            } catch (e) {}
         }
 
         function closeChatRoom() {

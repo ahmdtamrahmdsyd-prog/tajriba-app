@@ -43,6 +43,7 @@ class WebUiActivity : Activity() {
     private var pendingChooser: WebChromeClient.FileChooserParams? = null
     private var pendingAudio: PermissionRequest? = null
     private var pendingPerm = ""
+    private var ringtone: android.media.Ringtone? = null
     private var splashView: android.view.View? = null
     private var splashHidden = false
     private var rootView: android.widget.FrameLayout? = null
@@ -215,6 +216,11 @@ class WebUiActivity : Activity() {
     }
 
     /** النسخة اللي جوه التطبيق (بتتكتب وقت البناء) — بنقارن بيها اللي على النت. */
+    private fun stopRingNow() {
+        try { ringtone?.stop() } catch (ignored: Exception) {}
+        ringtone = null
+    }
+
     /** أيقونة التطبيق الشغالة دلوقتي كصوره عاديه (للشاشة البداية). */
     private fun currentIconRes(): Int {
         // الأيقونة المختاره في الإعدادات (المحفوظه على الجهاز)، مش الأيقونه القديمه
@@ -372,6 +378,61 @@ class WebUiActivity : Activity() {
 
         @JavascriptInterface
         fun platform(): String = "android"
+
+        /** رنة المكالمه الوارده: رنة الموبايل نفسها. */
+        @JavascriptInterface
+        fun startRing() {
+            runOnUiThread {
+                try {
+                    stopRingNow()
+                    val uri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
+                    val r = android.media.RingtoneManager.getRingtone(applicationContext, uri)
+                    if (r != null) {
+                        r.audioAttributes = android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                        if (android.os.Build.VERSION.SDK_INT >= 28) r.isLooping = true
+                        r.play()
+                        ringtone = r
+                    }
+                } catch (ignored: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun stopRing() {
+            runOnUiThread { stopRingNow() }
+        }
+
+        /** حالة مكالمة الموبايل: idle / ringing / offhook (عشان "مشغول"). */
+        @JavascriptInterface
+        fun callState(): String = try {
+            val tm = getSystemService(TELEPHONY_SERVICE) as android.telephony.TelephonyManager
+            when (tm.callState) {
+                android.telephony.TelephonyManager.CALL_STATE_RINGING -> "ringing"
+                android.telephony.TelephonyManager.CALL_STATE_OFFHOOK -> "offhook"
+                else -> "idle"
+            }
+        } catch (e: Exception) {
+            "idle"
+        }
+
+        /** السماعه / الأذن وقت المكالمه. */
+        @JavascriptInterface
+        fun speakerOn(on: Boolean) {
+            runOnUiThread {
+                try {
+                    val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+                    am.mode = if (on) android.media.AudioManager.MODE_NORMAL
+                              else android.media.AudioManager.MODE_IN_COMMUNICATION
+                    @Suppress("DEPRECATION")
+                    am.isSpeakerphoneOn = on
+                } catch (ignored: Exception) {
+                }
+            }
+        }
 
         /** هل الإذن ده متاح دلوقتي؟ (اسم الإذن زي android.permission.CAMERA) */
         @JavascriptInterface
