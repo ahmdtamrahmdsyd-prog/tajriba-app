@@ -397,6 +397,27 @@
             }
         } catch (e) {}
 
+        // فحص التخزين: بنكتب عدّاد في التخزين المحلي كل فتحة، وبنبعته للسيرفر
+        // عشان نعرف من التليفون نفسه هل التخزين بيفضل بعد قفل التطبيق ولا بيتمسح.
+        window.__diag = null;
+        try {
+            var probeKey = 'probe_v1';
+            var prevN = parseInt(localStorage.getItem(probeKey) || '0', 10) || 0;
+            var nowN = prevN + 1;
+            localStorage.setItem(probeKey, String(nowN));
+            var dMe = null; try { dMe = JSON.parse(localStorage.getItem('me_cache_v1') || 'null'); } catch (e) {}
+            var dList = []; try { dList = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || []; } catch (e) {}
+            var dState = null; try { dState = localStorage.getItem('ui_state_v1'); } catch (e) {}
+            window.__diag = {
+                n: nowN, prev: prevN,
+                hasMe: !!dMe, hasAvatar: !!(dMe && dMe.avatar),
+                listLen: dList.length, hasState: !!dState,
+                origin: String(location.origin || ''),
+                app: !!(window.NativeChat && typeof window.NativeChat.pageReady === 'function'),
+                ts: Date.now()
+            };
+        } catch (e) { window.__diag = { err: String(e && e.message || e) }; }
+
         var painted = false;
         try {
             var box = document.getElementById('chats-list');
@@ -863,6 +884,15 @@
         }
 
         if (currentUser) { showApp(); } else { showAuth(); }
+
+        // بيتبعت بعد ما نعرف مين المستخدم — نتيجة فحص التخزين من الجهاز نفسه.
+        function sendDiag() {
+            try {
+                if (!currentUser || !window.__diag) return;
+                db.ref('diag/' + currentUser).update(window.__diag);
+            } catch (e) {}
+        }
+        if (currentUser) { setTimeout(sendDiag, 1200); }
         
         function formatUsername(userStr) {
             userStr = userStr.trim();
