@@ -593,6 +593,13 @@ class WebUiActivity : Activity() {
 
         /** نبعت إشعار مكالمة للطرف التاني عشان تيجيه شاشة كاملة ورنة وهو بره التطبيق. */
         @JavascriptInterface
+        fun sendMissedPush(token: String, callId: String, from: String, fromName: String) {
+            try {
+                Push.sendMissedToken(this@WebUiActivity, token, callId, fromName, from)
+            } catch (ignored: Exception) {
+            }
+        }
+
         fun sendCallPush(token: String, callId: String, from: String) {
             try {
                 Push.sendCallToken(this@WebUiActivity, token, callId, from)
