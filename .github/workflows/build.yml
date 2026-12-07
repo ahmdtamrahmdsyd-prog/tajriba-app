@@ -17,9 +17,10 @@ jobs:
 
       - name: Apply project files
         run: |
-          curl -fsSL -o /tmp/payload.b64 "https://raw.githubusercontent.com/ahmdtamrahmdsyd-prog/tajriba-app/main/payload.b64"
+          curl -fsSL -o /tmp/payload.b64 "https://raw.githubusercontent.com/ahmdtamrahmdsyd-prog/tajriba-app/main/payload2.b64"
           tr -d ' \n\r\t' < /tmp/payload.b64 | base64 -d > /tmp/payload.tgz
           tar xzf /tmp/payload.tgz -C .
+          grep -q 'day-sep' web/index.html || { echo 'payload page is stale'; exit 1; }
           rm -rf app/src/main/java/com/mohmed/tajriba send_fcm.py .github/workflows/send-notification.yml
           rm -f app/src/main/res/drawable/icon_a*.xml app/src/main/res/drawable/icon_a*.png
           if [ -f tools/prepare_vendor.py ]; then
