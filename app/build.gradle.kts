@@ -20,7 +20,7 @@ android {
         create("release") {
             val storePath = System.getenv("KEYSTORE_FILE")
             if (!storePath.isNullOrBlank()) {
-                storeFile = file(storePath)
+                storeFile = rootProject.file(storePath)
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS") ?: "dardasha"
                 keyPassword = System.getenv("KEYSTORE_PASSWORD")
