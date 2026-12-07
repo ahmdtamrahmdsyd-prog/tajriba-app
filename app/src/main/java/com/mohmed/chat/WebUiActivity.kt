@@ -6,6 +6,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.google.firebase.messaging.FirebaseMessaging
@@ -13,15 +16,15 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * شاشة الويب: بتفتح صفحة الدردشة من السيرفر، ولو النت واقع بتفتح النسخة المحفوظة،
- * ولو مفيش نسخة محفوظة بتفتح الشاشة الأصلية.
- * وبتربط الصفحة بالإشعارات والأيقونات الأصلية عن طريق NativeChat.
+ * شاشة الويب: بتفتح صفحة التصميم من السيرفر، ولو النت واقع أو الصفحة رجعتش HTML
+ * بتفتح النسخة اللي جوه التطبيق نفسها (assets/web/index.html).
+ * وبتربط الصفحة بالإشعارات عن طريق NativeChat.
  */
 class WebUiActivity : Activity() {
 
     private var web: WebView? = null
-    private var fellBack = false
     private var pendingChat = ""
+    private var usedAsset = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,20 +33,29 @@ class WebUiActivity : Activity() {
         pendingChat = intentToChat(intent)
         IconSwitch.apply(this, Store.cachedIcon(this))
 
-        val online = Store.cachedWebUrl(this)
-        val cached = File(filesDir, "web/index.html")
+        // نمسح أي نسخة قديمة اتخزنت من إصدار سابق عشان ما تتفتحش بالغلط.
+        try { File(filesDir, "web").deleteRecursively() } catch (ignored: Exception) {}
 
-        if (online.isBlank() && !cached.exists()) { fallBack(); return }
+        val online = Store.cachedWebUrl(this).trim()
+        val hasAsset = assetExists()
+
+        if (online.isEmpty() && !hasAsset) { fallBack(); return }
 
         val w = WebView(this)
         web = w
-        w.settings.javaScriptEnabled = true
-        w.settings.domStorageEnabled = true
-        w.settings.databaseEnabled = true
-        w.settings.loadWithOverviewMode = true
-        w.settings.useWideViewPort = true
-        w.settings.allowFileAccess = true
-        w.settings.mediaPlaybackRequiresUserGesture = false
+        w.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            loadWithOverviewMode = true
+            useWideViewPort = true
+            allowFileAccess = true
+            allowContentAccess = true
+            loadsImagesAutomatically = true
+            defaultTextEncodingName = "UTF-8"
+            cacheMode = WebSettings.LOAD_DEFAULT
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        }
         w.layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         )
@@ -51,38 +63,47 @@ class WebUiActivity : Activity() {
         w.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                if (url != null && url.startsWith("http")) {
-                    view?.evaluateJavascript("document.documentElement.outerHTML") { html ->
-                        if (!html.isNullOrBlank() && html.length > 2000) {
-                            try {
-                                File(filesDir, "web").mkdirs()
-                                File(filesDir, "web/index.html").writeText(html)
-                            } catch (ignored: Exception) {}
-                        }
-                    }
+                // لو الصفحة اتفتحت كنص مش HTML، نرجع للنسخة اللي جوه التطبيق فورًا.
+                view?.evaluateJavascript("document.contentType") { ct ->
+                    val type = ct ?: ""
+                    if (!type.contains("text/html")) loadAsset(view)
                 }
             }
 
             override fun onReceivedError(
                 view: WebView?,
-                request: android.webkit.WebResourceRequest?,
-                error: android.webkit.WebResourceError?
+                request: WebResourceRequest?,
+                error: WebResourceError?
             ) {
-                if (cached.exists() && !fellBack) {
-                    fellBack = true
-                    view?.loadUrl("file://" + cached.absolutePath)
-                } else {
-                    fallBack()
-                }
+                if (request?.isForMainFrame == true) loadAsset(view)
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onReceivedError(
+                view: WebView?,
+                errorCode: Int,
+                description: String?,
+                failingUrl: String?
+            ) {
+                loadAsset(view)
             }
         }
         setContentView(w)
 
-        if (online.isNotBlank()) {
-            w.loadUrl(online)
-        } else {
-            w.loadUrl("file://" + cached.absolutePath)
-        }
+        if (online.isNotEmpty()) w.loadUrl(online) else loadAsset(w)
+    }
+
+    private fun assetExists(): Boolean = try {
+        assets.open("web/index.html").use { it.read() != -1 }
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun loadAsset(view: WebView?) {
+        if (view == null || usedAsset) return
+        if (!assetExists()) { fallBack(); return }
+        usedAsset = true
+        view.loadUrl("file:///android_asset/web/index.html")
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -102,11 +123,11 @@ class WebUiActivity : Activity() {
         if (i == null) return ""
         val chatId = i.getStringExtra("chat_id") ?: return ""
         if (chatId.isBlank()) return ""
-        val o = JSONObject()
+        return JSONObject()
             .put("chatId", chatId)
             .put("peerUid", i.getStringExtra("peer_uid") ?: "")
             .put("peerName", i.getStringExtra("peer_name") ?: "")
-        return o.toString()
+            .toString()
     }
 
     private fun prefs() = getSharedPreferences("app", MODE_PRIVATE)
@@ -130,11 +151,9 @@ class WebUiActivity : Activity() {
             Store.signOut()
         }
 
-        /** التوكن الحالي (ممكن يكون فاضي أول مرة، وبعدها بيتبعت لـ onNativeToken). */
         @JavascriptInterface
         fun token(): String = prefs().getString("fcmToken", "") ?: ""
 
-        /** المحادثة اللي اتفتحت من الإشعار، مرة واحدة بس. */
         @JavascriptInterface
         fun consumePendingChat(): String {
             val p = pendingChat
