@@ -32,6 +32,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 started++
@@ -108,5 +109,10 @@ class App : Application() {
         } catch (e: Exception) {
             true
         }
+    }
+
+    companion object {
+        lateinit var instance: App
+            private set
     }
 }

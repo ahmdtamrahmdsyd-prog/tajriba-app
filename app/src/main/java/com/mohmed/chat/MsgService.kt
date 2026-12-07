@@ -70,7 +70,7 @@ class MsgService : FirebaseMessagingService() {
             } catch (ignored: Exception) {
             }
         }
-        return initialBitmap(name)
+        return logoBitmap()
     }
 
     private fun circle(src: Bitmap): Bitmap {
@@ -88,20 +88,28 @@ class MsgService : FirebaseMessagingService() {
         return out
     }
 
+    /** شعار التطبيق نفسه بدل دايره بحرف، زي ما واتساب بتحط شعارها. */
+    private fun logoBitmap(): Bitmap {
+        try {
+            val bmp = BitmapFactory.decodeResource(resources, R.drawable.icon_a1)
+            if (bmp != null) return bmp
+        } catch (ignored: Exception) {
+        }
+        return initialBitmap("دردشة")
+    }
+
     private fun initialBitmap(name: String): Bitmap {
         val size = 192
         val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = Color.parseColor("#2563EB")
+        paint.color = Color.parseColor("#E11D48")
         canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
         paint.color = Color.WHITE
-        paint.textSize = 96f
+        paint.textSize = 84f
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.DEFAULT_BOLD
-        val letter = name.trim().removePrefix("@").take(1).uppercase().ifEmpty { "؟" }
-        val fm = paint.fontMetrics
-        canvas.drawText(letter, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, paint)
+        canvas.drawText("دردشة", size / 2f, size / 2f - (paint.fontMetrics.ascent + paint.fontMetrics.descent) / 2f, paint)
         return out
     }
 
@@ -132,6 +140,7 @@ class MsgService : FirebaseMessagingService() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setColor(androidx.core.content.ContextCompat.getColor(this, R.color.notif_color))
             .setContentIntent(pi)
 
         // ستايل المحادثة: صورة اللي بعت + اسمه + الرسالة، وزي واتساب في الإشعار المنسدل.
@@ -175,17 +184,11 @@ class MsgService : FirebaseMessagingService() {
     /** إشعار مكالمة داخلة: ملء الشاشة + رنة، زي واتساب. */
     private fun showCall(callId: String, fromName: String, large: Bitmap) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val ring = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
+        // قناة من غير صوت: الرنه بتشغّلها Ring على التكرار (زي واتساب) عشان مايتضاعفش الصوت.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel("calls", "المكالمات", NotificationManager.IMPORTANCE_HIGH)
-            ch.setSound(
-                ring,
-                android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
-            ch.enableVibration(true)
+            val ch = NotificationChannel("calls2", "المكالمات", NotificationManager.IMPORTANCE_HIGH)
+            ch.setSound(null, null)
+            ch.enableVibration(false)
             ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             nm.createNotificationChannel(ch)
         }
@@ -197,7 +200,12 @@ class MsgService : FirebaseMessagingService() {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val pi = PendingIntent.getActivity(this, callId.hashCode(), intent, flags)
         val full = PendingIntent.getActivity(this, callId.hashCode() + 3, intent, flags)
-        val b = NotificationCompat.Builder(this, "calls")
+        val stopPi = PendingIntent.getBroadcast(
+            this, callId.hashCode() + 11,
+            Intent(this, RingStopReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val b = NotificationCompat.Builder(this, "calls2")
             .setSmallIcon(R.drawable.ic_notif)
             .setLargeIcon(large)
             .setContentTitle(fromName)
@@ -209,6 +217,9 @@ class MsgService : FirebaseMessagingService() {
             .setFullScreenIntent(full, true)
             .setContentIntent(pi)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setDeleteIntent(stopPi)
+            .setSound(null)
+        Ring.start(this)
         try {
             nm.notify(callId.hashCode(), b.build())
         } catch (ignored: Exception) {

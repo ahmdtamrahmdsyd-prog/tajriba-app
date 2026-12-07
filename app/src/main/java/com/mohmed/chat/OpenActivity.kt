@@ -9,6 +9,8 @@ class OpenActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // المستخدم دوس على إشعار المكالمه: الرنه تقف.
+        Ring.stop(this)
         val web = Store.cachedUi(this) == "web" && Store.cachedWebUrl(this).isNotBlank()
         val target = if (web) WebUiActivity::class.java else ChatActivity::class.java
         val next = Intent(this, target)

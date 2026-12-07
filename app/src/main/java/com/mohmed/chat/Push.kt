@@ -115,18 +115,12 @@ object Push {
                     .put("avatar", avatar)
                     .put("text", text)
                     .put("ts", System.currentTimeMillis().toString())
-                val notification = JSONObject()
-                    .put("title", fromName)
-                    .put("body", text)
-                    .apply { if (avatar.isNotBlank()) put("image", avatar) }
-                val android = JSONObject()
-                    .put("priority", "high")
-                    .put("notification", JSONObject().put("channel_id", "messages"))
+                // data بس: عشان التطبيق هو اللي يرسم الإشعار (شعار + صوره + زرار رد).
+                // لو بعتنا notification كمان، أندرويد بيرسمها لوحده بأيقونه فاضيه.
                 val message = JSONObject()
                     .put("token", targetToken)
                     .put("data", data)
-                    .put("notification", notification)
-                    .put("android", android)
+                    .put("android", JSONObject().put("priority", "high"))
                 val payload = JSONObject().put("message", message)
                 val url = "https://fcm.googleapis.com/v1/projects/" +
                     sa.optString("project_id") + "/messages:send"

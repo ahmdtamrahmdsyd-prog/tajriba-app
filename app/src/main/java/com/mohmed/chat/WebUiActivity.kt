@@ -172,9 +172,9 @@ class WebUiActivity : Activity() {
         // بتترسم كصوره عاديه (fitCenter) مش أيقونه تكيّفيه، فبتظهر كامله
         // من غير قص ولا تكبير، وحواليها هامش.
         val root = android.widget.FrameLayout(this)
-        root.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
+        root.setBackgroundColor(android.graphics.Color.parseColor("#000000"))
         val splash = android.widget.FrameLayout(this)
-        splash.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
+        splash.setBackgroundColor(android.graphics.Color.parseColor("#000000"))
         try {
             val iconView = android.widget.ImageView(this)
             iconView.setImageResource(currentIconRes())
@@ -183,12 +183,12 @@ class WebUiActivity : Activity() {
             val box = android.widget.FrameLayout(this)
             val bg = android.graphics.drawable.GradientDrawable()
             bg.setColor(android.graphics.Color.WHITE)
-            bg.cornerRadius = 36f * resources.displayMetrics.density
+            bg.cornerRadius = 31f * resources.displayMetrics.density
             box.background = bg
-            val pad = (18 * resources.displayMetrics.density).toInt()
+            val pad = (28 * resources.displayMetrics.density).toInt()
             box.setPadding(pad, pad, pad, pad)
             box.addView(iconView, android.widget.FrameLayout.LayoutParams(-1, -1))
-            val side = (128 * resources.displayMetrics.density).toInt()
+            val side = (133 * resources.displayMetrics.density).toInt()
             val lp = android.widget.FrameLayout.LayoutParams(side, side)
             lp.gravity = android.view.Gravity.CENTER
             splash.addView(box, lp)
@@ -367,11 +367,9 @@ class WebUiActivity : Activity() {
         if (i == null) return ""
         val chatId = i.getStringExtra("chat_id") ?: return ""
         if (chatId.isBlank()) return ""
-        return JSONObject()
-            .put("chatId", chatId)
-            .put("peerUid", i.getStringExtra("peer_uid") ?: "")
-            .put("peerName", i.getStringExtra("peer_name") ?: "")
-            .toString()
+        // اسم المحادثة نفسه بس (زي @admin_@x). قبل كده كان بيرجّع JSON كامل،
+        // والصفحه كانت بتقسمه على "_" فيطلع اسم محادثه وهمي {"chatId":"@admin.
+        return chatId.trim().replace("'", "")
     }
 
     private fun prefs() = getSharedPreferences("app", MODE_PRIVATE)
