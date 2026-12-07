@@ -153,8 +153,8 @@ class MsgService : FirebaseMessagingService() {
             putExtra("peer_uid", fromUid)
             putExtra("peer_name", fromName)
         }
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val pi = PendingIntent.getActivity(this, chatId.hashCode(), intent, flags)
+        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val pi = PendingIntent.getActivity(this, chatId.hashCode(), intent, piFlags)
 
         val builder = NotificationCompat.Builder(this, "messages")
             .setSmallIcon(R.drawable.ic_notif)
@@ -256,9 +256,9 @@ class MsgService : FirebaseMessagingService() {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("call_id", callId)
         }
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val pi = PendingIntent.getActivity(this, callId.hashCode(), intent, flags)
-        val full = PendingIntent.getActivity(this, callId.hashCode() + 3, intent, flags)
+        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val pi = PendingIntent.getActivity(this, callId.hashCode(), intent, piFlags)
+        val full = PendingIntent.getActivity(this, callId.hashCode() + 3, intent, piFlags)
         val b = NotificationCompat.Builder(this, "calls")
             .setSmallIcon(R.drawable.ic_notif)
             .setLargeIcon(withBadge(large))
@@ -317,8 +317,8 @@ class MsgService : FirebaseMessagingService() {
             putExtra("peer_uid", fromUid)
             putExtra("peer_name", fromName)
         }
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val chatPi = PendingIntent.getActivity(this, callId.hashCode() + 31, openChat, flags)
+        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val chatPi = PendingIntent.getActivity(this, callId.hashCode() + 31, openChat, piFlags)
         val b = NotificationCompat.Builder(this, "missed")
             .setSmallIcon(R.drawable.ic_notif)
             .setLargeIcon(withBadge(large))
@@ -338,7 +338,7 @@ class MsgService : FirebaseMessagingService() {
                 putExtra("peer_name", fromName)
                 putExtra("redial", "1")
             }
-            val redialPi = PendingIntent.getActivity(this, callId.hashCode() + 33, redial, flags)
+            val redialPi = PendingIntent.getActivity(this, callId.hashCode() + 33, redial, piFlags)
             b.addAction(NotificationCompat.Action.Builder(R.drawable.ic_notif, "معاودة الاتصال", redialPi).build())
             b.addAction(NotificationCompat.Action.Builder(R.drawable.ic_notif, "مراسلة", chatPi).build())
         } catch (ignored: Exception) {
