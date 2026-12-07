@@ -46,6 +46,8 @@ class MsgService : FirebaseMessagingService() {
         }
         if (d["type"] != "msg") return
         val chatId = d["chatId"] ?: return
+        // محادثة مكتومة: مفيش إشعار خالص.
+        if (Mute.isMuted(this, chatId)) return
         val fromName = d["fromName"] ?: "رسالة جديدة"
         val body = d["text"] ?: ""
         val avatar = d["avatar"] ?: ""
@@ -70,7 +72,7 @@ class MsgService : FirebaseMessagingService() {
             } catch (ignored: Exception) {
             }
         }
-        return logoBitmap()
+        return initialBitmap(name)
     }
 
     private fun circle(src: Bitmap): Bitmap {
@@ -88,29 +90,40 @@ class MsgService : FirebaseMessagingService() {
         return out
     }
 
-    /** شعار التطبيق نفسه بدل دايره بحرف، زي ما واتساب بتحط شعارها. */
-    private fun logoBitmap(): Bitmap {
-        try {
-            val bmp = BitmapFactory.decodeResource(resources, R.drawable.icon_a1)
-            if (bmp != null) return bmp
-        } catch (ignored: Exception) {
-        }
-        return initialBitmap("دردشة")
-    }
-
     private fun initialBitmap(name: String): Bitmap {
         val size = 192
         val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = Color.parseColor("#E11D48")
+        paint.color = Color.parseColor("#2563EB")
         canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
         paint.color = Color.WHITE
-        paint.textSize = 84f
+        paint.textSize = 96f
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.DEFAULT_BOLD
-        canvas.drawText("دردشة", size / 2f, size / 2f - (paint.fontMetrics.ascent + paint.fontMetrics.descent) / 2f, paint)
+        val letter = name.trim().removePrefix("@").take(1).uppercase().ifEmpty { "؟" }
+        val fm = paint.fontMetrics
+        canvas.drawText(letter, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, paint)
         return out
+    }
+
+    /** صورة المرسل مدوّرة + أيقونة التطبيق صغيره على طرفها زي واتساب. */
+    private fun withBadge(src: Bitmap): Bitmap = try {
+        val size = src.width
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        c.drawBitmap(src, 0f, 0f, null)
+        val bd = packageManager.getApplicationIcon(packageName)
+        val bs = (size * 0.38f).toInt()
+        val left = size - bs
+        val ring = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        ring.color = android.graphics.Color.parseColor("#030712")
+        c.drawCircle(left + bs / 2f, left + bs / 2f, bs / 2f + size * 0.03f, ring)
+        bd.setBounds(left, left, size, size)
+        bd.draw(c)
+        out
+    } catch (e: Exception) {
+        src
     }
 
     private fun show(chatId: String, fromUid: String, fromName: String, text: String, large: Bitmap) {
@@ -133,14 +146,15 @@ class MsgService : FirebaseMessagingService() {
 
         val builder = NotificationCompat.Builder(this, "messages")
             .setSmallIcon(R.drawable.ic_notif)
-            .setLargeIcon(large)
+            .setLargeIcon(withBadge(large))
             .setContentTitle(fromName)
             .setContentText(text)
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .setColor(androidx.core.content.ContextCompat.getColor(this, R.color.notif_color))
             .setContentIntent(pi)
 
         // ستايل المحادثة: صورة اللي بعت + اسمه + الرسالة، وزي واتساب في الإشعار المنسدل.
@@ -172,6 +186,33 @@ class MsgService : FirebaseMessagingService() {
                     .setAllowGeneratedReplies(true)
                     .build()
             )
+            // تمييز كمقروءة: بيعلم الرسايل مقروءة (الشرطتين عند الطرف التاني) ويشيل الإشعار.
+            val readIntent = Intent(this, ReplyReceiver::class.java).apply {
+                putExtra("do", "read")
+                putExtra("chat_id", chatId)
+                putExtra("peer_uid", fromUid)
+                putExtra("notif_id", chatId.hashCode())
+            }
+            val readPi = PendingIntent.getBroadcast(
+                this, chatId.hashCode() + 11, readIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(
+                NotificationCompat.Action.Builder(R.drawable.ic_notif, "تمييز كمقروءة", readPi).build()
+            )
+            // كتم: بيوقف إشعارات المحادثة دي.
+            val muteIntent = Intent(this, ReplyReceiver::class.java).apply {
+                putExtra("do", "mute")
+                putExtra("chat_id", chatId)
+                putExtra("notif_id", chatId.hashCode())
+            }
+            val mutePi = PendingIntent.getBroadcast(
+                this, chatId.hashCode() + 13, muteIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(
+                NotificationCompat.Action.Builder(R.drawable.ic_notif, "كتم", mutePi).build()
+            )
         } catch (ignored: Exception) {
         }
 
@@ -184,11 +225,17 @@ class MsgService : FirebaseMessagingService() {
     /** إشعار مكالمة داخلة: ملء الشاشة + رنة، زي واتساب. */
     private fun showCall(callId: String, fromName: String, large: Bitmap) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        // قناة من غير صوت: الرنه بتشغّلها Ring على التكرار (زي واتساب) عشان مايتضاعفش الصوت.
+        val ring = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel("calls2", "المكالمات", NotificationManager.IMPORTANCE_HIGH)
-            ch.setSound(null, null)
-            ch.enableVibration(false)
+            val ch = NotificationChannel("calls", "المكالمات", NotificationManager.IMPORTANCE_HIGH)
+            ch.setSound(
+                ring,
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            ch.enableVibration(true)
             ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             nm.createNotificationChannel(ch)
         }
@@ -200,12 +247,7 @@ class MsgService : FirebaseMessagingService() {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val pi = PendingIntent.getActivity(this, callId.hashCode(), intent, flags)
         val full = PendingIntent.getActivity(this, callId.hashCode() + 3, intent, flags)
-        val stopPi = PendingIntent.getBroadcast(
-            this, callId.hashCode() + 11,
-            Intent(this, RingStopReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val b = NotificationCompat.Builder(this, "calls2")
+        val b = NotificationCompat.Builder(this, "calls")
             .setSmallIcon(R.drawable.ic_notif)
             .setLargeIcon(large)
             .setContentTitle(fromName)
@@ -217,9 +259,6 @@ class MsgService : FirebaseMessagingService() {
             .setFullScreenIntent(full, true)
             .setContentIntent(pi)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setDeleteIntent(stopPi)
-            .setSound(null)
-        Ring.start(this)
         try {
             nm.notify(callId.hashCode(), b.build())
         } catch (ignored: Exception) {
@@ -231,6 +270,20 @@ class MsgService : FirebaseMessagingService() {
 class ReplyReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         try {
+            val what = intent.getStringExtra("do") ?: ""
+            if (what == "read") {
+                val peer = intent.getStringExtra("peer_uid") ?: ""
+                val cid = intent.getStringExtra("chat_id") ?: ""
+                cancelNotif(context, intent.getIntExtra("notif_id", cid.hashCode()))
+                markChatRead(cid, peer)
+                return
+            }
+            if (what == "mute") {
+                val cid = intent.getStringExtra("chat_id") ?: ""
+                Mute.set(context, cid, true)
+                cancelNotif(context, intent.getIntExtra("notif_id", cid.hashCode()))
+                return
+            }
             val text = androidx.core.app.RemoteInput.getResultsFromIntent(intent)
                 ?.getCharSequence("reply_text")?.toString()?.trim() ?: ""
             val peer = intent.getStringExtra("peer_uid") ?: ""
@@ -254,4 +307,60 @@ class ReplyReceiver : android.content.BroadcastReceiver() {
         } catch (ignored: Exception) {
         }
     }
+}
+
+/** المحادثات المكتومة — محفوظة على الجهاز. */
+object Mute {
+    private const val P = "muted_chats"
+    private fun prefs(c: Context) = c.getSharedPreferences(P, Context.MODE_PRIVATE)
+    fun isMuted(c: Context, chatId: String): Boolean =
+        prefs(c).getStringSet("ids", emptySet())?.contains(chatId) ?: false
+    fun set(c: Context, chatId: String, on: Boolean) {
+        val cur = (prefs(c).getStringSet("ids", emptySet()) ?: emptySet()).toMutableSet()
+        if (on) cur.add(chatId) else cur.remove(chatId)
+        prefs(c).edit().putStringSet("ids", cur).apply()
+    }
+}
+
+private fun cancelNotif(context: Context, id: Int) {
+    try {
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id)
+    } catch (ignored: Exception) {
+    }
+}
+
+/** بيعلم رسايل الطرف التاني مقروءة (seen = true) عشان الشرطتين تظهر عنده. */
+private fun markChatRead(chatId: String, fromUid: String) {
+    if (chatId.isEmpty() || fromUid.isEmpty()) return
+    Thread {
+        try {
+            val base = "https://mohmed-e9bc6-default-rtdb.firebaseio.com/chat_messages/" +
+                android.net.Uri.encode(chatId) + "/msgs"
+            val con = java.net.URL("$base.json").openConnection() as java.net.HttpURLConnection
+            con.requestMethod = "GET"
+            con.connectTimeout = 8000
+            con.readTimeout = 8000
+            val body = con.inputStream.bufferedReader().use { it.readText() }
+            if (body.isBlank() || body == "null") return@Thread
+            val obj = org.json.JSONObject(body)
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val m = obj.optJSONObject(k) ?: continue
+                if (m.optString("sender") != fromUid) continue
+                if (m.optBoolean("seen", false)) continue
+                val u = java.net.URL("$base/$k/seen.json")
+                val c2 = u.openConnection() as java.net.HttpURLConnection
+                c2.requestMethod = "PUT"
+                c2.doOutput = true
+                c2.connectTimeout = 8000
+                c2.readTimeout = 8000
+                c2.setRequestProperty("Content-Type", "application/json")
+                c2.outputStream.use { it.write("true".toByteArray()) }
+                c2.responseCode
+                c2.disconnect()
+            }
+        } catch (ignored: Exception) {
+        }
+    }.start()
 }
