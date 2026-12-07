@@ -29,12 +29,25 @@ object IconSwitch {
     fun current(ctx: Context): Int {
         val pm = ctx.packageManager
         for (i in 1..9) {
+            val c = component(ctx, i)
             val st = try {
-                pm.getComponentEnabledSetting(component(ctx, i))
+                pm.getComponentEnabledSetting(c)
             } catch (e: Exception) {
                 PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
             }
-            if (st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return i
+            val on = when (st) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> false
+                // لمسّناش الأيقونة دي قبل كده: الحكم للمانيفست (أول تثبيت)
+                else -> try {
+                    pm.getActivityInfo(c, 0).enabled
+                } catch (e: Exception) {
+                    false
+                }
+            }
+            if (on) return i
         }
         return 0
     }
