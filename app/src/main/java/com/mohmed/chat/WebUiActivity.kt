@@ -54,8 +54,15 @@ class WebUiActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         pendingChat = intentToChat(intent)
-        // تغيير الأيقونة بيحصل في AuthActivity عند الفتح، هنا بنحفظ الجديد بس.
-        Store.configOnce { cfg -> if (cfg["iconKey"] != null) Store.saveIcon(this, cfg["iconKey"]) }
+        // بنحفظ الأيقونة المختارة من السيرفر، ولو محتاجة تغيير بنغيّرها في أول ثانية.
+        Store.configOnce { cfg ->
+            if (cfg["iconKey"] != null) {
+                Store.saveIcon(this, cfg["iconKey"])
+                // تثبيت جديد والأيقونة المحفوظة على حسابه مختلفة عن اللي جوه النسخة؟
+                // بتتغيّر في أول ثانية، ولو أندرويد قفل الشاشة بيرجع لوحده.
+                IconSwitch.startupCatchUp(this)
+            }
+        }
         askNotifPermission()
 
         // نمسح أي نسخة قديمة اتخزنت من إصدار سابق عشان ما تتفتحش بالغلط.
@@ -277,7 +284,14 @@ class WebUiActivity : Activity() {
     override fun onResume() {
         super.onResume()
         // بنحفظ أي أيقونة جديدة من السيرفر، والتطبيق بيطبّقها عند الفتحة الجاية.
-        Store.configOnce { cfg -> if (cfg["iconKey"] != null) Store.saveIcon(this, cfg["iconKey"]) }
+        Store.configOnce { cfg ->
+            if (cfg["iconKey"] != null) {
+                Store.saveIcon(this, cfg["iconKey"])
+                // تثبيت جديد والأيقونة المحفوظة على حسابه مختلفة عن اللي جوه النسخة؟
+                // بتتغيّر في أول ثانية، ولو أندرويد قفل الشاشة بيرجع لوحده.
+                IconSwitch.startupCatchUp(this)
+            }
+        }
     }
 
     private fun askNotifPermission() {

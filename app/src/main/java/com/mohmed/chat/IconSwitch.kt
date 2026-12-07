@@ -1,13 +1,24 @@
 package com.mohmed.chat
 
+import android.app.Activity
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 
 /**
  * تبديل أيقونة التطبيق من غير تحديث: ٩ أيقونات مربوطة بـ ٩ activity-alias.
- * بيرجّع true لو الأيقونة الشغالة اتغيّرت فعلاً (وقتها لازم نعيد فتح التطبيق،
- * لأن أندرويد نفسه بيقفل المهمة اللي كانت شغالة على الأيقونة القديمة).
+ *
+ * أندرويد نفسه بيقفل المهمة اللي بقت شغالة على activity-alias في نفس اللحظة اللي
+ * بنعطّله فيها، ومفيش طريقة نمنع ده. عشان كده بنغيّر الأيقونة في وقتين بس:
+ *  ١) أول ما التطبيق يفتح بعد تثبيت جديد، لو الأيقونة المحفوظة على حسابه مختلفة عن
+ *     اللي جوه النسخة — بنغيّرها في أول ثانية وبنعيد فتح التطبيق على طول، فالمستخدم
+ *     ما بيشوفش الأيقونة القديمة ومش بيحس إنه اتقفل.
+ *  ٢) وهو في الخلفية (App.kt) لو الأيقونة اتغيّرت وهو جوه التطبيق.
  */
 object IconSwitch {
 
@@ -57,5 +68,51 @@ object IconSwitch {
             }
         }
         return false
+    }
+
+    private fun relaunchPending(ctx: Context): PendingIntent {
+        val i = Intent(ctx, AuthActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        var flags = PendingIntent.FLAG_UPDATE_CURRENT
+        if (android.os.Build.VERSION.SDK_INT >= 23) flags = flags or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getActivity(ctx, 4321, i, flags)
+    }
+
+    /**
+     * أول فتحة بعد تثبيت جديد: لو الأيقونة المختارة مختلفة عن اللي جوه النسخة،
+     * بنغيّرها فورًا وبنجهّز إعادة فتح تلقائية لو أندرويد قفل الشاشة.
+     * محاولة واحدة بس لكل أيقونة (عشان ما يحصلش لوب).
+     */
+    fun startupCatchUp(activity: Activity) {
+        val ctx = activity.applicationContext
+        val want = Store.cachedIcon(ctx)
+        if (wanted(want) == current(ctx)) return
+        val prefs = ctx.getSharedPreferences("app", Context.MODE_PRIVATE)
+        if (prefs.getString("iconStartupTried", "") == want) return
+        prefs.edit().putString("iconStartupTried", want).apply()
+
+        val pi = relaunchPending(ctx)
+        try {
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            // احتياطي: لو أندرويد قفل العملية، البث ده بيرجّع التطبيق لوحده
+            am.setWindow(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 1300L, 900L, pi)
+        } catch (ignored: Exception) {
+        }
+
+        Thread {
+            try {
+                apply(ctx, want)
+            } catch (ignored: Exception) {
+            }
+            Handler(Looper.getMainLooper()).postDelayed({
+                // التطبيق لسه عايش؟ نلغي الاحتياطي، مفيش داعي نعيد فتحه
+                val alive = !activity.isFinishing && !activity.isDestroyed
+                if (alive) {
+                    try {
+                        (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pi)
+                    } catch (ignored: Exception) {
+                    }
+                }
+            }, 800L)
+        }.start()
     }
 }

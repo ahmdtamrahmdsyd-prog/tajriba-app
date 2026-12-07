@@ -301,9 +301,15 @@ object Store {
         saveIcon(ctx, key)
     }
 
-    fun cachedIcon(ctx: android.content.Context): String =
-        ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
-            .getString("iconKey", "1") ?: "1"
+    fun cachedIcon(ctx: android.content.Context): String {
+        val saved = ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+            .getString("iconKey", null)
+        if (saved != null && saved.isNotBlank()) return saved
+        // مفيش اختيار محفوظ (تثبيت جديد): الافتراضي هو اللي جوه النسخة نفسها،
+        // فمفيش أي تبديل ولا قفلة أول ما يفتح.
+        val cur = IconSwitch.current(ctx)
+        return if (cur in 1..9) cur.toString() else "1"
+    }
 
     /** لينك صفحة الويب اللي التطبيق بيعرضها (من إعدادات السيرفر). */
     fun saveWebUrl(ctx: android.content.Context, url: Any?) {

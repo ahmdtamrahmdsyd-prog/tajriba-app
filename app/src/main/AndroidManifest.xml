@@ -63,7 +63,7 @@
 
         <activity-alias
             android:name=".Launcher1"
-            android:enabled="true"
+            android:enabled="false"
             android:exported="true"
             android:icon="@drawable/icon_a1"
             android:label="دردشة"
@@ -89,7 +89,7 @@
 
         <activity-alias
             android:name=".Launcher3"
-            android:enabled="false"
+            android:enabled="true"
             android:exported="true"
             android:icon="@drawable/icon_a3"
             android:label="دردشة"
