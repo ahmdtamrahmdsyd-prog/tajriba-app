@@ -5,22 +5,34 @@ plugins {
 }
 
 android {
-    namespace = "com.mohmed.tajriba"
+    namespace = "com.mohmed.chat"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.mohmed.tajriba"
-        minSdk = 21
+        applicationId = "com.mohmed.chat"
+        minSdk = 23
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            val storePath = System.getenv("KEYSTORE_FILE")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS") ?: "dardasha"
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // التوقيع بمفتاح الـ debug حتى يقدر يتثبت على أي تليفون من غير حساب مطور
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (System.getenv("KEYSTORE_FILE").isNullOrBlank())
+                signingConfigs.getByName("debug") else signingConfigs.getByName("release")
         }
     }
 
@@ -28,12 +40,13 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    kotlinOptions { jvmTarget = "17" }
 }
 
 dependencies {
-    implementation("com.google.firebase:firebase-messaging:24.0.1")
+    implementation(platform("com.google.firebase:firebase-bom:33.1.2"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("androidx.core:core-ktx:1.13.1")
 }

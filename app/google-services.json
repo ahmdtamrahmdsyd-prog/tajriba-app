@@ -7,21 +7,17 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:356929992041:android:b264a45b5c57090bf839f8",
+        "mobilesdk_app_id": "1:356929992041:android:8a32a40a39e5a7b1f839f8",
         "android_client_info": {
-          "package_name": "com.mohmed.tajriba"
+          "package_name": "com.mohmed.chat"
         }
       },
       "oauth_client": [],
       "api_key": [
-        {
-          "current_key": "AIzaSyA2k-wSnJ3UjSNSv1amcodfjSNJthu_P6Y"
-        }
+        { "current_key": "AIzaSyA2k-wSnJ3UjSNSv1amcodfjSNJthu_P6Y" }
       ],
       "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
+        "appinvite_service": { "other_platform_oauth_client": [] }
       }
     }
   ],
