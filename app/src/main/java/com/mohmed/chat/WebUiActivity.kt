@@ -145,7 +145,7 @@ class WebUiActivity : Activity() {
                 super.onPageCommitVisible(view, url)
                 // الأصل إن الصفحة تقول pageReady بعد ما القايمه تترسم.
                 // ولو نسخة صفحه قديمه ما نادتش، نشيل الشاشة بعد أول رسم بشويه.
-                try { rootView?.postDelayed({ hideSplash() }, 700) } catch (ignored: Exception) {}
+                try { rootView?.postDelayed({ hideSplash() }, 3500) } catch (ignored: Exception) {}
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -334,7 +334,7 @@ class WebUiActivity : Activity() {
         try {
             val sp = splashView ?: return
             val rt = rootView ?: return
-            sp.animate().alpha(0f).setDuration(140).withEndAction {
+            sp.animate().alpha(0f).setDuration(300).withEndAction {
                 try { rt.removeView(sp) } catch (ignored: Exception) {}
             }.start()
         } catch (ignored: Exception) {}
