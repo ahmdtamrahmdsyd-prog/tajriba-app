@@ -27,6 +27,7 @@ private const val REQ_FILE = 1001
 private const val REQ_MEDIA_PERM = 1002
 private const val REQ_AUDIO_PERM = 1003
 private const val REQ_NOTIF_PERM = 1004
+private const val REQ_PERM = 1005
 
 /**
  * شاشة الويب: بتفتح صفحة التصميم من السيرفر، ولو النت واقع أو الصفحة رجعتش HTML
@@ -41,6 +42,7 @@ class WebUiActivity : Activity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingChooser: WebChromeClient.FileChooserParams? = null
     private var pendingAudio: PermissionRequest? = null
+    private var pendingPerm = ""
     private var splashView: android.view.View? = null
     private var splashHidden = false
     private var rootView: android.widget.FrameLayout? = null
@@ -371,6 +373,33 @@ class WebUiActivity : Activity() {
         @JavascriptInterface
         fun platform(): String = "android"
 
+        /** هل الإذن ده متاح دلوقتي؟ (اسم الإذن زي android.permission.CAMERA) */
+        @JavascriptInterface
+        fun hasPermission(name: String): Boolean = try {
+            checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
+        } catch (e: Exception) {
+            false
+        }
+
+        /** بيطلب الإذن وقت الحاجه، والنتيجه بترجع للصفحه في onNativePermission */
+        @JavascriptInterface
+        fun requestPermission(name: String) {
+            if (name.isBlank()) return
+            runOnUiThread {
+                try {
+                    if (checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED) {
+                        val js = "try{if(window.onNativePermission)window.onNativePermission('" +
+                            name.replace("'", "") + "',true)}catch(e){}"
+                        web?.evaluateJavascript(js, null)
+                        return@runOnUiThread
+                    }
+                    pendingPerm = name
+                    requestPermissions(arrayOf(name), REQ_PERM)
+                } catch (ignored: Exception) {
+                }
+            }
+        }
+
         @JavascriptInterface
         fun bind(uid: String) {
             if (uid.isBlank()) return
@@ -526,6 +555,12 @@ class WebUiActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
         when (requestCode) {
+            REQ_PERM -> {
+                // الصفحه طلبت إذن معيّن — بنقولها النتيجه
+                val js = "try{if(window.onNativePermission)window.onNativePermission('" +
+                    pendingPerm.replace("'", "") + "'," + granted + ")}catch(e){}"
+                try { web?.evaluateJavascript(js, null) } catch (ignored: Exception) {}
+            }
             REQ_MEDIA_PERM -> {
                 if (!granted) {
                     android.widget.Toast.makeText(
