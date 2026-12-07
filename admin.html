@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة أدمن دردشة</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Cairo',sans-serif;background-color:#030712;color:#f3f4f6}
+  .cyber-glass{background:linear-gradient(145deg,rgba(17,24,39,.75),rgba(15,23,42,.85));backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 50px -10px rgba(0,0,0,.8)}
+  .neon-btn{background:linear-gradient(135deg,#3b82f6,#2563eb);box-shadow:0 0 20px rgba(59,130,246,.35)}
+  @keyframes popIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .animate-enter{animation:popIn .3s cubic-bezier(.16,1,.3,1) forwards}
+  .tabbtn{padding:.5rem .9rem;border-radius:.9rem;font-size:.72rem;font-weight:800;border:1px solid #1e293b;background:#0b1220;color:#94a3b8}
+  .tabbtn.on{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border-color:transparent}
+  input,textarea,select{background:#0b1220;border:1px solid #1e293b;border-radius:.9rem;padding:.6rem .8rem;width:100%;font-size:.8rem;color:#e5e7eb}
+  label{font-size:.7rem;font-weight:800;color:#94a3b8;display:block;margin-bottom:.35rem}
+  .icon-pick{border:2px solid #1e293b;border-radius:1rem;overflow:hidden;cursor:pointer;background:#0b1220}
+  .icon-pick.on{border-color:#3b82f6;box-shadow:0 0 18px rgba(59,130,246,.45)}
+</style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+<div class="max-w-3xl mx-auto space-y-5">
+
+  <header class="cyber-glass p-5 rounded-[2rem] flex flex-wrap items-center justify-between gap-3 animate-enter">
+    <div class="flex items-center gap-3.5">
+      <div class="w-12 h-12 rounded-2xl neon-btn text-white flex items-center justify-center text-xl"><i class="fa-solid fa-user-shield"></i></div>
+      <div>
+        <h1 class="text-lg font-black text-white">إدارة تطبيق دردشة</h1>
+        <p class="text-[11px] text-slate-400 mt-0.5">الحسابات، التوثيق، الحظر، والأيقونة والإعلان — مباشرة من الفايربيس</p>
+      </div>
+    </div>
+    <div id="state" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-400">مش متصل</div>
+  </header>
+
+  <!-- تسجيل دخول الأدمن -->
+  <section id="loginCard" class="cyber-glass p-6 rounded-[2rem] space-y-3 animate-enter">
+    <h2 class="text-sm font-black text-white"><i class="fa-solid fa-lock text-blue-400"></i> دخول الأدمن</h2>
+    <p class="text-[11px] text-slate-400">ادخل بحسابك في التطبيق (نفس الاسم وكلمة المرور).</p>
+    <div><label>اسم المستخدم</label><input id="lgUser" placeholder="مثال: mohmed" autocomplete="username"></div>
+    <div><label>كلمة المرور</label><input id="lgPass" type="password" placeholder="••••••" autocomplete="current-password"></div>
+    <button id="lgBtn" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">دخول</button>
+    <div id="lgErr" class="text-[11px] text-red-400 font-bold"></div>
+  </section>
+
+  <main id="panel" class="hidden space-y-5">
+    <div class="flex flex-wrap gap-2">
+      <button class="tabbtn on" data-tab="users">الحسابات</button>
+      <button class="tabbtn" data-tab="icon">الأيقونة</button>
+      <button class="tabbtn" data-tab="notice">الإعلان والتحديث</button>
+      <button class="tabbtn" data-tab="sections">الأقسام</button>
+      <button class="tabbtn" data-tab="toolbar">أزرار الشات</button>
+      <button class="tabbtn" data-tab="style">الألوان والنصوص</button>
+      <button id="outBtn" class="tabbtn" style="margin-inline-start:auto">خروج</button>
+    </div>
+
+    <!-- الحسابات -->
+    <section data-panel="users" class="cyber-glass p-5 rounded-[2rem] space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-sm font-black text-white"><i class="fa-solid fa-users text-blue-400"></i> الحسابات المسجلة (<span id="usersCount">0</span>)</h2>
+        <button id="reloadBtn" class="text-[11px] font-bold text-blue-400">تحديث</button>
+      </div>
+      <div class="text-[10px] text-slate-500 font-bold leading-relaxed bg-slate-900/60 border border-slate-800 rounded-2xl p-3">
+        <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+        كلمات المرور مش مخزنة عندنا ومش بتظهر هنا بالتصميم: فايربيس بيحفظها مشفّرة، ومحدش يقدر يقراها — لا أنت ولا أنا. المستخدم لو نسيها بيعمل استعادة من التطبيق.
+      </div>
+      <div id="usersList" class="space-y-3"><div class="text-center py-16 text-slate-500 text-xs font-bold">جاري تحميل الحسابات...</div></div>
+    </section>
+
+    <!-- الأيقونة -->
+    <section data-panel="icon" class="cyber-glass p-5 rounded-[2rem] space-y-3 hidden">
+      <h2 class="text-sm font-black text-white"><i class="fa-solid fa-icons text-blue-400"></i> أيقونة التطبيق</h2>
+      <p class="text-[11px] text-slate-400">اختَر أيقونة — التطبيق بيغيّرها لوحده من غير تحديث (المستخدم يقفل ويفتح التطبيق).</p>
+      <div id="iconGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-3"></div>
+      <button id="iconSave" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">حفظ الأيقونة</button>
+      <div id="iconMsg" class="text-[11px] font-bold text-emerald-400"></div>
+    </section>
+
+    <!-- الإعلان والتحديث -->
+    <section data-panel="notice" class="cyber-glass p-5 rounded-[2rem] space-y-3 hidden">
+      <h2 class="text-sm font-black text-white"><i class="fa-solid fa-bullhorn text-blue-400"></i> الإعلان والتحديث</h2>
+      <div><label>نص الإعلان اللي يظهر أعلى الشاشة (فاضي = مخفي)</label><textarea id="cfgNotice" rows="2" placeholder="مثال: نسخة جديدة نزلت، حدّث التطبيق"></textarea></div>
+      <div><label>رقم آخر نسخة (latestVersionCode)</label><input id="cfgVersion" type="number" min="1" value="1"></div>
+      <div><label>لينك تحميل الـ APK</label><input id="cfgApk"></div>
+      <button id="noticeSave" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">حفظ</button>
+      <div id="noticeMsg" class="text-[11px] font-bold text-emerald-400"></div>
+    </section>
+
+    <!-- الأقسام -->
+    <section data-panel="sections" class="cyber-glass p-5 rounded-[2rem] space-y-3 hidden">
+      <h2 class="text-sm font-black text-white"><i class="fa-solid fa-layer-group text-blue-400"></i> أقسام الشاشة الرئيسية</h2>
+      <div id="sectionsList" class="space-y-2"></div>
+      <div class="flex gap-2">
+        <input id="newSection" placeholder="اسم قسم جديد">
+        <button id="addSection" class="neon-btn px-4 rounded-xl text-white text-xs font-black whitespace-nowrap">إضافة</button>
+      </div>
+      <button id="sectionsSave" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">حفظ الأقسام</button>
+      <div id="sectionsMsg" class="text-[11px] font-bold text-emerald-400"></div>
+    </section>
+
+    <!-- أزرار الشات -->
+    <section data-panel="toolbar" class="cyber-glass p-5 rounded-[2rem] space-y-3 hidden">
+      <h2 class="text-sm font-black text-white"><i class="fa-solid fa-sliders text-blue-400"></i> أزرار شريط الشات</h2>
+      <p class="text-[11px] text-slate-400">الأزرار دي بتظهر جوه الشات. شغّل اللي انت عايزه (الميزة نفسها بتتفعّل في نسخة جاية).</p>
+      <div id="toolbarList" class="space-y-2"></div>
+      <button id="toolbarSave" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">حفظ</button>
+      <div id="toolbarMsg" class="text-[11px] font-bold text-emerald-400"></div>
+    </section>
+
+    <!-- الألوان والنصوص -->
+    <section data-panel="style" class="cyber-glass p-5 rounded-[2rem] space-y-3 hidden">
+      <h2 class="text-sm font-black text-white"><i class="fa-solid fa-palette text-blue-400"></i> الألوان والنصوص</h2>
+      <div id="colorsList" class="grid grid-cols-2 gap-3"></div>
+      <div id="textsList" class="space-y-3"></div>
+      <button id="styleSave" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">حفظ</button>
+      <div id="styleMsg" class="text-[11px] font-bold text-emerald-400"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="fixed bottom-4 inset-x-4 max-w-md mx-auto hidden cyber-glass rounded-2xl px-4 py-3 text-xs font-bold text-center"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA2k-wSnJ3UjSNSv1amcodfjSNJthu_P6Y",
+  authDomain: "mohmed-e9bc6.firebaseapp.com",
+  projectId: "mohmed-e9bc6",
+  storageBucket: "mohmed-e9bc6.firebasestorage.app",
+  messagingSenderId: "356929992041",
+  appId: "1:356929992041:android:8a32a40a39e5a7b1f839f8"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const DOMAIN = "chat.mohmed.app";
+const ICONS = 9;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg, ok){
+  const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
+  t.style.color = ok === false ? "#fca5a5" : "#6ee7b7";
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.add("hidden"), 3200);
+}
+async function sha1Hex(str){
+  const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+const normName = raw => raw.trim().replace(/^@/,"").toLowerCase();
+
+// ---- login ----
+$("lgBtn").onclick = async () => {
+  const u = normName($("lgUser").value), p = $("lgPass").value;
+  $("lgErr").textContent = "";
+  if(!u || !p){ $("lgErr").textContent = "اكتب الاسم وكلمة المرور"; return; }
+  $("lgBtn").textContent = "جاري الدخول...";
+  try{
+    const email = (await sha1Hex(u)) + "@" + DOMAIN;
+    await auth.signInWithEmailAndPassword(email, p);
+  }catch(e){
+    const c = (e && e.code) || "";
+    $("lgErr").textContent =
+      c.includes("invalid-credential") || c.includes("wrong-password") ? "الاسم أو كلمة المرور غلط" :
+      c.includes("user-not-found") ? "مفيش حساب بالاسم ده" :
+      c.includes("network") ? "النت واقع، جرّب تاني" :
+      "مش قادر أدخل: " + (e.message || c);
+  }finally{ $("lgBtn").textContent = "دخول"; }
+};
+
+auth.onAuthStateChanged(user => {
+  if(user){
+    $("loginCard").classList.add("hidden");
+    $("panel").classList.remove("hidden");
+    $("state").textContent = "متصل";
+    $("state").style.color = "#60a5fa";
+    boot();
+  }else{
+    $("loginCard").classList.remove("hidden");
+    $("panel").classList.add("hidden");
+    $("state").textContent = "مش متصل";
+    $("state").style.color = "#94a3b8";
+  }
+});
+$("outBtn").onclick = () => auth.signOut();
+
+// ---- tabs ----
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+  document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.panel !== b.dataset.tab));
+});
+
+let CFG = {};
+async function boot(){ loadUsers(); loadConfig(); }
+
+// ---- users ----
+async function loadUsers(){
+  const list = $("usersList");
+  try{
+    const snap = await db.collection("users").get();
+    const rows = [];
+    snap.forEach(d => rows.push(Object.assign({uid: d.id}, d.data())));
+    rows.sort((a,b) => (a.username||"").localeCompare(b.username||""));
+    $("usersCount").textContent = rows.length;
+    if(!rows.length){ list.innerHTML = '<div class="text-center py-16 text-slate-500 text-xs font-bold">لا يوجد حسابات</div>'; return; }
+    list.innerHTML = rows.map(u => {
+      const name = u.name || ("@" + (u.username||""));
+      const initial = (u.username||"?").charAt(0).toUpperCase();
+      const avatar = u.avatar ? '<img src="'+esc(u.avatar)+'" class="w-full h-full object-cover">' : '<span class="font-black text-sm">'+esc(initial)+'</span>';
+      const badge = u.verified ? '<span class="text-sky-500 text-sm" title="موثق"><i class="fa-solid fa-circle-check"></i></span>' : '';
+      const banned = u.banned ? '<span class="text-[10px] font-black text-red-400 bg-red-500/10 border border-red-500/30 px-2 py-0.5 rounded-lg">محظور</span>' : '';
+      return '<div class="cyber-glass p-4 rounded-3xl flex flex-wrap items-center justify-between gap-3 border border-slate-800/80">'
+        + '<div class="flex items-center gap-3">'
+        + '<div class="w-12 h-12 rounded-2xl neon-btn text-white flex items-center justify-center overflow-hidden shrink-0">'+avatar+'</div>'
+        + '<div><div class="flex items-center gap-1.5"><h3 class="text-xs font-black text-white">'+esc(name)+'</h3>'+badge+banned+'</div>'
+        + '<div class="text-[11px] text-slate-400 mt-0.5 font-semibold">@'+esc(u.username||"")+'</div></div></div>'
+        + '<div class="flex gap-2 flex-wrap">'
+        + '<button class="tabbtn" data-act="verify" data-uid="'+esc(u.uid)+'" data-on="'+(u.verified?1:0)+'">'+(u.verified?"إلغاء التوثيق":"توثيق")+'</button>'
+        + '<button class="tabbtn" data-act="ban" data-uid="'+esc(u.uid)+'" data-on="'+(u.banned?1:0)+'">'+(u.banned?"فك الحظر":"حظر")+'</button>'
+        + '<button class="tabbtn" data-act="del" data-uid="'+esc(u.uid)+'" style="border-color:#7f1d1d;color:#fca5a5">حذف</button>'
+        + '</div></div>';
+    }).join("");
+    list.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => userAction(btn.dataset.act, btn.dataset.uid, btn.dataset.on === "1"));
+  }catch(e){
+    list.innerHTML = '<div class="text-center py-10 text-red-400 text-xs font-bold">مش قادر أجيب الحسابات: '+esc(e.code||e.message)+'</div>';
+  }
+}
+$("reloadBtn").onclick = loadUsers;
+
+async function userAction(act, uid, on){
+  try{
+    const ref = db.collection("users").doc(uid);
+    if(act === "verify"){ await ref.update({verified: !on}); toast(!on ? "اتوثّق" : "اتلغى التوثيق"); }
+    if(act === "ban"){ await ref.update({banned: !on}); toast(!on ? "اتحظر" : "اتفك الحظر"); }
+    if(act === "del"){
+      if(!confirm("تأكيد حذف الحساب من القاعدة؟ (حساب الدخول نفسه بيتشال من Firebase Auth لوحده)")) return;
+      await ref.delete(); toast("اتحذف");
+    }
+    loadUsers();
+  }catch(e){ toast("فشل: " + (e.code || e.message), false); }
+}
+
+// ---- config ----
+async function loadConfig(){
+  try{
+    const d = await db.collection("config").doc("app").get();
+    CFG = d.exists ? d.data() : {};
+  }catch(e){ CFG = {}; toast("مش قادر أقرا الإعدادات: " + (e.code||e.message), false); }
+  renderIcons(); renderNotice(); renderSections(); renderToolbar(); renderStyle();
+}
+
+function renderIcons(){
+  const cur = String(CFG.iconKey || "1");
+  let h = "";
+  for(let i=1;i<=ICONS;i++){
+    h += '<div class="icon-pick'+(String(i)===cur?" on":"")+'" data-icon="'+i+'">'
+      + '<img src="https://raw.githubusercontent.com/ahmdtamrahmdsyd-prog/tajriba-app/main/app/src/main/res/drawable/icon_a'+i+'.webp" style="width:100%;aspect-ratio:1/1;object-fit:cover" alt="icon'+i+'">'
+      + '<div class="text-center text-[10px] font-black py-1" style="color:#94a3b8">أيقونة '+i+'</div></div>';
+  }
+  $("iconGrid").innerHTML = h;
+  $("iconGrid").querySelectorAll("[data-icon]").forEach(el => el.onclick = () => {
+    $("iconGrid").querySelectorAll(".icon-pick").forEach(x => x.classList.remove("on"));
+    el.classList.add("on");
+  });
+}
+$("iconSave").onclick = async () => {
+  const sel = $("iconGrid").querySelector(".icon-pick.on");
+  if(!sel) return;
+  try{
+    await db.collection("config").doc("app").set({iconKey: sel.dataset.icon}, {merge:true});
+    CFG.iconKey = sel.dataset.icon;
+    $("iconMsg").textContent = "اتحفظت: أيقونة " + sel.dataset.icon;
+    toast("الأيقونة اتغيرت");
+  }catch(e){ toast("فشل الحفظ: " + (e.code||e.message), false); }
+};
+
+function renderNotice(){
+  $("cfgNotice").value = CFG.notice || "";
+  $("cfgVersion").value = CFG.latestVersionCode || 1;
+  $("cfgApk").value = CFG.apkUrl || "https://github.com/ahmdtamrahmdsyd-prog/tajriba-app/releases/latest/download/tajriba.apk";
+}
+$("noticeSave").onclick = async () => {
+  try{
+    await db.collection("config").doc("app").set({
+      notice: $("cfgNotice").value.trim(),
+      latestVersionCode: parseInt($("cfgVersion").value || "1", 10),
+      apkUrl: $("cfgApk").value.trim()
+    }, {merge:true});
+    $("noticeMsg").textContent = "اتحفظ";
+    toast("الإعلان اتحفظ");
+  }catch(e){ toast("فشل الحفظ: " + (e.code||e.message), false); }
+};
+
+function renderSections(){
+  const secs = CFG.sections || [];
+  $("sectionsList").innerHTML = secs.map((s,idx) =>
+    '<div class="flex items-center gap-2">'
+    + '<input value="'+esc(s.title||"")+'" data-sec="'+idx+'" data-k="title">'
+    + '<input type="number" value="'+esc(s.order||idx+1)+'" data-sec="'+idx+'" data-k="order" style="width:80px">'
+    + '<button class="tabbtn" data-secrm="'+idx+'">حذف</button></div>').join("") || '<div class="text-[11px] text-slate-500 font-bold">مفيش أقسام</div>';
+  $("sectionsList").querySelectorAll("[data-secrm]").forEach(b => b.onclick = () => {
+    CFG.sections.splice(parseInt(b.dataset.secrm,10),1); renderSections();
+  });
+}
+$("addSection").onclick = () => {
+  const t = $("newSection").value.trim(); if(!t) return;
+  CFG.sections = CFG.sections || [];
+  CFG.sections.push({id: "s" + Date.now(), title: t, order: CFG.sections.length + 1, enabled: true});
+  $("newSection").value = ""; renderSections();
+};
+$("sectionsSave").onclick = async () => {
+  const secs = ($("sectionsList").querySelectorAll("[data-sec]").length ? (CFG.sections||[]) : []);
+  $("sectionsList").querySelectorAll("[data-sec]").forEach(inp => {
+    const i = parseInt(inp.dataset.sec,10);
+    if(!secs[i]) return;
+    if(inp.dataset.k === "title") secs[i].title = inp.value.trim();
+    if(inp.dataset.k === "order") secs[i].order = parseInt(inp.value||"1",10);
+  });
+  try{
+    await db.collection("config").doc("app").set({sections: secs}, {merge:true});
+    CFG.sections = secs; $("sectionsMsg").textContent = "اتحفظ"; toast("الأقسام اتحفظت");
+  }catch(e){ toast("فشل الحفظ: " + (e.code||e.message), false); }
+};
+
+function renderToolbar(){
+  const t = CFG.chatToolbar || [];
+  $("toolbarList").innerHTML = t.map((b,idx) =>
+    '<label class="flex items-center justify-between gap-2 cyber-glass p-3 rounded-2xl border border-slate-800">'
+    + '<span class="text-xs font-black text-white">'+esc(b.label||b.id||"")+'</span>'
+    + '<input type="checkbox" data-tb="'+idx+'" '+(b.enabled?"checked":"")+' style="width:auto"></label>').join("")
+    || '<div class="text-[11px] text-slate-500 font-bold">مفيش أزرار</div>';
+}
+$("toolbarSave").onclick = async () => {
+  const t = CFG.chatToolbar || [];
+  $("toolbarList").querySelectorAll("[data-tb]").forEach(cb => {
+    const i = parseInt(cb.dataset.tb,10); if(t[i]) t[i].enabled = cb.checked;
+  });
+  try{
+    await db.collection("config").doc("app").set({chatToolbar: t}, {merge:true});
+    CFG.chatToolbar = t; $("toolbarMsg").textContent = "اتحفظ"; toast("أزرار الشات اتحفظت");
+  }catch(e){ toast("فشل الحفظ: " + (e.code||e.message), false); }
+};
+
+function renderStyle(){
+  const c = CFG.colors || {}, tx = CFG.texts || {};
+  $("colorsList").innerHTML = Object.keys(c).map(k =>
+    '<div><label>'+esc(k)+'</label><input data-color="'+esc(k)+'" value="'+esc(c[k])+'"></div>').join("");
+  $("textsList").innerHTML = Object.keys(tx).map(k =>
+    '<div><label>'+esc(k)+'</label><input data-text="'+esc(k)+'" value="'+esc(tx[k])+'"></div>').join("");
+}
+$("styleSave").onclick = async () => {
+  const c = CFG.colors || {}, tx = CFG.texts || {};
+  $("colorsList").querySelectorAll("[data-color]").forEach(i => c[i.dataset.color] = i.value.trim());
+  $("textsList").querySelectorAll("[data-text]").forEach(i => tx[i.dataset.text] = i.value.trim());
+  try{
+    await db.collection("config").doc("app").set({colors: c, texts: tx}, {merge:true});
+    CFG.colors = c; CFG.texts = tx; $("styleMsg").textContent = "اتحفظ"; toast("الألوان والنصوص اتحفظت");
+  }catch(e){ toast("فشل الحفظ: " + (e.code||e.message), false); }
+};
+</script>
+</body>
+</html>
