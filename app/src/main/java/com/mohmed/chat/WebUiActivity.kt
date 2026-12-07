@@ -165,12 +165,23 @@ class WebUiActivity : Activity() {
                 loadAsset(view)
             }
         }
-        // شاشة البداية: لون التطبيق الغامق بس — من غير أي صورة أو كتابة،
-        // فمفيش حاجة تتقص ومفيش حاجة تتفرج عليها وهي بتحمّل.
+        // شاشة البداية: خلفية التطبيق الغامقه + أيقونته الحاليه في النص.
+        // بتترسم كصوره عاديه (fitCenter) مش أيقونه تكيّفيه، فبتظهر كامله
+        // من غير قص ولا تكبير، وحواليها هامش.
         val root = android.widget.FrameLayout(this)
         root.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
-        val splash = android.view.View(this)
+        val splash = android.widget.FrameLayout(this)
         splash.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
+        try {
+            val iconView = android.widget.ImageView(this)
+            iconView.setImageResource(currentIconRes())
+            iconView.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            val side = (128 * resources.displayMetrics.density).toInt()
+            val lp = android.widget.FrameLayout.LayoutParams(side, side)
+            lp.gravity = android.view.Gravity.CENTER
+            splash.addView(iconView, lp)
+        } catch (ignored: Exception) {}
+
         // خلفية الويب فيو نفس اللون، والبِطانه الغامقه فوقها —
         // فالمده اللي بين أول إطار وبين رسم الصفحه بتبقى غامقه مش بيضا.
         try { w.setBackgroundColor(android.graphics.Color.parseColor("#030712")) } catch (ignored: Exception) {}
@@ -202,6 +213,17 @@ class WebUiActivity : Activity() {
     }
 
     /** النسخة اللي جوه التطبيق (بتتكتب وقت البناء) — بنقارن بيها اللي على النت. */
+    /** أيقونة التطبيق الشغالة دلوقتي كصوره عاديه (للشاشة البداية). */
+    private fun currentIconRes(): Int {
+        val n = IconSwitch.current(this)
+        val id = try {
+            resources.getIdentifier("icon_a" + (if (n in 1..9) n else 3), "drawable", packageName)
+        } catch (e: Exception) {
+            0
+        }
+        return if (id != 0) id else R.drawable.icon_a3
+    }
+
     private fun hideSplash() {
         if (splashHidden) return
         splashHidden = true
