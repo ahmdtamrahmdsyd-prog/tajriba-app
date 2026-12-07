@@ -205,7 +205,7 @@ class WebUiActivity : Activity() {
 
         // شاشة البداية بتترسم الأول، وبعد أول إطار بنبدأ نحمّل الصفحة —
         // عشان ما نأخرش أول رسم بحملة ٢ ميجا.
-        root.post { loadBestPage(w) }
+        root.post { loadBestPage(w, hasAsset, online) }
         // لو الصفحة ما قالتش جاهزه لأي سبب، نشيل الشاشة بعد ٩ ثواني بالكتير.
         root.postDelayed({ hideSplash() }, 9000)
 
@@ -236,7 +236,7 @@ class WebUiActivity : Activity() {
      * ولو فيه بينزلها ويعرضها فورًا — فمايحتاجش يقفل ويفتح التطبيق مرتين.
      * لو النت واقف أو السيرفر اتأخر، بيفتح النسخه المحفوظه على طول.
      */
-    private fun loadBestPage(view: WebView?) {
+    private fun loadBestPage(view: WebView?, hasAsset: Boolean, online: String) {
         if (view == null) return
         Thread {
             val fresh = fetchNewerPage()
@@ -247,14 +247,14 @@ class WebUiActivity : Activity() {
                         usedAsset = true
                         view.loadDataWithBaseURL(ASSET_BASE, fresh, "text/html", "UTF-8", null)
                     } else {
-                        loadCachedPage(view)
+                        loadCachedPage(view, hasAsset, online)
                     }
                 } catch (ignored: Exception) {}
             }
         }.start()
     }
 
-    private fun loadCachedPage(view: WebView) {
+    private fun loadCachedPage(view: WebView, hasAsset: Boolean, online: String) {
         try {
             val cachedPage = File(filesDir, "page/index.html")
             if (cachedPage.exists() && cachedPage.length() > 50000L) {
