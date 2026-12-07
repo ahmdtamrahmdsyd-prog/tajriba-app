@@ -26,6 +26,7 @@ import java.io.File
 private const val REQ_FILE = 1001
 private const val REQ_MEDIA_PERM = 1002
 private const val REQ_AUDIO_PERM = 1003
+private const val REQ_NOTIF_PERM = 1004
 
 /**
  * شاشة الويب: بتفتح صفحة التصميم من السيرفر، ولو النت واقع أو الصفحة رجعتش HTML
@@ -51,6 +52,9 @@ class WebUiActivity : Activity() {
 
         pendingChat = intentToChat(intent)
         IconSwitch.apply(this, Store.cachedIcon(this))
+        // أيقونة التطبيق بتيجي من إعدادات السيرفر، حتى لو الواجهة هي الصفحة.
+        Store.configOnce { cfg -> if (cfg["iconKey"] != null) Store.cacheIcon(this, cfg["iconKey"]) }
+        askNotifPermission()
 
         // نمسح أي نسخة قديمة اتخزنت من إصدار سابق عشان ما تتفتحش بالغلط.
         try { File(filesDir, "web").deleteRecursively() } catch (ignored: Exception) {}
@@ -160,6 +164,23 @@ class WebUiActivity : Activity() {
         }
         usedAsset = true
         view.loadDataWithBaseURL(ASSET_BASE, html, "text/html", "UTF-8", null)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // الأيقونة تتحدّث كمان لما التطبيق يرجع للمقدمة (بعد ما الإدارة تغيّرها).
+        IconSwitch.apply(this, Store.cachedIcon(this))
+        Store.configOnce { cfg -> if (cfg["iconKey"] != null) Store.cacheIcon(this, cfg["iconKey"]) }
+    }
+
+    private fun askNotifPermission() {
+        try {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF_PERM)
+            }
+        } catch (ignored: Exception) {
+        }
     }
 
     override fun onNewIntent(intent: Intent?) {

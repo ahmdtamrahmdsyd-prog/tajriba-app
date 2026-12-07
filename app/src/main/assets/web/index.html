@@ -424,18 +424,26 @@
             }, function (e) { console.warn('listen', e && e.code); });
         };
         RRef.prototype.off = function () {};
-        RRef.prototype.once = function (ev) {
+        RRef.prototype.once = function (ev, cb) {
             var self = this;
+            var p;
             if (this._kind() === 'coll') {
-                return this._target().get().then(function (qs) {
+                p = this._target().get().then(function (qs) {
                     var o = {};
                     qs.forEach(function (d) { o[d.id] = d.data(); });
                     return new RSnap(o);
                 });
+            } else {
+                p = this._target().get().then(function (d) {
+                    return new RSnap(d.exists ? self._wrap(d.data()) : null, d.id);
+                });
             }
-            return this._target().get().then(function (d) {
-                return new RSnap(d.exists ? self._wrap(d.data()) : null, d.id);
-            });
+            if (typeof cb === 'function') {
+                p.then(function (snap) {
+                    try { cb(snap); } catch (e) { console.warn('once cb', e); }
+                }, function (e) { console.warn('once', e && e.code); });
+            }
+            return p;
         };
         RRef.prototype.set = function (v) {
             if (this._s.length === 4 && this._s[0] === 'chat_stories' && this._s[2] === 'views') {
@@ -487,10 +495,49 @@
                 location.reload();
                 return;
             }
-            if (u) _refuseDeleted(u);
+            if (u) { _refuseDeleted(u); setTimeout(nativeBind, 300); }
         });
 
         const db = makeDb();
+
+        /* ===== الجسر الأصلي (أندرويد): توكن الإشعارات + إرسال إشعار لصاحب المحادثة ===== */
+        const NATIVE = (window.NativeChat && typeof window.NativeChat.platform === 'function') ? window.NativeChat : null;
+        let myUid = "";
+
+        function nativeSaveToken(tok) {
+            if (!NATIVE || !tok || !myUid) return;
+            try { FS.collection('tokens').doc(myUid).set({ token: tok, updatedAt: Date.now() }); } catch (e) {}
+        }
+        window.onNativeToken = function (tok) { nativeSaveToken(tok); };
+
+        function nativeBind() {
+            if (!NATIVE || !AUTH.currentUser) return;
+            myUid = AUTH.currentUser.uid;
+            try { NATIVE.bind(myUid); } catch (e) {}
+            try { nativeSaveToken(NATIVE.token()); } catch (e) {}
+        }
+
+        function nativeNotifyPeer(peerName, text) {
+            if (!NATIVE || !AUTH.currentUser || !peerName) return;
+            const me = AUTH.currentUser.uid;
+            const key = String(peerName).replace(/^@/, '').toLowerCase();
+            try {
+                FS.collection('usernames').doc(key).get().then(function (u) {
+                    if (!u.exists) return null;
+                    const peerUid = (u.data() || {}).uid;
+                    if (!peerUid || peerUid === me) return null;
+                    return Promise.all([
+                        FS.collection('tokens').doc(peerUid).get(),
+                        FS.collection('chat_users').doc(String(peerName)).get()
+                    ]).then(function (r) {
+                        const tok = r[0].exists ? ((r[0].data() || {}).token || "") : "";
+                        const av = r[1].exists ? ((r[1].data() || {}).avatar || "") : "";
+                        if (!tok) return;
+                        NATIVE.sendPush(tok, getChatId(currentUser, peerName), me, currentUser, av, text);
+                    });
+                }).catch(function () {});
+            } catch (e) {}
+        }
 
         let currentUser = localStorage.getItem('chat_app_user');
         let activePeer = null;
@@ -516,6 +563,7 @@
             document.getElementById('my-display-username').textContent = currentUser;
             loadMyUserData();
             initPresence();
+            nativeBind();
             loadChatsList();
             initStoriesListener();
         } else {
@@ -1026,6 +1074,7 @@
             db.ref(`chat_messages/${chatId}/msgs`).push(msgObj);
             db.ref(`chat_user_lists/${currentUser}/${activePeer}`).set({ peer: activePeer, lastMsg: '🎵 رسالة صوتية', time: Date.now() });
             db.ref(`chat_user_lists/${activePeer}/${currentUser}`).set({ peer: currentUser, lastMsg: '🎵 رسالة صوتية', time: Date.now() });
+            nativeNotifyPeer(activePeer, '🎵 رسالة صوتية');
         }
                 function openNewChatModal() { document.getElementById('new-chat-modal').classList.remove('hidden'); }
         function closeNewChatModal() { document.getElementById('new-chat-modal').classList.add('hidden'); }
@@ -1333,6 +1382,7 @@
                                 db.ref(`chat_user_lists/${currentUser}/${targetPeer}`).set({ peer: targetPeer, lastMsg: label, time: Date.now() }),
                                 db.ref(`chat_user_lists/${targetPeer}/${currentUser}`).set({ peer: currentUser, lastMsg: label, time: Date.now() })
                             ]);
+                            nativeNotifyPeer(targetPeer, label);
                             resolve();
                         };
                         reader.readAsDataURL(file);
@@ -1362,7 +1412,8 @@
             db.ref(`chat_messages/${chatId}/msgs`).push(msgObj);
             db.ref(`chat_user_lists/${currentUser}/${activePeer}`).set({ peer: activePeer, lastMsg: text, time: Date.now() });
             db.ref(`chat_user_lists/${activePeer}/${currentUser}`).set({ peer: currentUser, lastMsg: text, time: Date.now() });
-            
+            nativeNotifyPeer(activePeer, text);
+
             input.value = '';
             handleTypingState();
         }

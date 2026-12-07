@@ -31,6 +31,8 @@ class AuthActivity : Activity() {
         if (uiMode == "web" && pageUrl.isNotBlank()) {
             Store.saveUi(this, uiMode)
             Store.saveWebUrl(this, pageUrl)
+            // الأيقونة من إعدادات السيرفر حتى في وضع الصفحة.
+            Store.configOnce { cfg -> if (cfg["iconKey"] != null) Store.cacheIcon(this, cfg["iconKey"]) }
             startActivity(Intent(this, WebUiActivity::class.java))
             finish()
             return
