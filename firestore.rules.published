@@ -70,6 +70,29 @@ service cloud.firestore {
       allow write: if signedIn() && request.auth.uid == uid;
     }
 
+    // ===== دردشة: مسارات صفحة التصميم (Firestore) =====
+    match /chat_users/{u} {
+      allow read, write: if signedIn();
+    }
+    match /chat_user_lists/{u}/items/{peer} {
+      allow read, write: if signedIn();
+    }
+    match /chat_stories/{u} {
+      allow read, write: if signedIn();
+    }
+    match /chat_messages/{chatId}/msgs/{m} {
+      allow read, write: if signedIn();
+    }
+    match /chat_typing/{chatId}/typing/{uid} {
+      allow read, write: if signedIn();
+    }
+    match /chat_themes/{chatId} {
+      allow read, write: if signedIn();
+    }
+    match /chat_blocks/{u}/blocks/{peer} {
+      allow read, write: if signedIn();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

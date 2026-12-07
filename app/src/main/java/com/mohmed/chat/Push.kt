@@ -29,8 +29,19 @@ object Push {
     private fun b64(bytes: ByteArray): String =
         Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING)
 
+    private val KEY = byteArrayOf(
+        0x5A, 0x31, 0x77, 0x0C, 0x63, 0x2B, 0x19, 0x44,
+        0x28, 0x6E, 0x51, 0x3F, 0x0A, 0x72, 0x35, 0x1E
+    )
+
+    /** المفتاح مخزّن مشفّر (مش نص واضح) عشان مايتقريش بسهولة من الـ APK. */
     private fun serviceAccount(ctx: Context): JSONObject? = try {
-        val text = ctx.assets.open("fcm_sa.json").bufferedReader().use { it.readText() }
+        val raw = ctx.assets.open("pa.bin").readBytes()
+        val out = ByteArray(raw.size)
+        for (i in raw.indices) {
+            out[i] = (raw[i].toInt() xor KEY[i % KEY.size].toInt()).toByte()
+        }
+        val text = String(out, Charsets.UTF_8)
         if (text.trim().isEmpty()) null else JSONObject(text)
     } catch (e: Exception) {
         null
