@@ -179,10 +179,19 @@ class WebUiActivity : Activity() {
             val iconView = android.widget.ImageView(this)
             iconView.setImageResource(currentIconRes())
             iconView.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            // المربع الأبيض المستدير اللي حوالين الأيقونة (نفس شكل شاشة أندرويد الأصلية).
+            val box = android.widget.FrameLayout(this)
+            val bg = android.graphics.drawable.GradientDrawable()
+            bg.setColor(android.graphics.Color.WHITE)
+            bg.cornerRadius = 36f * resources.displayMetrics.density
+            box.background = bg
+            val pad = (18 * resources.displayMetrics.density).toInt()
+            box.setPadding(pad, pad, pad, pad)
+            box.addView(iconView, android.widget.FrameLayout.LayoutParams(-1, -1))
             val side = (128 * resources.displayMetrics.density).toInt()
             val lp = android.widget.FrameLayout.LayoutParams(side, side)
             lp.gravity = android.view.Gravity.CENTER
-            splash.addView(iconView, lp)
+            splash.addView(box, lp)
         } catch (ignored: Exception) {}
 
         // خلفية الويب فيو نفس اللون، والبِطانه الغامقه فوقها —

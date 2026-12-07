@@ -178,7 +178,9 @@
 <body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start">
     <!-- شاشة البداية جوه الصفحه: لون التطبيق الغامق + الأيقونه المختاره من الإعدادات -->
     <div id="boot-splash" style="display:none;position:fixed;inset:0;background:#030712;z-index:99999;align-items:center;justify-content:center;">
-        <img id="boot-splash-icon" alt="" style="width:128px;height:128px;object-fit:contain;opacity:0;">
+        <div style="width:128px;height:128px;background:#ffffff;border-radius:36px;display:flex;align-items:center;justify-content:center;">
+            <img id="boot-splash-icon" alt="" style="width:92px;height:92px;object-fit:contain;opacity:0;">
+        </div>
     </div>
     <!-- شاشة المصادقة -->
     <div id="auth-screen" class="fixed inset-0 bg-[#030712] z-50 flex items-center justify-center p-4 overflow-y-auto">
@@ -581,6 +583,8 @@
             if (box && cached.length) {
                 var ph = box.querySelector('.text-center');
                 if (ph) ph.remove();
+                // نشيل الصفوف اللي اترسمت فورًا من الكاش قبل كده، ونحط مكانها الصفوف الحقيقية.
+                try { box.querySelectorAll('[data-pre]').forEach(function (n) { n.remove(); }); } catch (e) {}
                 for (var i = 0; i < cached.length; i++) {
                     var c = cached[i];
                     if (!c || !c.peer) continue;
@@ -617,7 +621,7 @@
             } catch (e) {}
         };
         if (boot && inApp) {
-            boot.style.display = 'flex';
+            if (!window.__prePainted) boot.style.display = 'flex';
             try {
                 var u = localStorage.getItem('boot_icon_data_v1') || localStorage.getItem('boot_icon_v1') || '';
                 if (u && bootImg) { bootImg.src = u; bootImg.style.opacity = '1'; }
@@ -655,6 +659,64 @@
 
 </script>
     <script>
+/* رسم فوري من الكاش: بيشتغل قبل أي اتصال بالسيرفر، عشان الاسم والصوره والقائمه يظهروا من أول لحظه. */
+(function () {
+    try {
+        var me = JSON.parse(localStorage.getItem('me_cache_v1') || 'null') || {};
+        var av = me.avatar || localStorage.getItem('me_avatar_v1') || '';
+        if (me.name) {
+            var nm = document.getElementById('my-display-username');
+            if (nm) nm.textContent = me.name;
+        }
+        if (av) {
+            var hi = document.getElementById('my-header-avatar-img');
+            var ht = document.getElementById('my-header-avatar-initial');
+            if (hi && ht) { hi.src = av; hi.classList.remove('hidden'); ht.classList.add('hidden'); }
+            var mi = document.getElementById('modal-avatar-img');
+            var mt = document.getElementById('modal-avatar-initial');
+            if (mi && mt) { mi.src = av; mi.classList.remove('hidden'); mt.classList.add('hidden'); }
+        } else if (me.name) {
+            var ht2 = document.getElementById('my-header-avatar-initial');
+            if (ht2) ht2.textContent = String(me.name).replace('@', '').charAt(0).toUpperCase();
+        }
+        var list = [];
+        try { list = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || []; } catch (e) { list = []; }
+        var box = document.getElementById('chats-list');
+        if (box && list.length) {
+            var ph = box.querySelector('.text-center');
+            if (ph) ph.remove();
+            for (var i = 0; i < list.length; i++) {
+                var c = list[i];
+                if (!c || !c.peer) continue;
+                var row = document.createElement('div');
+                row.setAttribute('data-pre', '1');
+                row.className = 'relative overflow-hidden rounded-3xl';
+                var initial = String(c.peer).replace('@', '').charAt(0).toUpperCase();
+                var avHtml = c.avatar
+                    ? '<img src="' + c.avatar + '" style="width:100%;height:100%;object-fit:cover">'
+                    : initial;
+                row.innerHTML = ''
+                    + '<div class="cyber-glass p-4 rounded-3xl flex items-center justify-between gap-3.5" style="background:linear-gradient(145deg,rgba(17,24,39,.98),rgba(15,23,42,.98))">'
+                    +   '<div class="flex items-center gap-3.5 flex-1">'
+                    +     '<div class="w-13 h-13 rounded-2xl text-white font-bold flex items-center justify-center text-sm shadow-md overflow-hidden shrink-0 border border-blue-400/30" style="background:linear-gradient(45deg,#2563eb,#4f46e5)">' + avHtml + '</div>'
+                    +     '<div class="truncate flex-1"><div class="flex items-center gap-1"><h4 class="text-xs font-black text-white truncate"></h4></div>'
+                    +       '<p class="text-[11px] text-slate-400 truncate mt-1 font-medium"></p></div>'
+                    +   '</div>'
+                    +   '<div class="flex items-center gap-3"><span class="text-[9px] text-slate-500 font-bold shrink-0"></span></div>'
+                    + '</div>';
+                var h4 = row.querySelector('h4');
+                if (h4) h4.textContent = c.peer;
+                var p = row.querySelector('p');
+                if (p) p.textContent = c.last || '';
+                box.appendChild(row);
+            }
+            box.setAttribute('data-painted', '1');
+            window.__prePainted = list.length;
+        }
+    } catch (e) {}
+})();
+</script>
+<script>
         const firebaseConfig = {
             apiKey: "AIzaSyA2k-wSnJ3UjSNSv1amcodfjSNJthu_P6Y",
             databaseURL: "https://mohmed-e9bc6-default-rtdb.firebaseio.com",
