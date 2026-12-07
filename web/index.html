@@ -2448,6 +2448,20 @@
             { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'],
               username: 'openrelayproject', credential: 'openrelayproject' }
         ];
+        // سيرفرات المكالمه قابله للتغيير من غير نسخه: لو فيه مستند config/rtc فيه مصفوفه ice بنستخدمها.
+        (function () {
+            try {
+                if (typeof FS === 'undefined') return;
+                FS.collection('config').doc('rtc').get().then(function (sn) {
+                    if (!sn || !sn.exists) return;
+                    var d = sn.data() || {};
+                    var arr = d.ice;
+                    if (Object.prototype.toString.call(arr) === '[object Array]' && arr.length) {
+                        CALL_SERVERS = arr;
+                    }
+                }).catch(function () {});
+            } catch (e) {}
+        })();
         var CALL = null;
         var CALL_RING_MS = 45000;
 
