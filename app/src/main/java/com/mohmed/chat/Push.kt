@@ -205,4 +205,35 @@ object Push {
             }
         }
     }
+
+    /** إشعار مكالمة داخلة للطرف التاني (ملء الشاشة + رنة). */
+    fun sendCallToken(ctx: Context, targetToken: String, callId: String, fromName: String) {
+        val sa = serviceAccount(ctx) ?: return
+        pool.execute {
+            try {
+                val at = accessToken(sa) ?: return@execute
+                val data = JSONObject()
+                    .put("type", "call")
+                    .put("callId", callId)
+                    .put("fromName", fromName)
+                    .put("ts", System.currentTimeMillis().toString())
+                val message = JSONObject()
+                    .put("token", targetToken)
+                    .put("data", data)
+                    .put("android", JSONObject().put("priority", "high"))
+                val payload = JSONObject().put("message", message)
+                val url = "https://fcm.googleapis.com/v1/projects/" +
+                    sa.optString("project_id") + "/messages:send"
+                val conn = URL(url).openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.setRequestProperty("Authorization", "Bearer " + at)
+                conn.setRequestProperty("Content-Type", "application/json; UTF-8")
+                conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                try { conn.inputStream.use { it.readBytes() } } catch (ignored: Exception) { conn.errorStream?.use { it.readBytes() } }
+                conn.disconnect()
+            } catch (ignored: Exception) {
+            }
+        }
+    }
 }

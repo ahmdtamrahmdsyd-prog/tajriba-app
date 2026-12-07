@@ -33,6 +33,17 @@ class MsgService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val d = message.data
+        // مكالمة داخلة: إشعار ملء الشاشة مع رنة، زي واتساب.
+        if (d["type"] == "call") {
+            val callId = d["callId"] ?: return
+            val fromName = d["fromName"] ?: "مكالمة"
+            val avatar = d["avatar"] ?: ""
+            pool.execute {
+                val large = loadAvatar(avatar, fromName)
+                showCall(callId, fromName, large)
+            }
+            return
+        }
         if (d["type"] != "msg") return
         val chatId = d["chatId"] ?: return
         val fromName = d["fromName"] ?: "رسالة جديدة"
@@ -117,14 +128,118 @@ class MsgService : FirebaseMessagingService() {
             .setLargeIcon(large)
             .setContentTitle(fromName)
             .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(pi)
+
+        // ستايل المحادثة: صورة اللي بعت + اسمه + الرسالة، وزي واتساب في الإشعار المنسدل.
+        try {
+            val person = androidx.core.app.Person.Builder()
+                .setName(fromName)
+                .setIcon(androidx.core.graphics.drawable.IconCompat.createWithBitmap(large))
+                .build()
+            val ms = NotificationCompat.MessagingStyle(person)
+                .addMessage(text, System.currentTimeMillis(), person)
+            builder.setStyle(ms)
+            // زرار الرد السريع من غير ما يفتح التطبيق.
+            val reply = androidx.core.app.RemoteInput.Builder("reply_text")
+                .setLabel("اكتب رد...")
+                .build()
+            val replyIntent = Intent(this, ReplyReceiver::class.java).apply {
+                putExtra("chat_id", chatId)
+                putExtra("peer_uid", fromUid)
+                putExtra("peer_name", fromName)
+                putExtra("notif_id", chatId.hashCode())
+            }
+            val replyPi = PendingIntent.getBroadcast(
+                this, chatId.hashCode() + 7, replyIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            )
+            builder.addAction(
+                NotificationCompat.Action.Builder(R.drawable.ic_notif, "رد", replyPi)
+                    .addRemoteInput(reply)
+                    .setAllowGeneratedReplies(true)
+                    .build()
+            )
+        } catch (ignored: Exception) {
+        }
 
         try {
             nm.notify(chatId.hashCode(), builder.build())
+        } catch (ignored: Exception) {
+        }
+    }
+
+    /** إشعار مكالمة داخلة: ملء الشاشة + رنة، زي واتساب. */
+    private fun showCall(callId: String, fromName: String, large: Bitmap) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ring = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel("calls", "المكالمات", NotificationManager.IMPORTANCE_HIGH)
+            ch.setSound(
+                ring,
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            ch.enableVibration(true)
+            ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            nm.createNotificationChannel(ch)
+        }
+        val intent = Intent(this, OpenActivity::class.java).apply {
+            action = "com.mohmed.chat.OPEN_CALL"
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("call_id", callId)
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val pi = PendingIntent.getActivity(this, callId.hashCode(), intent, flags)
+        val full = PendingIntent.getActivity(this, callId.hashCode() + 3, intent, flags)
+        val b = NotificationCompat.Builder(this, "calls")
+            .setSmallIcon(R.drawable.ic_notif)
+            .setLargeIcon(large)
+            .setContentTitle(fromName)
+            .setContentText("مكالمة واردة")
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setOngoing(true)
+            .setAutoCancel(true)
+            .setFullScreenIntent(full, true)
+            .setContentIntent(pi)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        try {
+            nm.notify(callId.hashCode(), b.build())
+        } catch (ignored: Exception) {
+        }
+    }
+}
+
+/** زر الرد في الإشعار: بيسجل النص ويبدأ المحادثة، والصفحه بتبعت الرد على طول. */
+class ReplyReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        try {
+            val text = androidx.core.app.RemoteInput.getResultsFromIntent(intent)
+                ?.getCharSequence("reply_text")?.toString()?.trim() ?: ""
+            val peer = intent.getStringExtra("peer_uid") ?: ""
+            val name = intent.getStringExtra("peer_name") ?: ""
+            val chatId = intent.getStringExtra("chat_id") ?: ""
+            if (text.isEmpty()) return
+            Store.savePendingReply(context, peer, name, text)
+            try {
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.cancel(intent.getIntExtra("notif_id", chatId.hashCode()))
+            } catch (ignored: Exception) {
+            }
+            val next = Intent(context, OpenActivity::class.java).apply {
+                action = "com.mohmed.chat.REPLY"
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("peer_uid", peer)
+                putExtra("peer_name", name)
+                putExtra("reply_text", text)
+            }
+            context.startActivity(next)
         } catch (ignored: Exception) {
         }
     }

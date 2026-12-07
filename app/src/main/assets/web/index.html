@@ -310,10 +310,10 @@
 
         <!-- نافذة المحادثة الفردية -->
     <div id="chat-room-screen" class="fixed inset-0 bg-[#030712] z-50 hidden flex flex-col">
-        <header id="chat-room-header" class="bg-[#030712]/95 backdrop-blur-2xl px-4 py-3.5 flex items-center justify-between border-b border-slate-800/80 shadow-lg relative transition-all z-30">
-            <div class="flex items-center gap-3">
-                <button onclick="closeChatRoom()" class="text-white text-xs font-bold p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-2xl cursor-pointer transition-all"><i class="fa-solid fa-arrow-right"></i></button>
-                <div id="chat-peer-avatar" class="w-10 h-10 rounded-2xl bg-blue-600 text-white font-bold flex items-center justify-center overflow-hidden uppercase text-sm shadow-md border border-blue-400/30">U</div>
+        <header id="chat-room-header" class="bg-[#030712]/95 backdrop-blur-2xl px-2.5 py-1.5 flex items-center justify-between border-b border-slate-800/80 shadow-lg relative transition-all z-30">
+            <div class="flex items-center gap-2">
+                <button onclick="closeChatRoom()" class="text-white text-[11px] font-bold p-1.5 bg-slate-900/80 hover:bg-slate-800 rounded-xl cursor-pointer transition-all"><i class="fa-solid fa-arrow-right"></i></button>
+                <div id="chat-peer-avatar" class="w-8 h-8 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center overflow-hidden uppercase text-[11px] shadow-md border border-blue-400/30">U</div>
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h3 id="chat-peer-name" class="text-xs font-black text-white drop-shadow">المستخدم</h3>
@@ -332,10 +332,10 @@
                     </div>
                 </div>
             </div>
-            <div class="flex items-center gap-2">
-                <button onclick="startCall(activePeer)" class="px-3 py-2 bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-[10px] font-bold rounded-xl cursor-pointer hover:bg-emerald-900/40 transition-all flex items-center gap-1.5"><i class="fa-solid fa-phone"></i> مكالمة</button>
-                <button onclick="openThemeModal()" class="px-3 py-2 bg-slate-900/80 border border-slate-700 text-blue-400 text-[10px] font-bold rounded-xl cursor-pointer hover:bg-slate-800 transition-all flex items-center gap-1.5"><i class="fa-solid fa-palette"></i> السمات</button>
-                <button onclick="toggleBlock()" id="block-btn" class="px-3 py-2 bg-rose-950/60 border border-rose-900/60 text-rose-400 text-[10px] font-bold rounded-xl cursor-pointer hover:bg-rose-900/40 transition-all">حظر</button>
+            <div class="flex items-center gap-1.5">
+                <button onclick="startCall(activePeer)" title="مكالمة" class="w-8 h-8 bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-[11px] rounded-xl cursor-pointer hover:bg-emerald-900/40 transition-all flex items-center justify-center"><i class="fa-solid fa-phone"></i></button>
+                <button onclick="openThemeModal()" title="السمات" class="w-8 h-8 bg-slate-900/80 border border-slate-700 text-blue-400 text-[11px] rounded-xl cursor-pointer hover:bg-slate-800 transition-all flex items-center justify-center"><i class="fa-solid fa-palette"></i></button>
+                <button onclick="toggleBlock()" id="block-btn" title="حظر" class="w-8 h-8 bg-rose-950/60 border border-rose-900/60 text-rose-400 text-[11px] rounded-xl cursor-pointer hover:bg-rose-900/40 transition-all flex items-center justify-center"><i class="fa-solid fa-ban"></i></button>
             </div>
         </header>
 
@@ -1070,6 +1070,7 @@
             initPresence();
             nativeBind();
             listenInbox();
+            drainPendingReply();
             nativeEnsureNotifications();
             watchDeletedAccount();
             let _hadPending = false;
@@ -2264,6 +2265,15 @@
                         callId: id, from: currentUser, fromName: currentUser, t: Date.now(), state: 'ringing'
                     });
                 } catch (e) {}
+                // إشعار مكالمة للطرف التاني: شاشة كاملة + رنة وهو بره التطبيق.
+                try {
+                    FS.collection('tokens').doc(peer).get().then(function (td) {
+                        var tk = (td && td.exists) ? (td.data().token || '') : '';
+                        if (tk && window.NativeChat && typeof window.NativeChat.sendCallPush === 'function') {
+                            window.NativeChat.sendCallPush(tk, id, currentUser);
+                        }
+                    }).catch(function () {});
+                } catch (e) {}
                 CALL.iceUnsub = callWatchIce(id, 'caller');
                 CALL.unsub = FS.collection('calls').doc(id).onSnapshot(function (snap) {
                     if (!CALL) return;
@@ -2406,6 +2416,26 @@
             try { if (currentUser) FS.collection('call_inbox').doc(currentUser).set({ callId: '', from: '', t: 0, state: 'idle' }); } catch (e) {}
             try { loadChatsList(); } catch (e) {}
         }
+        // الرد اللي اتكتب من زرار الرد في الإشعار: بيتفتح المحادثة ويتبعت على طول.
+        function drainPendingReply() {
+            try {
+                var NC = window.NativeChat;
+                if (!NC || typeof NC.takePendingReply !== 'function') return;
+                var raw = NC.takePendingReply();
+                if (!raw) return;
+                var p = String(raw).split('\u0001');
+                if (p.length < 3 || !p[0]) return;
+                var peer = p[0], text = p[2];
+                try { openChat(peer); } catch (e) {}
+                setTimeout(function () {
+                    try {
+                        var inp = document.getElementById('chat-msg-input');
+                        if (inp && activePeer) { inp.value = text; sendMsg(); }
+                    } catch (e) {}
+                }, 800);
+            } catch (e) {}
+        }
+
         function listenInbox() {
             if (!currentUser) return;
             try {
@@ -2561,9 +2591,40 @@
             });
         }
 
+        // فتح المحادثة بضغطة واحدة: مستمع واحد على القايمة كلها، فمهما اتعاد رسم الصفوف مايتلخبطش.
+        (function bindChatListDelegate(){
+            var box = document.getElementById('chats-list');
+            if(!box || box.__delegated) return;
+            box.__delegated = 1;
+            box.addEventListener('click', function(ev){
+                var t = ev.target;
+                var del = (t && t.closest) ? t.closest('.chat-del') : null;
+                if(del){
+                    var wDel = (del.closest) ? del.closest('[data-peer]') : null;
+                    if(wDel){ ev.preventDefault(); ev.stopPropagation(); deleteChat(wDel.getAttribute('data-peer')); }
+                    return;
+                }
+                var row = (t && t.closest) ? t.closest('[data-peer]') : null;
+                if(!row) return;
+                if(row.getAttribute('data-open') === '1'){ ev.preventDefault(); closeAllChatRows(); return; }
+                var p = row.getAttribute('data-peer');
+                if(p){ ev.preventDefault(); openChat(p); }
+            }, true);
+        })();
+
         function reorderChatRows(){
             const container = document.getElementById('chats-list');
             if(!container) return;
+            // صف واحد لكل شخص: لو نفس الاسم اتكرر نشيل الزيادة (كان بيطلع صف فاضي تحت المحادثة).
+            try {
+                const seen = {};
+                Array.prototype.slice.call(container.querySelectorAll('[data-peer]')).forEach(function(row){
+                    const p = row.getAttribute('data-peer');
+                    if(!p) return;
+                    if(seen[p]){ row.remove(); return; }
+                    seen[p] = 1;
+                });
+            } catch (e) {}
             const rows = Array.prototype.slice.call(container.querySelectorAll('[id^="chat-card-"]'));
             if(rows.length < 2) return;
             rows.sort((a, b) => (parseFloat(b.getAttribute('data-t')) || 0) - (parseFloat(a.getAttribute('data-t')) || 0));

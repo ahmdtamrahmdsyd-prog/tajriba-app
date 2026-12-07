@@ -336,4 +336,17 @@ object Store {
     fun cachedUi(ctx: android.content.Context): String =
         ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
             .getString("ui", "") ?: ""
+
+    /** رد سريع من الإشعار: بنحفظه لحد ما الصفحه تفتح وتبعتة. */
+    fun savePendingReply(ctx: android.content.Context, peer: String, name: String, text: String) {
+        ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+            .edit().putString("pending_reply", peer + "\u0001" + name + "\u0001" + text).apply()
+    }
+
+    fun takePendingReply(ctx: android.content.Context): String {
+        val sp = ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+        val v = sp.getString("pending_reply", "") ?: ""
+        if (v.isNotEmpty()) sp.edit().remove("pending_reply").apply()
+        return v
+    }
 }

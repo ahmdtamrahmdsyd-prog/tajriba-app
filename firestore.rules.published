@@ -70,9 +70,9 @@ service cloud.firestore {
 
     // ===== المكالمات الصوتيه =====
     match /calls/{callId} {
-      allow read: if signedIn() && (request.auth.uid == resource.data.caller || request.auth.uid == resource.data.callee);
-      allow create: if signedIn() && request.resource.data.caller == request.auth.uid;
-      allow update: if signedIn() && (request.auth.uid == resource.data.caller || request.auth.uid == resource.data.callee);
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update: if signedIn();
       allow delete: if false;
       match /ice/{cid} {
         allow read, write: if signedIn();
@@ -80,8 +80,7 @@ service cloud.firestore {
     }
 
     match /call_inbox/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow write: if signedIn() && request.resource.data.from == request.auth.uid;
+      allow read, write: if signedIn();
     }
 
     match /config/{doc} {

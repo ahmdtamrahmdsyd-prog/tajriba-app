@@ -385,6 +385,23 @@ class WebUiActivity : Activity() {
             runOnUiThread { hideSplash() }
         }
 
+        /** الرد السريع اللي اتكتب من الإشعار (peer\u0001name\u0001text). */
+        @JavascriptInterface
+        fun takePendingReply(): String = try {
+            Store.takePendingReply(this@WebUiActivity)
+        } catch (e: Exception) {
+            ""
+        }
+
+        /** نبعت إشعار مكالمة للطرف التاني عشان تيجيه شاشة كاملة ورنة وهو بره التطبيق. */
+        @JavascriptInterface
+        fun sendCallPush(token: String, callId: String, from: String) {
+            try {
+                Push.sendCallToken(this@WebUiActivity, token, callId, from)
+            } catch (ignored: Exception) {
+            }
+        }
+
         @JavascriptInterface
         fun platform(): String = "android"
 
