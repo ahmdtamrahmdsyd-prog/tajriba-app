@@ -6,21 +6,27 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Base64
 import android.util.TypedValue
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.ByteArrayOutputStream
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
@@ -47,6 +53,7 @@ class MainActivity : Activity() {
     private lateinit var brandView: TextView
     private lateinit var titleView: TextView
     private lateinit var messageView: TextView
+    private lateinit var imageView: ImageView
     private lateinit var sectionView: LinearLayout
     private lateinit var actionButton: Button
     private lateinit var statusView: TextView
@@ -124,6 +131,29 @@ class MainActivity : Activity() {
         messageView.textSize = 18f
         messageView.setLineSpacing(dp(5).toFloat(), 1f)
         content.addView(messageView)
+
+        imageView = ImageView(this)
+        imageView.adjustViewBounds = true
+        imageView.scaleType = ImageView.ScaleType.FIT_CENTER
+        imageView.visibility = View.GONE
+        val imageParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        imageParams.topMargin = dp(16)
+        content.addView(imageView, imageParams)
+
+        val pickImage = Button(this)
+        pickImage.text = "غيّر الصورة"
+        pickImage.isAllCaps = false
+        pickImage.setTextColor(Color.parseColor("#1F2430"))
+        pickImage.textSize = 14f
+        pickImage.background = rounded(Color.parseColor("#E4E7EE"), 12)
+        pickImage.setOnClickListener { chooseImage() }
+        val pickParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(46)
+        )
+        pickParams.topMargin = dp(10)
+        content.addView(pickImage, pickParams)
 
         sectionView = LinearLayout(this)
         sectionView.orientation = LinearLayout.VERTICAL
@@ -267,6 +297,7 @@ class MainActivity : Activity() {
             actionButton.setTextColor(onAccent)
             brandView.setTextColor(if (isLight(accentColor)) Color.parseColor("#661B1B1B") else Color.parseColor("#D9FFFFFF"))
             sectionView.visibility = if (showSection) View.VISIBLE else View.GONE
+            showImage(config.optString("imageUrl", ""))
 
             val stamp = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
             statusView.text = "اتقرأ من السيرفر الساعة $stamp · اقفل التطبيق وافتحه تشوف أي تغيير"
@@ -350,6 +381,101 @@ class MainActivity : Activity() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         manager.cancel(pending)
+    }
+
+    private fun chooseImage() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT)
+        intent.type = "image/*"
+        startActivityForResult(intent, 501)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 501 || resultCode != RESULT_OK) return
+        val uri: Uri = data?.data ?: return
+        statusView.text = "جاري تجهيز الصورة ورفعها…"
+        pool.execute {
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                val bitmap = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                if (bitmap == null) {
+                    ui.post { statusView.text = "مش قادر أقرا الصورة دي" }
+                    return@execute
+                }
+                val scaled = downscale(bitmap, 1024)
+                val out = ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG, 80, out)
+                val encoded = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                val dataUrl = "data:image/jpeg;base64,$encoded"
+                val saved = patchConfig("\"imageUrl\"", "\"$dataUrl\"")
+                ui.post {
+                    imageView.setImageBitmap(scaled)
+                    imageView.visibility = View.VISIBLE
+                    statusView.text = if (saved) "الصورة اترفعت للسيرفر ✔ (${out.size() / 1024} كيلو)" else "الصورة اتعرضت بس الرفع فشل"
+                }
+            } catch (error: Exception) {
+                ui.post { statusView.text = "فشل رفع الصورة: ${error.message}" }
+            }
+        }
+    }
+
+    private fun downscale(source: Bitmap, maxSide: Int): Bitmap {
+        val width = source.width
+        val height = source.height
+        val scale = minOf(maxSide.toFloat() / width, maxSide.toFloat() / height, 1f)
+        return if (scale >= 1f) source else Bitmap.createScaledBitmap(
+            source, (width * scale).toInt().coerceAtLeast(1), (height * scale).toInt().coerceAtLeast(1), true
+        )
+    }
+
+    private fun patchConfig(key: String, rawValue: String): Boolean {
+        return try {
+            val connection = URL(CONFIG_URL).openConnection() as HttpURLConnection
+            connection.requestMethod = "PATCH"
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.connectTimeout = 20000
+            connection.readTimeout = 20000
+            java.io.OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use {
+                it.write("{$key:$rawValue}")
+            }
+            val code = connection.responseCode
+            connection.disconnect()
+            code in 200..299
+        } catch (error: Exception) {
+            false
+        }
+    }
+
+    private fun showImage(url: String) {
+        if (url.isBlank()) {
+            imageView.visibility = View.GONE
+            return
+        }
+        imageView.visibility = View.VISIBLE
+        if (url.startsWith("data:")) {
+            try {
+                val payload = url.substringAfter("base64,", "")
+                val bytes = Base64.decode(payload, Base64.DEFAULT)
+                imageView.setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+            } catch (error: Exception) {
+                imageView.visibility = View.GONE
+            }
+            return
+        }
+        pool.execute {
+            try {
+                val connection = URL(url).openConnection() as HttpURLConnection
+                connection.connectTimeout = 15000
+                connection.readTimeout = 15000
+                val bytes = connection.inputStream.use { it.readBytes() }
+                connection.disconnect()
+                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                ui.post { if (bitmap != null) imageView.setImageBitmap(bitmap) }
+            } catch (ignored: Exception) {
+            }
+        }
     }
 
     private fun isLight(color: Int): Boolean {
