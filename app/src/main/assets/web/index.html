@@ -245,6 +245,28 @@
     <script src="./update-manager.js?v=20261016-4" defer></script>
 </head>
 <body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start">
+<script>
+/* كل فتحة: لو فيه نسخة أحدث من الصفحه على السيرفر نحمّلها فورًا — تحديث الصفحه من غير نسخة جديدة */
+(function () {
+  try {
+    if (sessionStorage.getItem('__pv_chk') === '1') return;
+    sessionStorage.setItem('__pv_chk', '1');
+    var base = 'https://ahmdtamrahmdsyd-prog.github.io/tajriba-app/';
+    fetch(base + 'web/v.json?cb=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var v = j && j.v;
+        if (!v) return;
+        var seen = '';
+        try { seen = localStorage.getItem('__pageV') || ''; } catch (e) {}
+        try { localStorage.setItem('__pageV', v); } catch (e) {}
+        if (!seen || seen === v) return;
+        location.replace(base + 'web/index.html?v=' + encodeURIComponent(v));
+      })
+      .catch(function () {});
+  } catch (e) {}
+})();
+</script>
     <!-- شاشة البداية جوه الصفحه: لون التطبيق الغامق + الأيقونه المختاره من الإعدادات -->
     <div id="boot-splash" style="display:none;position:fixed;inset:0;background:#000000;z-index:99999;align-items:center;justify-content:center;">
         <div style="width:133px;height:133px;background:#ffffff;border-radius:31px;display:flex;align-items:center;justify-content:center;">
@@ -926,15 +948,20 @@
         try { list = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || []; } catch (e) { list = []; }
         var box = document.getElementById('chats-list');
         if (box && list.length) {
-            var ph = box.querySelector('.text-center');
-            if (ph) ph.remove();
+            Array.prototype.slice.call(box.querySelectorAll('.empty, .text-center')).forEach(function (n) { n.remove(); });
+            var seenPeer = {};
             for (var i = 0; i < list.length; i++) {
                 var c = list[i];
                 if (!c || !c.peer) continue;
+                var peer = window.canonPeer ? window.canonPeer(c.peer) : c.peer;
+                if (!peer) continue;
+                if (window.looksLikeUid && window.looksLikeUid(peer)) continue;
+                if (seenPeer[peer]) continue;
+                seenPeer[peer] = 1;
                 var row = document.createElement('div');
                 row.setAttribute('data-pre', '1');
                 row.className = 'relative overflow-hidden rounded-3xl';
-                var initial = String(c.peer).replace('@', '').charAt(0).toUpperCase();
+                var initial = String(peer).replace(/^@+/, '').charAt(0).toUpperCase();
                 var avHtml = c.avatar
                     ? '<img src="' + c.avatar + '" style="width:100%;height:100%;object-fit:cover">'
                     : initial;
@@ -948,9 +975,9 @@
                     +   '<div class="flex items-center gap-3"><span class="text-[9px] text-slate-500 font-bold shrink-0"></span></div>'
                     + '</div>';
                 var h4 = row.querySelector('h4');
-                if (h4) h4.textContent = c.peer;
+                if (h4) h4.textContent = String(peer).replace(/^@+/, '');
                 var p = row.querySelector('p');
-                if (p) p.textContent = c.last || '';
+                if (p) p.textContent = c.lastMsg || c.last || '';
                 box.appendChild(row);
             }
             box.setAttribute('data-painted', '1');
@@ -2873,15 +2900,14 @@
                 }
                 return;
             }
-            const empty = container.querySelector('.text-center') || container.querySelector('.empty');
-            if(empty) empty.remove();
+            Array.prototype.slice.call(container.querySelectorAll('.empty, .text-center, [data-pre]')).forEach(function(n){ n.remove(); });
             peers.forEach(c => {
                 const w = paintChatRow(c.peer, c);
                 if(w) w.setAttribute('data-t', String(c.time || 0));
             });
-            Array.prototype.slice.call(container.querySelectorAll('[id^="chat-card-"]')).forEach(el => {
+            Array.prototype.slice.call(container.querySelectorAll('[data-peer]')).forEach(el => {
                 const p = el.getAttribute('data-peer');
-                if(p && !map[p]) el.remove();
+                if(!p || !map[p]) el.remove();
             });
             reorderChatRows();
             container.setAttribute('data-painted','1');
