@@ -1410,6 +1410,43 @@
             }
         }
 
+        /* ====== لوحة المفاتيح: الشات يفضل مظبوط على آخر رسالة ====== */
+        function __syncViewport() {
+            try {
+                var vv = window.visualViewport;
+                var h = vv ? vv.height : window.innerHeight;
+                if (h && h > 200) document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+                var m = document.getElementById('chat-messages');
+                if (m) {
+                    var gap = m.scrollHeight - m.scrollTop - m.clientHeight;
+                    var typing = document.activeElement && document.activeElement.id === 'chat-msg-input';
+                    var shrank = (window.__lastVH || 0) > 0 && h < window.__lastVH - 40;
+                    if (gap < 240 || typing || shrank) m.scrollTop = m.scrollHeight;
+                }
+                window.__lastVH = h;
+            } catch (e) {}
+        }
+        (function () {
+            try {
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('resize', __syncViewport);
+                    window.visualViewport.addEventListener('scroll', __syncViewport);
+                }
+                window.addEventListener('resize', __syncViewport);
+                window.addEventListener('orientationchange', function () { setTimeout(__syncViewport, 250); });
+                document.addEventListener('focusin', function (e) {
+                    if (e && e.target && e.target.id === 'chat-msg-input') setTimeout(__syncViewport, 120);
+                });
+                document.addEventListener('focusout', function (e) {
+                    if (e && e.target && e.target.id === 'chat-msg-input') setTimeout(__syncViewport, 180);
+                });
+                window.addEventListener('load', __syncViewport);
+                setTimeout(__syncViewport, 60);
+                setTimeout(__syncViewport, 600);
+            } catch (e) {}
+        })();
+        window.__syncViewport = __syncViewport;
+
         /* ====== الحضور: متصل الآن أخضر / غير متصل أحمر ====== */
         window.__peerPresence = window.__peerPresence || {};
         window.__presSubs = window.__presSubs || {};
@@ -3089,6 +3126,12 @@
             showAuth();
         }
     </script>
+<style id="kb-fix">
+html,body{height:100%}
+#main-chat-app{height:var(--app-h,100vh)!important;min-height:0!important;max-height:var(--app-h,100vh)!important}
+#chat-messages-container{min-height:0}
+#chat-input-area,#recording-bar{position:relative;flex:0 0 auto;bottom:auto}
+</style>
 <style id="brand-purple">
 :root{--brand:#7c3aed;--brand-2:#6d28d9;--brand-soft:#a78bfa}
 .bg-blue-600,.bg-blue-700{background-color:#7c3aed!important}
