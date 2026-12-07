@@ -779,8 +779,8 @@
         var list = [];
         try { list = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || []; } catch (e) { list = []; }
         var box = document.getElementById('chats-list');
-        if (box && list.length) {
-            Array.prototype.slice.call(box.querySelectorAll('.empty, .text-center')).forEach(function (n) { n.remove(); });
+        if (box) Array.prototype.slice.call(box.querySelectorAll('.empty, .text-center')).forEach(function (n) { n.remove(); });
+        if (box && list.length && box.getAttribute('data-painted') !== '1') {
             var seenPeer = {};
             for (var i = 0; i < list.length; i++) {
                 var c = list[i];
@@ -790,6 +790,7 @@
                 if (window.looksLikeUid && window.looksLikeUid(peer)) continue;
                 if (seenPeer[peer]) continue;
                 seenPeer[peer] = 1;
+                if (box.querySelector('[data-peer="' + peer + '"]')) continue;
                 var row = document.createElement('div');
                 row.setAttribute('data-pre', '1');
                 row.className = 'relative overflow-hidden rounded-3xl';
