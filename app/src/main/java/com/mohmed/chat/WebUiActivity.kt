@@ -525,13 +525,21 @@ class WebUiActivity : Activity() {
                 "(function(){try{if(window.onNativeChat)window.onNativeChat('" + p.replace("'", "") + "')}catch(e){}})()",
                 null
             )
+            // "معاودة الاتصال" من إشعار المكالمه الفائته: نفتح الشات ونبدأ المكالمه.
+            if (intent?.getStringExtra("redial") == "1") {
+                val peer = (intent?.getStringExtra("peer_uid") ?: "").replace("'", "")
+                if (peer.isNotBlank()) web?.evaluateJavascript(
+                    "setTimeout(function(){try{startCall('" + peer + "')}catch(e){}},1600)", null
+                )
+            }
         }
     }
 
     private fun intentToChat(i: Intent?): String {
         if (i == null) return ""
-        val chatId = i.getStringExtra("chat_id") ?: return ""
-        if (chatId.isBlank()) return ""
+        var chatId = i.getStringExtra("chat_id") ?: ""
+        if (chatId.isBlank()) chatId = i.getStringExtra("peer_uid") ?: ""
+        if (chatId.isBlank()) return """"
         return JSONObject()
             .put("chatId", chatId)
             .put("peerUid", i.getStringExtra("peer_uid") ?: "")
