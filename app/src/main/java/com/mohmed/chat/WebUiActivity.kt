@@ -41,6 +41,8 @@ class WebUiActivity : Activity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingChooser: WebChromeClient.FileChooserParams? = null
     private var pendingAudio: PermissionRequest? = null
+    private var splashView: android.view.View? = null
+    private var rootView: android.widget.FrameLayout? = null
 
     companion object {
         private const val ASSET_BASE = "https://ahmdtamrahmdsyd-prog.github.io/"
@@ -122,9 +124,13 @@ class WebUiActivity : Activity() {
             override fun onPageCommitVisible(view: WebView?, url: String?) {
                 super.onPageCommitVisible(view, url)
                 try {
-                    splash.animate().alpha(0f).setDuration(160).withEndAction {
-                        try { root.removeView(splash) } catch (ignored: Exception) {}
-                    }.start()
+                    val sp = splashView
+                    val rt = rootView
+                    if (sp != null && rt != null) {
+                        sp.animate().alpha(0f).setDuration(160).withEndAction {
+                            try { rt.removeView(sp) } catch (ignored: Exception) {}
+                        }.start()
+                    }
                 } catch (ignored: Exception) {}
             }
 
@@ -174,6 +180,8 @@ class WebUiActivity : Activity() {
         splash.addView(hint)
         root.addView(splash, android.widget.FrameLayout.LayoutParams(-1, -1))
         root.addView(w, android.widget.FrameLayout.LayoutParams(-1, -1))
+        rootView = root
+        splashView = splash
         setContentView(root)
 
         // الأولوية للنسخة اللي جوه التطبيق: كل حاجة فيها محلية، فتترسم فورًا
@@ -349,7 +357,7 @@ class WebUiActivity : Activity() {
                 } catch (ignored: Exception) {
                 }
             }
-        }""
+        }
 
         @JavascriptInterface
         fun consumePendingChat(): String {
