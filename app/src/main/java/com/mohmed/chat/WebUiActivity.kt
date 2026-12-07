@@ -150,7 +150,67 @@ class WebUiActivity : Activity() {
 
         // الأولوية للنسخة اللي جوه التطبيق: كل حاجة فيها محلية، فتترسم فورًا
         // من غير أي طلب نت. الصفحة الأونلاين بقت احتياطية بس.
-        if (hasAsset) loadAsset(w) else if (online.isNotEmpty()) w.loadUrl(online) else fallBack()
+        val cachedPage = File(filesDir, "page/index.html")
+        if (cachedPage.exists() && cachedPage.length() > 50000L) {
+            val html = try { cachedPage.readText() } catch (e: Exception) { "" }
+            if (html.length > 50000) {
+                usedAsset = true
+                w.loadDataWithBaseURL(ASSET_BASE, html, "text/html", "UTF-8", null)
+            } else if (hasAsset) loadAsset(w) else if (online.isNotEmpty()) w.loadUrl(online) else fallBack()
+        } else if (hasAsset) loadAsset(w) else if (online.isNotEmpty()) w.loadUrl(online) else fallBack()
+
+        // وبعد الرسم، نشوف في نسخة صفحة أحدث على النت ونحفظها للفتحة الجاية.
+        refreshPageInBackground()
+    }
+
+    /** النسخة اللي جوه التطبيق (بتتكتب وقت البناء) — بنقارن بيها اللي على النت. */
+    private fun bundledVersion(): String = try {
+        assets.open("web/v.txt").bufferedReader().use { it.readText() }.trim()
+    } catch (e: Exception) {
+        ""
+    }
+
+    private fun looksLikePage(html: String): Boolean =
+        html.length > 50000 &&
+            html.contains("<html") && html.contains("</html>") &&
+            html.contains("id=\"main-chat-app\"")
+
+    /**
+     * ينزّل نسخة الصفحة المنشورة في الخلفية ويحفظها، وتُستخدم من الفتحة اللي بعدها.
+     * ما بيمنعش أي رسم، ولو النزول فشل أو الملف ناقص بيسيب النسخة القديمة زي ما هي.
+     */
+    private fun refreshPageInBackground() {
+        Thread {
+            try {
+                val vConn = java.net.URL(ASSET_BASE + "web/v.json").openConnection() as java.net.HttpURLConnection
+                vConn.connectTimeout = 8000
+                vConn.readTimeout = 8000
+                val vText = vConn.inputStream.bufferedReader().use { it.readText() }
+                vConn.disconnect()
+                val remoteV = org.json.JSONObject(vText).optString("v").trim()
+                if (remoteV.isEmpty()) return@Thread
+                val currentV = prefs().getString("pageV", bundledVersion()) ?: bundledVersion()
+                if (remoteV == currentV) return@Thread
+
+                val hConn = java.net.URL(ASSET_BASE + "web/offline.html").openConnection() as java.net.HttpURLConnection
+                hConn.connectTimeout = 15000
+                hConn.readTimeout = 40000
+                val html = hConn.inputStream.bufferedReader().use { it.readText() }
+                hConn.disconnect()
+                if (!looksLikePage(html)) return@Thread
+
+                val dir = File(filesDir, "page")
+                dir.mkdirs()
+                val tmp = File(dir, "index.tmp")
+                tmp.writeText(html)
+                val dst = File(dir, "index.html")
+                if (dst.exists()) dst.delete()
+                if (tmp.renameTo(dst)) {
+                    prefs().edit().putString("pageV", remoteV).apply()
+                }
+            } catch (ignored: Exception) {
+            }
+        }.start()
     }
 
     private fun assetExists(): Boolean = try {
