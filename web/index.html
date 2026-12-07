@@ -1196,8 +1196,13 @@
                 }
             } catch (e) {}
             initStoriesListener();
-            /* لو جاي من إشعار مش بنرجّع الشاشة القديمة، الإشعار أهم */
-            if (!_hadPending) setTimeout(restoreUiState, 120);
+            /* كل فتحة تبدأ من قائمة المحادثات: ما نرجّعش آخر شات اتفتح */
+            if (!_hadPending) {
+                try { saveUiState('', 0); } catch (e) {}
+                try { document.getElementById('chat-room-screen').classList.add('hidden'); } catch (e) {}
+                activePeer = null;
+                setTimeout(function () { try { loadChatsList(); } catch (e) {} }, 80);
+            }
         }
         function showAuth() {
             document.getElementById('main-chat-app').classList.add('hidden');
@@ -1988,6 +1993,7 @@
 
         /* بيرجع يفتح نفس المحادثة ونفس موضع التمرير بعد إعادة فتح التطبيق */
         function restoreUiState() {
+            return; /* ممنوع نفتح آخر شات لوحده — الفتحة بتبدأ من القائمة */
             var st = loadUiState();
             if (!st || !st.peer) return;
             if (Date.now() - (st.t || 0) > 24 * 60 * 60 * 1000) return;
