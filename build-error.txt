@@ -1,6 +1,34 @@
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:268:17 Unresolved reference 'hasAsset'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:268:52 Unresolved reference 'online'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:268:86 Unresolved reference 'online'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/MsgService.kt:289:17 'val' cannot be reassigned.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/MsgService.kt:336:17 'val' cannot be reassigned.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:89:46 Unresolved reference 'fallBack'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:115:34 Unresolved reference 'Bridge'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:127:24 Unresolved reference 'openChooser'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:135:36 Unresolved reference 'hasAudioPermission'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:214:9 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:217:13 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:287:99 Unresolved reference 'fallBack'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:306:28 Unresolved reference 'prefs'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:324:36 Unresolved reference 'prefs'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:324:79 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:368:32 Unresolved reference 'prefs'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:385:21 Unresolved reference 'prefs'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:385:21 Argument type mismatch: actual type is 'T', but 'K' was expected.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:385:64 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:407:13 Unresolved reference 'fallBack'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:416:13 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:417:37 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:417:69 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:439:13 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:440:13 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:441:17 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:488:14 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:488:37 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:495:9 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:495:33 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:499:17 Unresolved reference 'AppLock'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:1110:2 Missing return statement.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:1111:1 Syntax error: Expecting '"'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:1111:1 Syntax error: Incorrect template entry: org.jetbrains.kotlin.com.intellij.lang.impl.PsiBuilderImpl$ErrorItem@79fafbd6.
 * What went wrong:
 Execution failed for task ':app:compileReleaseKotlin'.
 org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileReleaseKotlin'.
