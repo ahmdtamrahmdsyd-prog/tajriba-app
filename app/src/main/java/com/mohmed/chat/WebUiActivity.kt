@@ -1,11 +1,18 @@
 package com.mohmed.chat
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -14,6 +21,11 @@ import android.webkit.WebViewClient
 import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONObject
 import java.io.File
+
+/** اختيار الصور والملفات من داخل صفحة الويب. */
+private const val REQ_FILE = 1001
+private const val REQ_MEDIA_PERM = 1002
+private const val REQ_AUDIO_PERM = 1003
 
 /**
  * شاشة الويب: بتفتح صفحة التصميم من السيرفر، ولو النت واقع أو الصفحة رجعتش HTML
@@ -25,6 +37,13 @@ class WebUiActivity : Activity() {
     private var web: WebView? = null
     private var pendingChat = ""
     private var usedAsset = false
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingChooser: WebChromeClient.FileChooserParams? = null
+    private var pendingAudio: PermissionRequest? = null
+
+    companion object {
+        private const val ASSET_BASE = "https://ahmdtamrahmdsyd-prog.github.io/"
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,6 +79,35 @@ class WebUiActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         )
         w.addJavascriptInterface(Bridge(), "NativeChat")
+        w.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView?,
+                callback: ValueCallback<Array<Uri>>?,
+                params: FileChooserParams?
+            ): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = callback
+                pendingChooser = params
+                if (!hasMediaPermission()) {
+                    requestPermissions(mediaPermissions(), REQ_MEDIA_PERM)
+                    return true
+                }
+                return openChooser(params)
+            }
+
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                if (request == null) return
+                val wantsAudio = request.resources.any {
+                    it == PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                }
+                if (wantsAudio && !hasAudioPermission()) {
+                    pendingAudio = request
+                    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_AUDIO_PERM)
+                } else {
+                    try { request.grant(request.resources) } catch (ignored: Exception) {}
+                }
+            }
+        }
         w.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
@@ -99,11 +147,19 @@ class WebUiActivity : Activity() {
         false
     }
 
+    /**
+     * النسخة اللي جوه التطبيق بتتحمّل كنص HTML صريح (مش ملف) مع قاعدة https،
+     * عشان تترسم صفحة دايمًا، وتفضل تسجيل الدخول والتخزين شغالين على نفس النطاق.
+     */
     private fun loadAsset(view: WebView?) {
         if (view == null || usedAsset) return
-        if (!assetExists()) { fallBack(); return }
+        val html = try {
+            assets.open("web/index.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (e: Exception) {
+            fallBack(); return
+        }
         usedAsset = true
-        view.loadUrl("file:///android_asset/web/index.html")
+        view.loadDataWithBaseURL(ASSET_BASE, html, "text/html", "UTF-8", null)
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -192,6 +248,102 @@ class WebUiActivity : Activity() {
             }
         } catch (ignored: Exception) {
         }
+    }
+
+    private fun mediaPermissions(): Array<String> =
+        if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+        else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+
+    private fun hasMediaPermission(): Boolean =
+        if (Build.VERSION.SDK_INT >= 33)
+            checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
+        else
+            checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+
+    private fun hasAudioPermission(): Boolean =
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    /** بيفتح مدير الملفات/الصور ويحدد الأنواع اللي الصفحة طلبتها. */
+    private fun openChooser(params: WebChromeClient.FileChooserParams?): Boolean {
+        val accept = params?.acceptTypes?.filter { it.isNotBlank() } ?: emptyList()
+        val multiple = params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = when {
+                accept.isEmpty() -> "*/*"
+                accept.first().startsWith(".") -> "*/*"
+                else -> accept.first()
+            }
+            if (accept.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, accept.toTypedArray())
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple)
+        }
+        return try {
+            startActivityForResult(Intent.createChooser(intent, "اختار من الصور"), REQ_FILE)
+            true
+        } catch (e: Exception) {
+            fileCallback = null
+            pendingChooser = null
+            android.widget.Toast.makeText(this, "مفيش تطبيق بيفتح الصور على الموبايل", android.widget.Toast.LENGTH_LONG).show()
+            false
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+        when (requestCode) {
+            REQ_MEDIA_PERM -> {
+                if (!granted) {
+                    android.widget.Toast.makeText(
+                        this, "من غير إذن الصور مش هقدر أفتح المعرض، تقدر تسمح من إعدادات التطبيق",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+                openChooser(pendingChooser)
+            }
+            REQ_AUDIO_PERM -> {
+                val req = pendingAudio
+                pendingAudio = null
+                if (req != null) {
+                    try {
+                        if (granted) req.grant(req.resources)
+                        else {
+                            req.deny()
+                            android.widget.Toast.makeText(
+                                this, "لازم تسمح بالميكروفون عشان تبعت رسالة صوتية",
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    } catch (ignored: Exception) {}
+                }
+            }
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQ_FILE) {
+            val cb = fileCallback
+            fileCallback = null
+            pendingChooser = null
+            if (cb == null) return
+            if (resultCode != RESULT_OK || data == null) {
+                cb.onReceiveValue(null)
+                return
+            }
+            val uris = ArrayList<Uri>()
+            val clip = data.clipData
+            if (clip != null) {
+                for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
+            }
+            data.data?.let { uris.add(it) }
+            cb.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     private fun fallBack() {
