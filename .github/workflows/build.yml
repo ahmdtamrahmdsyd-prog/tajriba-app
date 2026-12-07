@@ -60,13 +60,10 @@ jobs:
           git commit -m "تحديث مشروع دردشة" || echo "لا يوجد تغيير"
           git push || echo "لا يوجد تغيير"
 
-      - name: Patch sources
+      - name: Patch launcher icon
         run: |
-          F=app/src/main/java/com/mohmed/chat/WebUiActivity.kt
-          sed -i 's/return """"/return ""/g' "$F"
-          grep -c 'return ""' "$F" || true
-          python3 -c "import io,sys;p='app/src/main/java/com/mohmed/chat/WebUiActivity.kt';s=open(p,encoding='utf-8').read();print('quotes4:',s.count(chr(34)*4));open(p,'w',encoding='utf-8').write(s.replace(chr(34)*4,chr(34)*2))"
-
+          python3 -c 'p="app/src/main/AndroidManifest.xml";s=open(p).read();s=s.replace("android:icon=\"@drawable/icon_a1\"","android:icon=\"@drawable/icon_a4\"",1);open(p,"w").write(s);print("app icon patched")'
+          grep -o 'android:icon="[^"]*"' app/src/main/AndroidManifest.xml | head -2
 
       - name: Fonts (Cairo)
         run: |
