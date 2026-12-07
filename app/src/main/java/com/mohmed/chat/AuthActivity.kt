@@ -30,6 +30,9 @@ class AuthActivity : Activity() {
             return
         }
         buildUi()
+        Store.configOnce { cfg ->
+            if (Ui.applyConfig(cfg)) recreate()
+        }
     }
 
     private fun goMain() {
@@ -60,7 +63,7 @@ class AuthActivity : Activity() {
         logo.layoutParams = lp
         wrap.addView(logo)
 
-        val title = Ui.tv(this, "دردشة", 28f, Ui.text, true)
+        val title = Ui.tv(this, Ui.text("appName", "دردشة"), 28f, Ui.text, true)
         title.gravity = Gravity.CENTER
         title.setPadding(0, Ui.dp(this, 16), 0, 0)
         wrap.addView(title)
@@ -79,13 +82,13 @@ class AuthActivity : Activity() {
         tabs.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4))
         card.addView(tabs)
 
-        tabLogin = Ui.tv(this, "تسجيل الدخول", 12f, Color.WHITE, true)
+        tabLogin = Ui.tv(this, Ui.text("loginTitle", "تسجيل الدخول"), 12f, Color.WHITE, true)
         tabLogin.gravity = Gravity.CENTER
         tabLogin.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10))
         tabLogin.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         tabs.addView(tabLogin)
 
-        tabRegister = Ui.tv(this, "إنشاء حساب", 12f, Ui.muted, true)
+        tabRegister = Ui.tv(this, Ui.text("signupTitle", "إنشاء حساب"), 12f, Ui.muted, true)
         tabRegister.gravity = Gravity.CENTER
         tabRegister.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10))
         tabRegister.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)

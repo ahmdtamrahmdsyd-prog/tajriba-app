@@ -108,7 +108,7 @@ class ChatActivity : Activity() {
         row.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 14))
         root.addView(row)
 
-        input = Ui.field(this, "اكتب رسالة")
+        input = Ui.field(this, Ui.text("sendHint", "اكتب رسالة"))
         input.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         row.addView(input)
 

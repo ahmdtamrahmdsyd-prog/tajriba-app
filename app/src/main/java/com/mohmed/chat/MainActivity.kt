@@ -46,6 +46,7 @@ class MainActivity : Activity() {
         }
         Store.listenConfig { cfg ->
             Store.cacheIcon(this, cfg["iconKey"])
+            if (Ui.applyConfig(cfg)) { recreate(); return@listenConfig }
             applyConfig(cfg)
         }
         askNotifications()
@@ -83,7 +84,7 @@ class MainActivity : Activity() {
         titles.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         header.addView(titles)
 
-        val appName = Ui.tv(this, "دردشة", 22f, Ui.text, true)
+        val appName = Ui.tv(this, Ui.text("appName", "دردشة"), 22f, Ui.text, true)
         titles.addView(appName)
         meView = Ui.tv(this, "…", 12f, Ui.muted)
         titles.addView(meView)
@@ -139,7 +140,7 @@ class MainActivity : Activity() {
         scroll.addView(chatsBox)
         root.addView(scroll)
 
-        emptyView = Ui.tv(this, "لسه مفيش محادثات، دوّر على صاحبك وابدأ", 13f, Ui.muted)
+        emptyView = Ui.tv(this, Ui.text("emptyChats", "لسه مفيش محادثات، دوّر على صاحبك وابدأ"), 13f, Ui.muted)
         emptyView.gravity = Gravity.CENTER
         emptyView.setPadding(0, Ui.dp(this, 40), 0, 0)
         chatsBox.addView(emptyView)

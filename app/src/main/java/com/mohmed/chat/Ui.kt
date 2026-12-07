@@ -25,6 +25,34 @@ object Ui {
     var danger: Int = Color.parseColor("#E11D48")
     var peerBubble: Int = Color.parseColor("#0F172A")
 
+    /** نصوص الواجهة اللي بتيجي من السيرفر. */
+    var texts: Map<String, String> = emptyMap()
+
+    fun text(key: String, fallback: String): String = texts[key] ?: fallback
+
+    /** بياخد الألوان والنصوص من إعدادات السيرفر. بيرجع true لو فيه حاجة اتغيرت. */
+    fun applyConfig(cfg: Map<String, Any?>): Boolean {
+        val colors = cfg["colors"] as? Map<*, *> ?: emptyMap<Any?, Any?>()
+        fun parse(key: String, cur: Int): Int {
+            val v = colors[key]?.toString() ?: return cur
+            return try { Color.parseColor(v) } catch (e: Exception) { cur }
+        }
+        val nb = parse("bg", bg)
+        val nc = parse("card", card)
+        val nt = parse("text", text)
+        val nm = parse("muted", muted)
+        val nbl = parse("me", blue)
+        val nbd = parse("meEnd", blueDark)
+        val np = parse("other", peerBubble)
+        val rawTexts = cfg["texts"] as? Map<*, *> ?: emptyMap<Any?, Any?>()
+        val ntx = rawTexts.entries.associate { it.key.toString() to (it.value?.toString() ?: "") }
+        val changed = nb != bg || nc != card || nt != text || nm != muted ||
+                nbl != blue || nbd != blueDark || np != peerBubble || ntx != texts
+        bg = nb; card = nc; text = nt; muted = nm
+        blue = nbl; blueDark = nbd; peerBubble = np; texts = ntx
+        return changed
+    }
+
     private var regular: Typeface? = null
     private var boldFace: Typeface? = null
 
