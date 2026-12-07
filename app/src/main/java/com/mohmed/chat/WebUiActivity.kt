@@ -215,7 +215,8 @@ class WebUiActivity : Activity() {
     /** النسخة اللي جوه التطبيق (بتتكتب وقت البناء) — بنقارن بيها اللي على النت. */
     /** أيقونة التطبيق الشغالة دلوقتي كصوره عاديه (للشاشة البداية). */
     private fun currentIconRes(): Int {
-        val n = IconSwitch.current(this)
+        // الأيقونة المختاره في الإعدادات (المحفوظه على الجهاز)، مش الأيقونه القديمه
+        val n = IconSwitch.wanted(Store.cachedIcon(this))
         val id = try {
             resources.getIdentifier("icon_a" + (if (n in 1..9) n else 3), "drawable", packageName)
         } catch (e: Exception) {

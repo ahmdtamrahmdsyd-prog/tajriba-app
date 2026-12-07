@@ -26,6 +26,10 @@
     <script src="./update-manager.js?v=20261016-4" defer></script>
 </head>
 <body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start">
+    <!-- شاشة البداية جوه الصفحه: لون التطبيق الغامق + الأيقونه المختاره من الإعدادات -->
+    <div id="boot-splash" style="display:none;position:fixed;inset:0;background:#030712;z-index:99999;align-items:center;justify-content:center;">
+        <img id="boot-splash-icon" alt="" style="width:128px;height:128px;object-fit:contain;opacity:0;">
+    </div>
     <!-- شاشة المصادقة -->
     <div id="auth-screen" class="fixed inset-0 bg-[#030712] z-50 flex items-center justify-center p-4 overflow-y-auto">
         <div class="max-w-md w-full cyber-glass p-8 rounded-[2.5rem] space-y-6 border border-slate-800 animate-enter">
@@ -397,7 +401,33 @@
                 if (window.NativeChat && typeof window.NativeChat.pageReady === 'function') window.NativeChat.pageReady();
             } catch (e) {}
         }
-        if (painted) sayReady();
+        // شاشة البداية بقت في الصفحه: نفس لون التطبيق + الأيقونه المختاره.
+        // بتظهر فورًا، وبتتشال أول ما القايمه تترسم.
+        var boot = document.getElementById('boot-splash');
+        var bootImg = document.getElementById('boot-splash-icon');
+        var inApp = false;
+        try { inApp = !!(window.NativeChat && typeof window.NativeChat.pageReady === 'function'); } catch (e) {}
+        window.__hideBoot = function () {
+            try {
+                var b = document.getElementById('boot-splash');
+                if (!b || b.getAttribute('data-off') === '1') return;
+                b.setAttribute('data-off', '1');
+                b.style.transition = 'opacity .22s';
+                b.style.opacity = '0';
+                setTimeout(function () { try { b.remove(); } catch (e) {} }, 260);
+            } catch (e) {}
+        };
+        if (boot && inApp) {
+            boot.style.display = 'flex';
+            try {
+                var u = localStorage.getItem('boot_icon_data_v1') || localStorage.getItem('boot_icon_v1') || '';
+                if (u && bootImg) { bootImg.src = u; bootImg.style.opacity = '1'; }
+            } catch (e) {}
+            // بنشيل الطبقه الغامقه الأصلية على طول: الصفحه هي اللي بترسم شاشة البداية
+            try { window.NativeChat.pageReady(); } catch (e) {}
+            setTimeout(window.__hideBoot, 2600);
+        }
+        if (painted) { sayReady(); window.__hideBoot(); }
         else setTimeout(sayReady, 1200);
 
         window.__firstPaintAt = t0;
@@ -422,6 +452,27 @@
            ============================================================ */
         const AUTH = firebase.auth();
         const FS = firebase.firestore();
+
+        /* أيقونة شاشة البداية بتيجي من إعدادات الأدمن (config/app.iconKey) */
+        (function () {
+            try {
+                FS.collection('config').doc('app').get().then(function (d) {
+                    var k = parseInt(((d && d.exists) ? (d.data() || {}) : {}).iconKey, 10);
+                    if (!(k >= 1 && k <= 9)) return;
+                    var url = 'https://raw.githubusercontent.com/ahmdtamrahmdsyd-prog/tajriba-app/main/app/src/main/res/drawable/icon_a' + k + '.webp';
+                    try { localStorage.setItem('boot_icon_v1', url); } catch (e) {}
+                    var im = document.getElementById('boot-splash-icon');
+                    if (im) { im.src = url; im.style.opacity = '1'; }
+                    try {
+                        fetch(url).then(function (r) { return r.blob(); }).then(function (b) {
+                            var fr = new FileReader();
+                            fr.onload = function () { try { localStorage.setItem('boot_icon_data_v1', String(fr.result)); } catch (e) {} };
+                            fr.readAsDataURL(b);
+                        }).catch(function () {});
+                    } catch (e) {}
+                }).catch(function () {});
+            } catch (e) {}
+        })();
         const APP_DOMAIN = "chat.mohmed.app";
 
         function _rotl(n, s) { return ((n << s) | (n >>> (32 - s))) >>> 0; }
@@ -1751,6 +1802,7 @@
                     cached.forEach(function(c){ paintChatRow(c.peer, c); });
                     container0.setAttribute('data-painted','1');
                     reorderChatRows();
+                    if (window.__hideBoot) window.__hideBoot();
                 }
             }
             // ٢) بعد كده بنستمع للتغييرات وبنحدّث الصف اللي اتغير بس
