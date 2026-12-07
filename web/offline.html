@@ -1284,6 +1284,21 @@
         const NATIVE = (window.NativeChat && typeof window.NativeChat.platform === 'function') ? window.NativeChat : null;
         let myUid = "";
 
+        /* ===== إرسال الإشعار من السيرفر الوسيط: المفتاح مش موجود جوه التطبيق ===== */
+        const PUSH_RELAY = 'https://mado-mail-api.vercel.app/api/push';
+        function sendPushRelay(body) {
+            try {
+                if (!AUTH || !AUTH.currentUser) return Promise.resolve();
+                return AUTH.currentUser.getIdToken().then(function (t) {
+                    return fetch(PUSH_RELAY, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t },
+                        body: JSON.stringify(body)
+                    });
+                }).catch(function () {});
+            } catch (e) { return Promise.resolve(); }
+        }
+
         function nativeSaveToken(tok) {
             if (!NATIVE || !tok || !myUid) return;
             try { FS.collection('tokens').doc(myUid).set({ token: tok, updatedAt: Date.now() }); } catch (e) {}
@@ -1335,7 +1350,7 @@
         }
 
         function nativeNotifyPeer(peerName, text) {
-            if (!NATIVE || !AUTH.currentUser || !peerName) return;
+            if (!AUTH.currentUser || !peerName) return;
             const me = AUTH.currentUser.uid;
             const key = String(peerName).replace(/^@/, '').toLowerCase();
             try {
@@ -1350,7 +1365,7 @@
                         const tok = r[0].exists ? ((r[0].data() || {}).token || "") : "";
                         const av = r[1].exists ? ((r[1].data() || {}).avatar || "") : "";
                         if (!tok) return;
-                        NATIVE.sendPush(tok, getChatId(currentUser, peerName), me, currentUser, av, text);
+                        sendPushRelay({ type: 'msg', targetToken: tok, chatId: getChatId(currentUser, peerName), fromUid: me, fromName: currentUser, avatar: av, text: text });
                     });
                 }).catch(function () {});
             } catch (e) {}
@@ -2847,9 +2862,7 @@
                 try {
                     FS.collection('tokens').doc(peer).get().then(function (td) {
                         var tk = (td && td.exists) ? (td.data().token || '') : '';
-                        if (tk && window.NativeChat && typeof window.NativeChat.sendCallPush === 'function') {
-                            window.NativeChat.sendCallPush(tk, id, currentUser);
-                        }
+                        if (tk) sendPushRelay({ type: 'call', targetToken: tk, callId: id, fromName: currentUser });
                     }).catch(function () {});
                 } catch (e) {}
                 CALL.iceUnsub = callWatchIce(id, 'caller');
@@ -2875,9 +2888,7 @@
                         try {
                             FS.collection('tokens').doc(peer).get().then(function (td) {
                                 var tk = (td && td.exists) ? (td.data().token || '') : '';
-                                if (tk && window.NativeChat && typeof window.NativeChat.sendMissedPush === 'function') {
-                                    window.NativeChat.sendMissedPush(tk, id, currentUser, currentUser);
-                                }
+                                if (tk) sendPushRelay({ type: 'missed', targetToken: tk, callId: id, fromName: currentUser, fromUid: currentUser });
                             }).catch(function () {});
                         } catch (e) {}
                         callEnd('noanswer');
