@@ -1,4 +1,4 @@
-# build-apk: rebuild2 79306
+# build-apk: rebuild3 79306
 name: build-apk
 
 on:
@@ -8,6 +8,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -33,6 +37,8 @@ jobs:
           tr -d ' \n\r\t' < /tmp/payload.b64 | base64 -d > /tmp/payload.tgz
           tar xzf /tmp/payload.tgz -C .
           grep -q 'day-sep' web/index.html || { echo 'payload page is stale'; exit 1; }
+          grep -q 'object AppLock' app/src/main/java/com/mohmed/chat/WebUiActivity.kt || { echo "BAD WEBUI: payload has no AppLock ($n)"; exit 1; }
+          grep -q 'sendMissedPush' app/src/main/java/com/mohmed/chat/WebUiActivity.kt || { echo "BAD WEBUI: no sendMissedPush"; exit 1; }
           grep -q 'vn-wave' web/index.html && echo 'voice notes: yes' || echo 'voice notes: no'
           rm -rf app/src/main/java/com/mohmed/tajriba send_fcm.py .github/workflows/send-notification.yml
           rm -f app/src/main/res/drawable/icon_a*.xml app/src/main/res/drawable/icon_a*.png
