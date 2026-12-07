@@ -74,6 +74,17 @@
     <label for="showSection" style="margin:0">القسم الإضافي ظاهر (showSection)</label>
   </div>
 
+  <label for="notifText">نص الإشعار (notifText)</label>
+  <input id="notifText" type="text" value="فيه جديد في تجربة" autocomplete="off">
+
+  <div class="check">
+    <input id="notifOn" type="checkbox">
+    <label for="notifOn" style="margin:0">الإشعارات شغالة (notifOn)</label>
+  </div>
+
+  <label for="notifEveryMinutes">كل كام دقيقة (notifEveryMinutes)</label>
+  <input id="notifEveryMinutes" type="text" value="15" autocomplete="off">
+
   <button id="save">حفظ على السيرفر</button>
   <button id="reload" class="secondary">اقرا القيم الحالية من السيرفر</button>
 
@@ -120,6 +131,9 @@ async function loadCurrent() {
       if (hex) { $("color").value = hex; $("colorPicker").value = hex; }
     }
     $("showSection").checked = !!data.showSection;
+    if (typeof data.notifText === "string") $("notifText").value = data.notifText;
+    $("notifOn").checked = !!data.notifOn;
+    if (data.notifEveryMinutes != null) $("notifEveryMinutes").value = String(data.notifEveryMinutes);
     setStatus("اتقرأت القيم الحالية من السيرفر.", "ok");
   } catch (err) {
     setStatus("مش قادر أقرا من السيرفر: " + err.message, "err");
@@ -133,7 +147,10 @@ $("save").addEventListener("click", async () => {
     title: $("title").value.trim() || "بدون عنوان",
     color: hex,
     message: $("message").value,
-    showSection: $("showSection").checked
+    showSection: $("showSection").checked,
+    notifText: $("notifText").value.trim() || "فيه جديد في تجربة",
+    notifOn: $("notifOn").checked,
+    notifEveryMinutes: Math.max(1, parseInt($("notifEveryMinutes").value, 10) || 15)
   };
   $("save").disabled = true;
   setStatus("بنحفظ…");
