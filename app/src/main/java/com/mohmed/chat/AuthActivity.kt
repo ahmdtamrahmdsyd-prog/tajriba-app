@@ -25,7 +25,12 @@ class AuthActivity : Activity() {
         super.onCreate(savedInstanceState)
         Ui.loadFonts(this)
         IconSwitch.apply(this, Store.cachedIcon(this))
-        if (Store.cachedUi(this) == "web" && Store.cachedWebUrl(this).isNotBlank()) {
+        // الواجهة الافتراضية هي صفحة التصميم، من غير أي إعداد من السيرفر.
+        val uiMode = Store.cachedUi(this).ifBlank { DEFAULT_UI }
+        val pageUrl = Store.cachedWebUrl(this).ifBlank { DEFAULT_WEB_URL }
+        if (uiMode == "web" && pageUrl.isNotBlank()) {
+            Store.saveUi(this, uiMode)
+            Store.saveWebUrl(this, pageUrl)
             startActivity(Intent(this, WebUiActivity::class.java))
             finish()
             return
@@ -36,9 +41,10 @@ class AuthActivity : Activity() {
         }
         buildUi()
         Store.configOnce { cfg ->
-            Store.saveUi(this, cfg["ui"])
-            Store.saveWebUrl(this, cfg["webUrl"])
-            if (Store.cachedUi(this) == "web" && Store.cachedWebUrl(this).isNotBlank()) {
+            if (cfg["ui"] != null) Store.saveUi(this, cfg["ui"])
+            if (cfg["webUrl"] != null) Store.saveWebUrl(this, cfg["webUrl"])
+            if (Store.cachedUi(this).ifBlank { DEFAULT_UI } == "web" &&
+                Store.cachedWebUrl(this).ifBlank { DEFAULT_WEB_URL }.isNotBlank()) {
                 startActivity(Intent(this, WebUiActivity::class.java))
                 finish()
                 return@configOnce
@@ -168,5 +174,10 @@ class AuthActivity : Activity() {
             if (err == null) goMain() else showError(err)
         }
         if (registerMode) Store.register(user, pass, done) else Store.login(user, pass, done)
+    }
+
+    companion object {
+        const val DEFAULT_UI = "web"
+        const val DEFAULT_WEB_URL = "https://ahmdtamrahmdsyd-prog.github.io/tajriba-app/web/index.html"
     }
 }

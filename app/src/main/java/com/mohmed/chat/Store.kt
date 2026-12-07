@@ -51,12 +51,12 @@ object Store {
         if (e is FirebaseAuthException) {
             return when (e.errorCode) {
                 "ERROR_EMAIL_ALREADY_IN_USE" -> "الاسم ده محجوز، جرّب اسم تاني"
-                "ERROR_INVALID_CREDENTIALS", "ERROR_WRONG_PASSWORD" -> "الاسم أو كلمة المرور غلط"
+                "ERROR_INVALID_CREDENTIALS", "ERROR_INVALID_CREDENTIAL", "ERROR_WRONG_PASSWORD" -> "الاسم أو كلمة المرور غلط"
                 "ERROR_USER_NOT_FOUND" -> "مفيش حساب بالاسم ده"
                 "ERROR_WEAK_PASSWORD" -> "كلمة المرور ضعيفة، ٦ حروف على الأقل"
                 "ERROR_NETWORK_REQUEST_FAILED" -> "النت واقع، جرّب تاني"
                 "ERROR_TOO_MANY_REQUESTS" -> "محاولات كتير، استنى شوية وجرّب تاني"
-                "ERROR_INVALID_EMAIL" -> "الاسم مش مقبول، استخدم حروف إنجليزي أو أرقام"
+                "ERROR_INVALID_EMAIL", "ERROR_MALFORMED_CREDENTIAL" -> "الاسم مش مقبول، استخدم حروف إنجليزي أو أرقام"
                 else -> "حصلت مشكلة: " + (e.message ?: e.errorCode)
             }
         }

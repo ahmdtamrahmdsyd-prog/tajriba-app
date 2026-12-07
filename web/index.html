@@ -605,7 +605,13 @@
                 localStorage.setItem('chat_app_user', u);
                 location.reload();
             } catch (err) {
-                alert('خطأ في اسم المستخدم أو كلمة المرور');
+                const c = (err && err.code) || '';
+                let m = 'اسم المستخدم أو كلمة المرور غلط';
+                if (c === 'auth/network-request-failed') m = 'النت واقع، جرّب تاني';
+                else if (c === 'auth/too-many-requests') m = 'محاولات كتير، استنى شوية وجرّب تاني';
+                else if (c === 'auth/user-disabled') m = 'الحساب ده متوقف';
+                else if (c === 'auth/invalid-email') m = 'اسم المستخدم مش مقبول، استخدم حروف إنجليزي أو أرقام';
+                alert(m);
             }
         }
 
