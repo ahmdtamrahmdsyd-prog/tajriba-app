@@ -20,13 +20,13 @@ jobs:
           cd app/src/main/java/com/mohmed/chat
           for f in [0-9]*-*.kt; do
             [ -f "$f" ] || continue
-            mv -f "$f" "${f#*-}"
+            rm -f "$f"
           done
           ls -1 *.kt
 
       - name: Apply project files
         run: |
-          for n in 1-payload9 payload9 payload8 payload7 payload6 payload5 payload4 payload3 payload2 payload; do
+          for n in 7-payload9 1-payload9 payload9 payload8 payload7 payload6 payload5 payload4 payload3 payload2 payload; do
             if curl -fsSL -o /tmp/payload.b64 "https://raw.githubusercontent.com/ahmdtamrahmdsyd-prog/tajriba-app/main/$n.b64"; then echo "payload source: $n"; break; fi
           done
           tr -d ' \n\r\t' < /tmp/payload.b64 | base64 -d > /tmp/payload.tgz
