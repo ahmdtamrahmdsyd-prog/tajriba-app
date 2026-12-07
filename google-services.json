@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "356929992041",
+    "project_id": "mohmed-e9bc6",
+    "storage_bucket": "mohmed-e9bc6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:356929992041:android:b264a45b5c57090bf839f8",
+        "android_client_info": {
+          "package_name": "com.mohmed.tajriba"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA2k-wSnJ3UjSNSv1amcodfjSNJthu_P6Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
