@@ -161,8 +161,11 @@ class WebUiActivity : Activity() {
         root.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
         val splash = android.view.View(this)
         splash.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
-        root.addView(splash, android.widget.FrameLayout.LayoutParams(-1, -1))
+        // خلفية الويب فيو نفس اللون، والبِطانه الغامقه فوقها —
+        // فالمده اللي بين أول إطار وبين رسم الصفحه بتبقى غامقه مش بيضا.
+        try { w.setBackgroundColor(android.graphics.Color.parseColor("#030712")) } catch (ignored: Exception) {}
         root.addView(w, android.widget.FrameLayout.LayoutParams(-1, -1))
+        root.addView(splash, android.widget.FrameLayout.LayoutParams(-1, -1))
         rootView = root
         splashView = splash
         setContentView(root)
