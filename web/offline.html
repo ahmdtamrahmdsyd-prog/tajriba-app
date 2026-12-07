@@ -909,13 +909,16 @@
             nativeBind();
             nativeEnsureNotifications();
             watchDeletedAccount();
+            let _hadPending = false;
             try {
                 if (NATIVE && typeof NATIVE.consumePendingChat === 'function') {
                     const pc = NATIVE.consumePendingChat();
-                    if (pc) setTimeout(function () { window.onNativeChat(pc); }, 500);
+                    if (pc) { _hadPending = true; setTimeout(function () { window.onNativeChat(pc); }, 500); }
                 }
             } catch (e) {}
             initStoriesListener();
+            /* لو جاي من إشعار مش بنرجّع الشاشة القديمة، الإشعار أهم */
+            if (!_hadPending) setTimeout(restoreUiState, 120);
         }
         function showAuth() {
             document.getElementById('main-chat-app').classList.add('hidden');
@@ -1542,6 +1545,63 @@
             resultBox.classList.remove('hidden');
         }
 
+        /* ===== آخر شاشة: بنحفظها عشان التطبيق يرجع لنفس المكان لو اتقفل وفتح تاني ===== */
+        var UI_STATE_KEY = 'ui_state_v1';
+        var _uiScrollTimer = null;
+
+        function saveUiState(peer, scroll) {
+            var st = { peer: peer || '', scroll: Math.max(0, scroll || 0), t: Date.now() };
+            try { localStorage.setItem(UI_STATE_KEY, JSON.stringify(st)); } catch (e) {}
+            try {
+                if (NATIVE && typeof NATIVE.saveUiState === 'function') NATIVE.saveUiState(st.peer, st.scroll);
+            } catch (e) {}
+        }
+
+        function loadUiState() {
+            var st = null;
+            try { st = JSON.parse(localStorage.getItem(UI_STATE_KEY) || 'null'); } catch (e) { st = null; }
+            if ((!st || !st.peer) && NATIVE && typeof NATIVE.savedUiState === 'function') {
+                try { st = JSON.parse(NATIVE.savedUiState() || 'null'); } catch (e) { st = null; }
+            }
+            return st;
+        }
+
+        /* بيرجع يفتح نفس المحادثة ونفس موضع التمرير بعد إعادة فتح التطبيق */
+        function restoreUiState() {
+            var st = loadUiState();
+            if (!st || !st.peer) return;
+            if (Date.now() - (st.t || 0) > 24 * 60 * 60 * 1000) return;
+            setTimeout(function () {
+                try {
+                    openChat(st.peer);
+                    var want = st.scroll || 0;
+                    if (!want) return;
+                    var tries = 0;
+                    var iv = setInterval(function () {
+                        var el = document.getElementById('chat-messages');
+                        if (el && el.scrollHeight > want) {
+                            el.scrollTop = want;
+                            clearInterval(iv);
+                        }
+                        if (++tries > 12) clearInterval(iv);
+                    }, 120);
+                } catch (e) {}
+            }, 80);
+        }
+
+        function hookUiScroll() {
+            var el = document.getElementById('chat-messages');
+            if (!el || el.getAttribute('data-uistate') === '1') return;
+            el.setAttribute('data-uistate', '1');
+            el.addEventListener('scroll', function () {
+                if (!activePeer) return;
+                clearTimeout(_uiScrollTimer);
+                _uiScrollTimer = setTimeout(function () {
+                    if (activePeer) saveUiState(activePeer, el.scrollTop || 0);
+                }, 400);
+            }, { passive: true });
+        }
+
         async function openChat(peer) {
             activePeer = peer;
             db.ref(`chat_user_lists/${currentUser}/${peer}`).update({
@@ -1549,6 +1609,8 @@
                 time: Date.now()
             });
             document.getElementById('chat-room-screen').classList.remove('hidden');
+            saveUiState(peer, 0);
+            hookUiScroll();
             // رسم فوري لآخر نسخة من الرسائل من الكاش، واللي جاي من الشبكة بيحدّثها بعد كده
             try{
                 const c = localStorage.getItem('msgs_cache_' + getChatId(currentUser, peer));
@@ -1844,6 +1906,7 @@
         function closeChatRoom() {
             setTypingStatus('none');
             document.getElementById('chat-room-screen').classList.add('hidden');
+            saveUiState('', 0);
             activePeer = null;
             loadChatsList();
         }

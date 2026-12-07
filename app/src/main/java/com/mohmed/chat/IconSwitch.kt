@@ -33,19 +33,29 @@ object IconSwitch {
         return if (n in 1..9) n else 1
     }
 
-    /** يغيّر الأيقونة لو محتاجة تغيير بس. مفيش أي قتل للعملية ولا إعادة تشغيل. */
+    /**
+     * يغيّر الأيقونة لو محتاجة تغيير بس، وبيتأكد بعدها إن الأيقونة الجديدة هي الشغالة.
+     * بيرجّع true بس لو الأيقونة اتغيّرت فعلاً.
+     */
     fun apply(ctx: Context, key: Any?): Boolean {
         val want = wanted(key)
         if (current(ctx) == want) return false
         val pm = ctx.packageManager
-        for (i in 1..9) {
-            val state = if (i == want) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                        else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        for (attempt in 0 until 3) {
+            for (i in 1..9) {
+                val state = if (i == want) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                            else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                try {
+                    pm.setComponentEnabledSetting(component(ctx, i), state, PackageManager.DONT_KILL_APP)
+                } catch (ignored: Exception) {
+                }
+            }
+            if (current(ctx) == want) return true
             try {
-                pm.setComponentEnabledSetting(component(ctx, i), state, PackageManager.DONT_KILL_APP)
+                Thread.sleep(150)
             } catch (ignored: Exception) {
             }
         }
-        return true
+        return false
     }
 }

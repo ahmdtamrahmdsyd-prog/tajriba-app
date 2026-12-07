@@ -375,6 +375,35 @@ class WebUiActivity : Activity() {
             return p
         }
 
+        /**
+         * الصفحة بتحفظ هنا آخر شاشة وموضع التمرير، عشان ترجع لها لو التطبيق اتقفل
+         * (زي وقت تغيير الأيقونة) وتفتح تاني على نفس المكان.
+         */
+        @JavascriptInterface
+        fun saveUiState(peer: String, scroll: Int) {
+            try {
+                prefs().edit()
+                    .putString("uiPeer", peer ?: "")
+                    .putInt("uiScroll", if (scroll < 0) 0 else scroll)
+                    .putLong("uiTs", System.currentTimeMillis())
+                    .apply()
+            } catch (ignored: Exception) {
+            }
+        }
+
+        /** نسخة احتياطية من آخر شاشة، بتتقرأ لو كاش الصفحة ضاع. */
+        @JavascriptInterface
+        fun savedUiState(): String {
+            val peer = prefs().getString("uiPeer", "") ?: ""
+            val scroll = prefs().getInt("uiScroll", 0)
+            val ts = prefs().getLong("uiTs", 0L)
+            return try {
+                JSONObject().put("peer", peer).put("scroll", scroll).put("t", ts).toString()
+            } catch (e: Exception) {
+                ""
+            }
+        }
+
         @JavascriptInterface
         fun sendPush(
             targetToken: String,
