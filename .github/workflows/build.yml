@@ -1,0 +1,129 @@
+name: build-apk
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply project files
+        run: |
+          curl -fsSL -o /tmp/payload.b64 "https://raw.githubusercontent.com/ahmdtamrahmdsyd-prog/tajriba-app/main/payload.b64"
+          tr -d ' \n\r\t' < /tmp/payload.b64 | base64 -d > /tmp/payload.tgz
+          tar xzf /tmp/payload.tgz -C .
+          rm -rf app/src/main/java/com/mohmed/tajriba send_fcm.py .github/workflows/send-notification.yml
+          rm -f app/src/main/res/drawable/icon_a*.xml app/src/main/res/drawable/icon_a*.png
+          if [ -f tools/prepare_vendor.py ]; then
+            python3 tools/prepare_vendor.py
+          elif [ -f web/index.html ]; then
+            mkdir -p app/src/main/assets/web && cp web/index.html app/src/main/assets/web/index.html
+          fi
+          # نسخة الصفحة اللي التطبيق ينزّلها بنفسه بعد كده (تحديث من غير APK)
+          if [ -f app/src/main/assets/web/index.html ]; then
+            cp app/src/main/assets/web/index.html web/offline.html
+            V=$(sha256sum app/src/main/assets/web/index.html | cut -c1-16)
+            printf '%s' "$V" > app/src/main/assets/web/v.txt
+            printf '{"v":"%s","build":"%s"}\n' "$V" "${GITHUB_RUN_NUMBER}" > web/v.json
+          fi
+          git config user.name instinct
+          git config user.email instinct@users.noreply.github.com
+          git add -A
+          git commit -m "تحديث مشروع دردشة" || echo "لا يوجد تغيير"
+          git push || echo "لا يوجد تغيير"
+
+      - name: Fonts (Cairo)
+        run: |
+          mkdir -p app/src/main/assets/fonts
+          curl -sSL -o app/src/main/assets/fonts/Cairo-Regular.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf"
+          curl -sSL -o app/src/main/assets/fonts/Cairo-Bold.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf"
+          ls -l app/src/main/assets/fonts
+
+      - name: Push key
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+        run: |
+          mkdir -p app/src/main/assets
+          if [ -n "$FCM_SERVICE_ACCOUNT" ]; then
+            printf '%s' "$FCM_SERVICE_ACCOUNT" > /tmp/fcm_sa.json
+            python3 -c "import json;d=json.load(open('/tmp/fcm_sa.json'));print('project',d.get('project_id'),'client',d.get('client_email'))"
+            python3 -c "k=bytes([0x5A,0x31,0x77,0x0C,0x63,0x2B,0x19,0x44,0x28,0x6E,0x51,0x3F,0x0A,0x72,0x35,0x1E]);d=open('/tmp/fcm_sa.json','rb').read();open('app/src/main/assets/pa.bin','wb').write(bytes(b^k[i%len(k)] for i,b in enumerate(d)))"
+            rm -f /tmp/fcm_sa.json app/src/main/assets/fcm_sa.json
+            ls -l app/src/main/assets/pa.bin
+          else
+            echo "no push key"
+          fi
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > app/keystore.jks
+            ls -l app/keystore.jks
+          fi
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Android SDK 34
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Version code
+        run: |
+          sed -i "s/versionCode = 1$/versionCode = ${{ github.run_number }}/" app/build.gradle.kts
+          grep -n "versionCode" app/build.gradle.kts
+
+      - name: Build release APK
+        env:
+          KEYSTORE_FILE: app/keystore.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
+
+      - name: Save build log on failure
+        if: failure()
+        run: |
+          grep -E "e: file|error:|What went wrong|Execution failed|Caused by|Unresolved|Type mismatch|Cannot" /tmp/build.log | head -60 > build-error.txt || true
+          if [ ! -s build-error.txt ]; then tail -60 /tmp/build.log > build-error.txt; fi
+          git config user.name instinct
+          git config user.email instinct@users.noreply.github.com
+          git add build-error.txt
+          git commit -m "سجل خطأ البناء" || true
+          git push || true
+
+      - name: Collect APK
+        run: |
+          ls -l app/build/outputs/apk/release/
+          cp app/build/outputs/apk/release/app-release.apk tajriba.apk
+          ls -l tajriba.apk
+
+      - name: Publish release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" tajriba.apk \
+            --title "دردشة — إصدار ${{ github.run_number }}" \
+            --notes "تطبيق دردشة: تسجيل بالاسم وكلمة المرور، بحث عن الأسماء، شات لحظي، وإشعار بالرسائل." \
+            --latest
