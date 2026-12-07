@@ -24,6 +24,13 @@
         android:theme="@style/AppTheme">
 
         <activity
+            android:name=".OpenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name=".AuthActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />

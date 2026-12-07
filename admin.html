@@ -50,6 +50,7 @@
       <button class="tabbtn on" data-tab="users">الحسابات</button>
       <button class="tabbtn" data-tab="icon">الأيقونة</button>
       <button class="tabbtn" data-tab="notice">الإعلان والتحديث</button>
+      <button class="tabbtn" data-tab="ui">واجهة التطبيق</button>
       <button class="tabbtn" data-tab="sections">الأقسام</button>
       <button class="tabbtn" data-tab="toolbar">أزرار الشات</button>
       <button class="tabbtn" data-tab="style">الألوان والنصوص</button>
@@ -86,6 +87,21 @@
       <div><label>لينك تحميل الـ APK</label><input id="cfgApk"></div>
       <button id="noticeSave" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">حفظ</button>
       <div id="noticeMsg" class="text-[11px] font-bold text-emerald-400"></div>
+    </section>
+
+    <!-- واجهة التطبيق -->
+    <section data-panel="ui" class="cyber-glass p-5 rounded-[2rem] space-y-3 hidden">
+      <h2 class="text-sm font-black text-white"><i class="fa-solid fa-mobile-screen text-blue-400"></i> واجهة التطبيق</h2>
+      <p class="text-[11px] text-slate-400">لو اخترت "الصفحة" التطبيق هيفتح صفحة الدردشة من اللينك ده على طول، وأي تعديل في الصفحة بيوصل من غير نسخة جديدة.</p>
+      <div><label>الواجهة</label>
+        <select id="uiMode">
+          <option value="native">الأصلية (جوه التطبيق)</option>
+          <option value="web">الصفحة (من السيرفر)</option>
+        </select>
+      </div>
+      <div><label>لينك صفحة الدردشة</label><input id="uiUrl" placeholder="https://..."></div>
+      <button id="uiSave" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">حفظ</button>
+      <div id="uiMsg" class="text-[11px] font-bold text-emerald-400"></div>
     </section>
 
     <!-- الأقسام -->
@@ -251,7 +267,7 @@ async function loadConfig(){
     const d = await db.collection("config").doc("app").get();
     CFG = d.exists ? d.data() : {};
   }catch(e){ CFG = {}; toast("مش قادر أقرا الإعدادات: " + (e.code||e.message), false); }
-  renderIcons(); renderNotice(); renderSections(); renderToolbar(); renderStyle();
+  renderIcons(); renderNotice(); renderUi(); renderSections(); renderToolbar(); renderStyle();
 }
 
 function renderIcons(){
@@ -293,6 +309,22 @@ $("noticeSave").onclick = async () => {
     }, {merge:true});
     $("noticeMsg").textContent = "اتحفظ";
     toast("الإعلان اتحفظ");
+  }catch(e){ toast("فشل الحفظ: " + (e.code||e.message), false); }
+};
+
+function renderUi(){
+  $("uiMode").value = (CFG.ui === "web") ? "web" : "native";
+  $("uiUrl").value = CFG.webUrl || "https://ahmdtamrahmdsyd-prog.github.io/tajriba-app/web/index.html";
+}
+$("uiSave").onclick = async () => {
+  const mode = $("uiMode").value;
+  const url = $("uiUrl").value.trim();
+  if(mode === "web" && !/^https:\/\//.test(url)){ toast("اللينك لازم يبدأ بـ https://", false); return; }
+  try{
+    await db.collection("config").doc("app").set({ui: mode, webUrl: url}, {merge:true});
+    CFG.ui = mode; CFG.webUrl = url;
+    $("uiMsg").textContent = "اتحفظ: " + (mode === "web" ? "الصفحة" : "الأصلية");
+    toast("الواجهة اتغيرت");
   }catch(e){ toast("فشل الحفظ: " + (e.code||e.message), false); }
 };
 

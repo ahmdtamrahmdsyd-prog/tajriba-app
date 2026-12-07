@@ -373,6 +373,7 @@ auth.onAuthStateChanged(user => {
     listenConfig();
     listenChats();
     show("main-screen");
+    nativeBind(user.uid);
   }, err => toast("مش قادر أجيب بياناتك: " + (err.code||err.message), false));
 });
 
@@ -386,8 +387,12 @@ function paintMe(){
   $("profile-name").value = ME.name || ("@" + ME.username);
 }
 
-$("banned-out").onclick = () => auth.signOut();
-$("btn-out").onclick = () => auth.signOut();
+function doLogout(){
+  try{ if(nativeHas()) NativeChat.unbind(); }catch(e){}
+  auth.signOut();
+}
+$("banned-out").onclick = doLogout;
+$("btn-out").onclick = doLogout;
 
 /* ===== المحادثات ===== */
 function listenChats(){
@@ -505,9 +510,36 @@ function paintMessages(msgs){
   box.scrollTop = box.scrollHeight;
 }
 
+/* ===== الجسر مع التطبيق: التوكن والإشعارات ===== */
+function nativeHas(){ try{ return !!(window.NativeChat && NativeChat.sendPush); }catch(e){ return false; } }
+
+async function saveMyToken(tk){
+  if(!tk || !ME) return;
+  try{ await db.collection("tokens").doc(ME.uid).set({token: tk, updatedAt: Date.now()}, {merge:true}); }catch(e){}
+}
+
+function nativeBind(uid){
+  if(!nativeHas()) return;
+  try{
+    NativeChat.bind(uid);
+    const tk = NativeChat.token();
+    if(tk) saveMyToken(tk);
+    const pend = NativeChat.consumePendingChat();
+    if(pend){ try{ const o = JSON.parse(pend); if(o && o.peerUid) openChat(o.chatId, o.peerUid); }catch(e){} }
+  }catch(e){}
+}
+
+window.onNativeToken = tk => { saveMyToken(tk); };
+window.onNativeChat = json => { try{ const o = JSON.parse(json); if(o && o.peerUid) openChat(o.chatId, o.peerUid); }catch(e){} };
+
 async function pushToPeer(peerUid, text){
   try{
-    if(window.NativeChat && window.NativeChat.sendPush) window.NativeChat.sendPush(peerUid, ME.name || "@"+ME.username, text);
+    if(!nativeHas()) return;
+    const d = await db.collection("tokens").doc(peerUid).get();
+    const tk = d.exists ? (d.data().token || "") : "";
+    if(!tk) return;
+    const chatId = [ME.uid, peerUid].sort().join("_");
+    NativeChat.sendPush(tk, chatId, ME.uid, ME.name || ("@"+ME.username), ME.avatar || "", text);
   }catch(e){}
 }
 

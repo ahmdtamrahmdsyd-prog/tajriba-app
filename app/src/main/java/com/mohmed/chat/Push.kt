@@ -82,6 +82,53 @@ object Push {
         return t
     }
 
+    /** إرسال مباشر لتوكن جهاز معيّن (الصفحة بتبعت التوكن من السيرفر). */
+    fun sendToToken(
+        ctx: Context,
+        targetToken: String,
+        chatId: String,
+        fromUid: String,
+        fromName: String,
+        avatar: String,
+        text: String
+    ) {
+        val sa = serviceAccount(ctx) ?: return
+        pool.execute {
+            try {
+                val at = accessToken(sa) ?: return@execute
+                val data = JSONObject()
+                    .put("type", "msg")
+                    .put("chatId", chatId)
+                    .put("fromUid", fromUid)
+                    .put("fromName", fromName)
+                    .put("avatar", avatar)
+                    .put("text", text)
+                    .put("ts", System.currentTimeMillis().toString())
+                val message = JSONObject()
+                    .put("token", targetToken)
+                    .put("data", data)
+                    .put("android", JSONObject().put("priority", "high"))
+                val payload = JSONObject().put("message", message)
+                val url = "https://fcm.googleapis.com/v1/projects/" +
+                    sa.optString("project_id") + "/messages:send"
+                val conn = URL(url).openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                conn.setRequestProperty("Authorization", "Bearer " + at)
+                conn.connectTimeout = 20000
+                conn.readTimeout = 20000
+                OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(payload.toString()) }
+                val code = conn.responseCode
+                val body = if (code in 200..299) conn.inputStream else conn.errorStream
+                body?.bufferedReader()?.use { r -> r.readText() }
+                conn.disconnect()
+            } catch (e: Exception) {
+                Log.w(TAG, "push failed", e)
+            }
+        }
+    }
+
     fun notifyPeer(
         ctx: Context,
         peerUid: String,

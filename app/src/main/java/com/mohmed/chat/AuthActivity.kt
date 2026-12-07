@@ -38,6 +38,11 @@ class AuthActivity : Activity() {
         Store.configOnce { cfg ->
             Store.saveUi(this, cfg["ui"])
             Store.saveWebUrl(this, cfg["webUrl"])
+            if (Store.cachedUi(this) == "web" && Store.cachedWebUrl(this).isNotBlank()) {
+                startActivity(Intent(this, WebUiActivity::class.java))
+                finish()
+                return@configOnce
+            }
             if (Ui.applyConfig(cfg)) recreate()
         }
     }

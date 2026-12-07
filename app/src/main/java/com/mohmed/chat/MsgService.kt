@@ -102,7 +102,7 @@ class MsgService : FirebaseMessagingService() {
             nm.createNotificationChannel(ch)
         }
 
-        val intent = Intent(this, ChatActivity::class.java).apply {
+        val intent = Intent(this, OpenActivity::class.java).apply {
             action = "com.mohmed.chat.OPEN_CHAT"
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("chat_id", chatId)
