@@ -53,9 +53,8 @@ class WebUiActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         pendingChat = intentToChat(intent)
-        IconSwitch.apply(this, Store.cachedIcon(this))
-        // أيقونة التطبيق بتيجي من إعدادات السيرفر، حتى لو الواجهة هي الصفحة.
-        Store.configOnce { cfg -> if (cfg["iconKey"] != null) Store.cacheIcon(this, cfg["iconKey"]) }
+        // تغيير الأيقونة بيحصل في AuthActivity عند الفتح، هنا بنحفظ الجديد بس.
+        Store.configOnce { cfg -> if (cfg["iconKey"] != null) Store.saveIcon(this, cfg["iconKey"]) }
         askNotifPermission()
 
         // نمسح أي نسخة قديمة اتخزنت من إصدار سابق عشان ما تتفتحش بالغلط.
@@ -272,9 +271,8 @@ class WebUiActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // الأيقونة تتحدّث كمان لما التطبيق يرجع للمقدمة (بعد ما الإدارة تغيّرها).
-        IconSwitch.apply(this, Store.cachedIcon(this))
-        Store.configOnce { cfg -> if (cfg["iconKey"] != null) Store.cacheIcon(this, cfg["iconKey"]) }
+        // بنحفظ أي أيقونة جديدة من السيرفر، والتطبيق بيطبّقها عند الفتحة الجاية.
+        Store.configOnce { cfg -> if (cfg["iconKey"] != null) Store.saveIcon(this, cfg["iconKey"]) }
     }
 
     private fun askNotifPermission() {

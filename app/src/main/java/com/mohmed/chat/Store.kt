@@ -288,11 +288,16 @@ object Store {
     }
 
     /** آخر أيقونة مختارة من السيرفر، محفوظة على الجهاز. */
-    fun cacheIcon(ctx: android.content.Context, key: Any?) {
+    /** يحفظ الأيقونة المطلوبة من السيرفر من غير ما يغيّرها في نفس اللحظة. */
+    fun saveIcon(ctx: android.content.Context, key: Any?) {
         val k = key?.toString()?.trim() ?: "1"
         ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
             .edit().putString("iconKey", k).apply()
-        IconSwitch.apply(ctx, k)
+    }
+
+    fun cacheIcon(ctx: android.content.Context, key: Any?) {
+        saveIcon(ctx, key)
+        IconSwitch.apply(ctx, key)
     }
 
     fun cachedIcon(ctx: android.content.Context): String =
