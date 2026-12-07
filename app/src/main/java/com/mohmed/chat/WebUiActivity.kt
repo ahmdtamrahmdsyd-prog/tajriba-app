@@ -113,10 +113,8 @@ class WebUiActivity : Activity() {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
                 pendingChooser = params
-                if (!hasMediaPermission()) {
-                    requestPermissions(mediaPermissions(), REQ_MEDIA_PERM)
-                    return true
-                }
+                // مفيش أي إذن هنا: منتقي صور النظام بيفتح لوحده من غير صلاحيات،
+                // وطلب الصلاحية الأول كان بيخلي أول محاولة تفشل وتطلع رسالة خطأ.
                 return openChooser(params)
             }
 
@@ -716,12 +714,7 @@ class WebUiActivity : Activity() {
                 try { web?.evaluateJavascript(js, null) } catch (ignored: Exception) {}
             }
             REQ_MEDIA_PERM -> {
-                if (!granted) {
-                    android.widget.Toast.makeText(
-                        this, "من غير إذن الصور مش هقدر أفتح المعرض، تقدر تسمح من إعدادات التطبيق",
-                        android.widget.Toast.LENGTH_LONG
-                    ).show()
-                }
+                // مفيش رسالة خطأ هنا خلاص: بنفتح المنتقي على طول.
                 openChooser(pendingChooser)
             }
             REQ_AUDIO_PERM -> {
