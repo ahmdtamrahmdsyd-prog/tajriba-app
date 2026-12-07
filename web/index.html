@@ -413,20 +413,35 @@
             var noop = function () { return Promise.resolve(); };
             return { update: noop, set: noop, remove: noop, cancel: noop };
         };
+        var _LIVE = {};
         RRef.prototype.on = function (ev, cb) {
             var self = this;
+            var unsub;
             if (this._kind() === 'coll') {
-                return this._target().onSnapshot(function (qs) {
+                unsub = this._target().onSnapshot(function (qs) {
                     var o = {};
                     qs.forEach(function (d) { o[d.id] = d.data(); });
                     cb(new RSnap(o));
                 }, function (e) { console.warn('listen', e && e.code); });
+            } else {
+                unsub = this._target().onSnapshot(function (d) {
+                    cb(new RSnap(d.exists ? self._wrap(d.data()) : null, d.id));
+                }, function (e) { console.warn('listen', e && e.code); });
             }
-            return this._target().onSnapshot(function (d) {
-                cb(new RSnap(d.exists ? self._wrap(d.data()) : null, d.id));
-            }, function (e) { console.warn('listen', e && e.code); });
+            (_LIVE[this.path] = _LIVE[this.path] || []).push({ ev: ev, cb: cb, unsub: unsub });
+            return unsub;
         };
-        RRef.prototype.off = function () {};
+        RRef.prototype.off = function (ev, cb) {
+            var list = _LIVE[this.path] || [];
+            var keep = [];
+            list.forEach(function (it) {
+                var match = (!ev || it.ev === ev) && (!cb || it.cb === cb);
+                if (match) { try { if (it.unsub) it.unsub(); } catch (e) {} }
+                else keep.push(it);
+            });
+            _LIVE[this.path] = keep;
+            return Promise.resolve();
+        };
         RRef.prototype.once = function (ev, cb) {
             var self = this;
             var p;
@@ -606,6 +621,7 @@
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-chat-app').classList.remove('hidden');
             document.getElementById('my-display-username').textContent = currentUser || '';
+            loadChatsList();
             loadMyUserData();
             initPresence();
             nativeBind();
@@ -617,7 +633,6 @@
                     if (pc) setTimeout(function () { window.onNativeChat(pc); }, 500);
                 }
             } catch (e) {}
-            loadChatsList();
             initStoriesListener();
         }
         function showAuth() {
@@ -816,18 +831,24 @@
         }
 
         function initStoriesListener() {
+            const watchedPeers = {};
             db.ref('chat_user_lists/' + currentUser).on('value', snap => {
                 const chats = snap.val() || {};
                 const peers = Object.keys(chats);
                 const container = document.getElementById('other-stories-list');
-                container.innerHTML = '';
 
                 if (peers.length === 0) {
-                    container.innerHTML = `<span class="text-[10px] text-slate-500 font-bold px-2">لا أصدقاء نشطين</span>`;
+                    if (!container.querySelector('[data-empty]')) {
+                        container.innerHTML = `<span class="text-[10px] text-slate-500 font-bold px-2" data-empty="1">لا أصدقاء نشطين</span>`;
+                    }
                     return;
                 }
+                const emptyEl = container.querySelector('[data-empty]');
+                if (emptyEl) emptyEl.remove();
 
                 peers.forEach(peer => {
+                    if (watchedPeers[peer]) return;
+                    watchedPeers[peer] = true;
                     db.ref('chat_stories/' + peer).on('value', sSnap => {
                         const story = sSnap.val();
                         let peerCard = document.getElementById(`story-peer-${peer.replace(/[^a-zA-Z0-9]/g, '_')}`);
@@ -835,6 +856,7 @@
                             if (peerCard) peerCard.remove();
                             return;
                         }
+                        if (peerCard) { peerCard.onclick = () => openPeerStory(peer, story); return; }
 
                         db.ref('chat_users/' + peer).once('value', uSnap => {
                             const uData = uSnap.val() || {};
@@ -848,15 +870,17 @@
                             </div>
                             <span class="text-[10px] font-bold text-slate-300 truncate max-w-[56px]">${peer}</span>`;
 
-                            if (peerCard) {
-                                peerCard.innerHTML = cardHtml;
+                            let card = document.getElementById(`story-peer-${peer.replace(/[^a-zA-Z0-9]/g, '_')}`);
+                            if (card) {
+                                card.innerHTML = cardHtml;
+                                card.onclick = () => openPeerStory(peer, story);
                             } else {
-                                const div = document.createElement('div');
-                                div.id = `story-peer-${peer.replace(/[^a-zA-Z0-9]/g, '_')}`;
-                                div.className = "flex flex-col items-center gap-1 cursor-pointer shrink-0 animate-enter";
-                                div.innerHTML = cardHtml;
-                                div.onclick = () => openPeerStory(peer, story);
-                                container.appendChild(div);
+                                card = document.createElement('div');
+                                card.id = `story-peer-${peer.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                                card.className = "flex flex-col items-center gap-1 cursor-pointer shrink-0 animate-enter";
+                                card.innerHTML = cardHtml;
+                                card.onclick = () => openPeerStory(peer, story);
+                                container.appendChild(card);
                             }
                         });
                     });
@@ -1242,13 +1266,24 @@
                 time: Date.now()
             });
             document.getElementById('chat-room-screen').classList.remove('hidden');
+            // رسم فوري لآخر نسخة من الرسائل من الكاش، واللي جاي من الشبكة بيحدّثها بعد كده
+            try{
+                const c = localStorage.getItem('msgs_cache_' + getChatId(currentUser, peer));
+                if(c){ document.getElementById('chat-messages').innerHTML = c; }
+            }catch(e){}
             setupChat(peer);
         }
 
         function getChatId(u1, u2) { return u1 < u2 ? `${u1}_${u2}` : `${u2}_${u1}`; }
-                function setupChat(peer) {
+                let _chatToken = 0;
+        let _chatSetupPeer = null;
+        function setupChat(peer) {
             document.getElementById('chat-peer-name').textContent = peer;
             const chatId = getChatId(currentUser, peer);
+            // لو نفس المحادثة مفتوحة، المستمعين شغالين خلاص — مفيش داعي نكررهم (ده كان بيخلي الرسائل تترسم كذا مرة)
+            if (_chatSetupPeer === peer) return;
+            _chatSetupPeer = peer;
+            const _tok = ++_chatToken;
 
             db.ref(`chat_themes/${chatId}`).on('value', snap => {
                 applyThemeToUI(snap.val());
@@ -1315,6 +1350,7 @@
                 });
             });
                         db.ref(`chat_messages/${chatId}/msgs`).on('value', snap => {
+                if (_tok !== _chatToken) return;   // مستمع محادثة قديمة — ما يلمسش الشاشة
                 const msgs = snap.val() || {};
                 const container = document.getElementById('chat-messages');
                 let html = '';
@@ -1363,6 +1399,9 @@
                 });
                 container.innerHTML = html;
                 container.scrollTop = container.scrollHeight;
+                if (html.length < 200000) {
+                    try { localStorage.setItem('msgs_cache_' + chatId, html); } catch (e) {}
+                }
             });
         }
                 function playAudioMsg(msgKey, audioSrc) {
@@ -1526,96 +1565,219 @@
             loadChatsList();
         }
                 function loadChatsList() {
+            const container0 = document.getElementById('chats-list');
+            // ١) رسم فوري من آخر نسخة محفوظة على الجهاز قبل ما الشبكة ترد (زي واتساب)
+            if(container0 && container0.getAttribute('data-painted') !== '1'){
+                const cached = loadChatListCache();
+                if(cached.length){
+                    cached.forEach(function(c){ paintChatRow(c.peer, c); });
+                    container0.setAttribute('data-painted','1');
+                    reorderChatRows();
+                }
+            }
+            // ٢) بعد كده بنستمع للتغييرات وبنحدّث الصف اللي اتغير بس
             db.ref(`chat_user_lists/${currentUser}`).on('value', snap => {
                 const list = snap.val() || {};
                 const container = document.getElementById('chats-list');
                 const keys = Object.keys(list);
-
-                if (keys.length === 0) {
-                    container.innerHTML = `<div class="text-center py-28 text-slate-500 text-xs font-bold">لا يوجد شيء</div>`;
-                    return;
-                }
-
-                const uniquePeersMap = {};
+                const map = {};
                 keys.forEach(k => {
-                    const item = list[k];
-                    const peerName = item.peer || k;
-                    if (!uniquePeersMap[peerName] || item.time > uniquePeersMap[peerName].time) {
-                        uniquePeersMap[peerName] = { peer: peerName, lastMsg: item.lastMsg || '', time: item.time || 0 };
+                    const item = list[k] || {};
+                    const peer = item.peer || k;
+                    if(!map[peer] || (item.time || 0) > (map[peer].time || 0)){
+                        map[peer] = { peer: peer, lastMsg: item.lastMsg || '', time: item.time || 0 };
                     }
                 });
+                const peers = Object.keys(map).map(p => map[p]);
+                peers.sort((a, b) => b.time - a.time);
 
-                const uniquePeers = Object.values(uniquePeersMap);
-
-                if (uniquePeers.length === 0) {
-                    container.innerHTML = `<div class="text-center py-28 text-slate-500 text-xs font-bold">لا يوجد شيء</div>`;
+                if(!peers.length){
+                    if(container.getAttribute('data-painted') !== '1'){
+                        container.innerHTML = `<div class="text-center py-28 text-slate-500 text-xs font-bold">لا يوجد شيء</div>`;
+                    }
                     return;
                 }
-
-                container.innerHTML = '';
-                uniquePeers.sort((a, b) => b.time - a.time).forEach(c => {
-                    const chatId = getChatId(currentUser, c.peer);
-
-                    db.ref('chat_users/' + c.peer).on('value', uSnap => {
-                        const uData = uSnap.val() || {};
-                        const clean = c.peer.replace('@', '');
-                        const firstChar = clean.charAt(0).toUpperCase();
-
-                        const avatarHtml = uData.avatar 
-                            ? `<img src="${uData.avatar}" class="w-full h-full object-cover">` 
-                            : `<span class="font-black text-sm">${firstChar}</span>`;
-
-                        const verifyBadge = uData.verified === true ? getVerifyBadgeHTML() : '';
-
-                        db.ref(`chat_messages/${chatId}/msgs`).once('value', mSnap => {
-                            const msgs = mSnap.val() || {};
-                            let unreadCount = 0;
-                            Object.keys(msgs).forEach(k => {
-                                if (msgs[k].sender !== currentUser && !msgs[k].seen) unreadCount++;
-                            });
-
-                            const badgeHtml = unreadCount > 0 
-                                ? `<span class="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-lg animate-pulse">${unreadCount}</span>` 
-                                : '';
-
-                            let existingCard = document.getElementById(`chat-card-${c.peer.replace(/[^a-zA-Z0-9]/g, '_')}`);
-                            
-                            const cardHTML = `
-                            <div class="flex items-center gap-3.5 flex-1" onclick="openChat('${c.peer}')">
-                                <div class="w-13 h-13 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-md overflow-hidden shrink-0 border border-blue-400/30">${avatarHtml}</div>
-                                <div class="truncate flex-1">
-                                    <div class="flex items-center gap-1">
-                                        <h4 class="text-xs font-black text-white truncate">${c.peer}</h4>
-                                        ${verifyBadge}
-                                    </div>
-                                    <p class="text-[11px] text-slate-400 truncate mt-1 font-medium">${c.lastMsg}</p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-3">
-                                ${badgeHtml}
-                                <span class="text-[9px] text-slate-500 font-bold shrink-0">${c.time ? new Date(c.time).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'}) : ''}</span>
-                                <button onclick="deleteChat('${c.peer}')" class="text-slate-500 hover:text-rose-400 p-2.5 text-xs transition-all"><i class="fa-solid fa-trash-can"></i></button>
-                            </div>`;
-
-                            if (existingCard) {
-                                existingCard.innerHTML = cardHTML;
-                            } else {
-                                const card = document.createElement('div');
-                                card.id = `chat-card-${c.peer.replace(/[^a-zA-Z0-9]/g, '_')}`;
-                                card.className = "cyber-glass p-4 rounded-3xl flex items-center justify-between gap-3.5 cursor-pointer hover:border-blue-500/40 transition-all animate-enter";
-                                card.innerHTML = cardHTML;
-                                container.appendChild(card);
-                            }
-                        });
-                    });
+                const empty = container.querySelector('.text-center');
+                if(empty) empty.remove();
+                peers.forEach(c => {
+                    const w = paintChatRow(c.peer, c);
+                    if(w) w.setAttribute('data-t', String(c.time || 0));
                 });
+                Array.prototype.slice.call(container.querySelectorAll('[id^="chat-card-"]')).forEach(el => {
+                    const p = el.getAttribute('data-peer');
+                    if(p && !map[p]) el.remove();
+                });
+                reorderChatRows();
+                container.setAttribute('data-painted','1');
+                saveChatListCache(peers);
+                peers.forEach(c => watchChatPeer(c.peer));
             });
         }
-                
+
+        /* ===== صفوف المحادثات: كارت لكل محادثة بيتحدّث في مكانه، والسحب بيكشف زر الحذف ===== */
+        const CHAT_ROWS = {};
+        const CHAT_PEERS_WATCHED = {};
+        const CHAT_LIST_CACHE_KEY = 'chat_list_cache_v1';
+
+        function chatCardId(peer){ return 'chat-card-' + String(peer).replace(/[^a-zA-Z0-9]/g, '_'); }
+        function chatRowEl(peer){ return document.getElementById(chatCardId(peer)); }
+
+        function paintChatRow(peer, d){
+            const container = document.getElementById('chats-list');
+            if(!container) return null;
+            let wrap = chatRowEl(peer);
+            if(!wrap){
+                wrap = document.createElement('div');
+                wrap.id = chatCardId(peer);
+                wrap.setAttribute('data-peer', peer);
+                wrap.setAttribute('data-open', '0');
+                wrap.className = 'relative overflow-hidden rounded-3xl';
+                wrap.innerHTML = ''
+                  + '<button class="chat-del absolute top-0 bottom-0" style="left:0;width:88px;z-index:1;display:flex;align-items:center;justify-content:center;background:rgba(127,29,29,.55);color:#fda4af;font-size:14px;border:0"><i class="fa-solid fa-trash-can"></i></button>'
+                  + '<div class="chat-row-inner cyber-glass p-4 rounded-3xl flex items-center justify-between gap-3.5 cursor-pointer" style="position:relative;z-index:2;background:linear-gradient(145deg,rgba(17,24,39,.98),rgba(15,23,42,.98));transition:transform .18s ease;transform:translateX(0)">'
+                  +   '<div class="flex items-center gap-3.5 flex-1 chat-open">'
+                  +     '<div class="w-13 h-13 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-md overflow-hidden shrink-0 border border-blue-400/30 chat-avatar"></div>'
+                  +     '<div class="truncate flex-1">'
+                  +       '<div class="flex items-center gap-1"><h4 class="text-xs font-black text-white truncate chat-name"></h4><span class="chat-verified"></span></div>'
+                  +       '<p class="text-[11px] text-slate-400 truncate mt-1 font-medium chat-last"></p>'
+                  +     '</div>'
+                  +   '</div>'
+                  +   '<div class="flex items-center gap-3">'
+                  +     '<span class="chat-unread"></span>'
+                  +     '<span class="text-[9px] text-slate-500 font-bold shrink-0 chat-time"></span>'
+                  +   '</div>'
+                  + '</div>';
+                container.appendChild(wrap);
+                CHAT_ROWS[peer] = wrap;
+                attachChatRowGesture(wrap, peer);
+            }
+            const nameEl = wrap.querySelector('.chat-name');
+            const lastEl = wrap.querySelector('.chat-last');
+            const timeEl = wrap.querySelector('.chat-time');
+            const avEl = wrap.querySelector('.chat-avatar');
+            const verEl = wrap.querySelector('.chat-verified');
+            const unEl = wrap.querySelector('.chat-unread');
+            if(nameEl && nameEl.textContent !== peer) nameEl.textContent = peer;
+            if(d.lastMsg !== undefined && lastEl && lastEl.textContent !== d.lastMsg) lastEl.textContent = d.lastMsg;
+            if(d.time !== undefined && timeEl){
+                const t = d.time ? new Date(d.time).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'}) : '';
+                if(timeEl.textContent !== t) timeEl.textContent = t;
+            }
+            if(d.avatar !== undefined && avEl && avEl.getAttribute('data-av') !== String(d.avatar || '')){
+                avEl.setAttribute('data-av', String(d.avatar || ''));
+                avEl.innerHTML = d.avatar
+                    ? '<img src="' + d.avatar + '" class="w-full h-full object-cover">'
+                    : '<span class="font-black text-sm">' + String(peer).replace('@','').charAt(0).toUpperCase() + '</span>';
+            }
+            if(d.verified !== undefined && verEl && verEl.getAttribute('data-v') !== String(d.verified === true)){
+                verEl.setAttribute('data-v', String(d.verified === true));
+                verEl.innerHTML = d.verified === true ? getVerifyBadgeHTML() : '';
+            }
+            if(d.unread !== undefined && unEl){
+                const html = d.unread > 0
+                    ? '<span class="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-lg">' + d.unread + '</span>'
+                    : '';
+                if(unEl.innerHTML !== html) unEl.innerHTML = html;
+            }
+            return wrap;
+        }
+
+        function closeAllChatRows(except){
+            Object.keys(CHAT_ROWS).forEach(p => {
+                if(except && p === except) return;
+                const w = chatRowEl(p);
+                if(!w) return;
+                const inner = w.querySelector('.chat-row-inner');
+                if(inner) inner.style.transform = 'translateX(0)';
+                w.setAttribute('data-open', '0');
+            });
+        }
+
+        function attachChatRowGesture(wrap, peer){
+            const inner = wrap.querySelector('.chat-row-inner');
+            const delBtn = wrap.querySelector('.chat-del');
+            const openEl = wrap.querySelector('.chat-open');
+            if(delBtn) delBtn.onclick = function(ev){ ev.stopPropagation(); deleteChat(peer); };
+            if(openEl) openEl.onclick = function(){
+                if(wrap.getAttribute('data-open') === '1'){ closeAllChatRows(); return; }
+                openChat(peer);
+            };
+            let sx = 0, sy = 0, dx = 0, dragging = false, decided = false;
+            inner.addEventListener('touchstart', function(e){
+                if(!e.touches || !e.touches.length) return;
+                sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; dragging = true; decided = false;
+                inner.style.transition = 'none';
+            }, {passive:true});
+            inner.addEventListener('touchmove', function(e){
+                if(!dragging || !e.touches || !e.touches.length) return;
+                const ddx = e.touches[0].clientX - sx;
+                const ddy = e.touches[0].clientY - sy;
+                if(!decided){
+                    if(Math.abs(ddx) < 6 && Math.abs(ddy) < 6) return;
+                    decided = true;
+                    if(Math.abs(ddy) > Math.abs(ddx)){ dragging = false; return; }
+                }
+                dx = Math.max(0, Math.min(88, ddx));
+                inner.style.transform = 'translateX(' + dx + 'px)';
+            }, {passive:true});
+            inner.addEventListener('touchend', function(){
+                if(!dragging) return;
+                dragging = false;
+                inner.style.transition = 'transform .18s ease';
+                if(dx > 44){
+                    closeAllChatRows(peer);
+                    inner.style.transform = 'translateX(88px)';
+                    wrap.setAttribute('data-open', '1');
+                } else {
+                    inner.style.transform = 'translateX(0)';
+                    wrap.setAttribute('data-open', '0');
+                }
+            });
+        }
+
+        function reorderChatRows(){
+            const container = document.getElementById('chats-list');
+            if(!container) return;
+            const rows = Array.prototype.slice.call(container.querySelectorAll('[id^="chat-card-"]'));
+            if(rows.length < 2) return;
+            rows.sort((a, b) => (parseFloat(b.getAttribute('data-t')) || 0) - (parseFloat(a.getAttribute('data-t')) || 0));
+            let prev = null;
+            rows.forEach(r => {
+                if(prev === null){ if(container.firstElementChild !== r) container.insertBefore(r, container.firstElementChild); }
+                else if(prev.nextElementSibling !== r) container.insertBefore(r, prev.nextElementSibling);
+                prev = r;
+            });
+        }
+
+        function watchChatPeer(peer){
+            if(CHAT_PEERS_WATCHED[peer]) return;
+            CHAT_PEERS_WATCHED[peer] = true;
+            db.ref('chat_users/' + peer).on('value', uSnap => {
+                const uData = uSnap.val() || {};
+                paintChatRow(peer, { avatar: uData.avatar || '', verified: uData.verified === true });
+            });
+            const chatId = getChatId(currentUser, peer);
+            db.ref('chat_messages/' + chatId + '/msgs').on('value', mSnap => {
+                const msgs = mSnap.val() || {};
+                let unread = 0;
+                Object.keys(msgs).forEach(k => { if(msgs[k].sender !== currentUser && !msgs[k].seen) unread++; });
+                paintChatRow(peer, { unread: unread });
+            });
+        }
+
+        function saveChatListCache(peers){
+            try { localStorage.setItem(CHAT_LIST_CACHE_KEY, JSON.stringify(peers.slice(0, 60))); } catch(e){}
+        }
+        function loadChatListCache(){
+            try { return JSON.parse(localStorage.getItem(CHAT_LIST_CACHE_KEY) || '[]') || []; } catch(e){ return []; }
+        }
+
         function deleteChat(peer) {
             if (confirm('حذف المحادثة من القائمة؟')) {
                 db.ref(`chat_user_lists/${currentUser}/${peer}`).remove();
-                loadChatsList();
+                const w = chatRowEl(peer);
+                if(w) w.remove();
+                delete CHAT_ROWS[peer];
             }
         }
                 function openThemeModal() { document.getElementById('theme-modal').classList.remove('hidden'); }

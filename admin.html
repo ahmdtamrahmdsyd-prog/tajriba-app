@@ -19,21 +19,9 @@
   label{font-size:.7rem;font-weight:800;color:#94a3b8;display:block;margin-bottom:.35rem}
   .icon-pick{border:2px solid #1e293b;border-radius:1rem;overflow:hidden;cursor:pointer;background:#0b1220}
   .icon-pick.on{border-color:#3b82f6;box-shadow:0 0 18px rgba(59,130,246,.45)}
-  #deployGuard{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(3,7,18,.96);backdrop-filter:blur(6px);padding:1.5rem}
-  #deployGuard.show{display:flex}
-  #deployGuard .spin{animation:spin 1.2s linear infinite}
-  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 </style>
 </head>
 <body class="min-h-screen p-4 md:p-8">
-<div id="deployGuard">
-  <div class="cyber-glass p-8 rounded-[2rem] text-center space-y-4" style="max-width:22rem">
-    <div class="text-3xl text-blue-400"><i class="fa-solid fa-arrows-rotate spin"></i></div>
-    <h2 class="text-base font-black text-white">جاري التحديث، جرب بعد لحظه</h2>
-    <p class="text-[11px] text-slate-400 font-bold leading-relaxed">بنحدّث الموقع دلوقتي. الصفحة هترجع لوحدها في ثواني، أو اضغط جرب تاني.</p>
-    <button id="deployRetry" class="neon-btn text-white font-black text-xs px-5 py-2.5 rounded-xl">جرب تاني</button>
-  </div>
-</div>
 <div class="max-w-3xl mx-auto space-y-5">
 
   <header class="cyber-glass p-5 rounded-[2rem] flex flex-wrap items-center justify-between gap-3 animate-enter">
@@ -226,147 +214,69 @@ document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
 });
 
 let CFG = {};
-
-// ---- حارس النشر: لو الموقع بيتبني دلوقتي (404 مؤقت) نطلع رسالة عربية بدل صفحة مكسورة ----
-let GUARD_SHOWN = false, GUARD_TIMER = null;
-function guardShow(){
-  const g = $("deployGuard"); if(!g) return;
-  g.classList.add("show"); GUARD_SHOWN = true;
-  if(GUARD_TIMER) clearInterval(GUARD_TIMER);
-  GUARD_TIMER = setInterval(async () => {
-    if(await probeDeploy()){ clearInterval(GUARD_TIMER); location.reload(); }
-  }, 5000);
-}
-function guardHide(){
-  const g = $("deployGuard"); if(!g) return;
-  g.classList.remove("show");
-  if(GUARD_TIMER){ clearInterval(GUARD_TIMER); GUARD_TIMER = null; }
-}
-async function probeDeploy(){
-  try{
-    const r = await fetch("web/v.json?t=" + Date.now(), {cache: "no-store"});
-    if(!r || !r.ok) throw new Error("bad");
-    return true;
-  }catch(e){ return false; }
-}
-$("deployRetry").onclick = async () => {
-  const ok = await probeDeploy();
-  if(ok){ location.reload(); } else { guardShow(); toast("لسه بنحدّث، جرب بعد لحظه", false); }
-};
-
-async function boot(){
-  // نبدأ الشغل على طول، والفحص في الخلفية ما يعطّلش حاجة
-  loadUsers(); loadConfig();
-  if(!(await probeDeploy())) guardShow(); else guardHide();
-}
+async function boot(){ loadUsers(); loadConfig(); }
 
 // ---- users ----
 async function loadUsers(){
   const list = $("usersList");
   try{
-    // الحسابات الحقيقية بتتقرا من chat_users (ده اللي بيتكتب لكل حساب فعلاً)،
-    // والـuid بيتجاب من usernames، وبيتدمج مع users لو المستند موجود.
-    const [cuSnap, uSnap] = await Promise.all([
-      db.collection("chat_users").get(),
-      db.collection("users").get()
-    ]);
-    const byName = {}, byUid = {};
-    uSnap.forEach(d => {
-      const u = Object.assign({uid: d.id}, d.data());
-      byUid[d.id] = u;
-      if(u.username) byName[String(u.username).toLowerCase()] = u;
-    });
-
-    const rows = [], seen = {};
-    cuSnap.forEach(d => {
-      const name = d.id.replace(/^@/, "");
-      const key = name.toLowerCase();
-      const base = byName[key] || {};
-      const data = d.data() || {};
-      rows.push({
-        username: name,
-        uid: base.uid || "",
-        name: data.name || ("@" + name),
-        avatar: data.avatar || base.avatar || "",
-        verified: data.verified === true || base.verified === true,
-        banned: data.banned === true || base.banned === true
-      });
-      seen[key] = true;
-    });
-    Object.values(byUid).forEach(u => {
-      const key = String(u.username || "").toLowerCase();
-      if(key && !seen[key]){
-        rows.push({username: u.username, uid: u.uid, name: u.name || ("@" + u.username), avatar: u.avatar || "", verified: u.verified === true, banned: u.banned === true});
-      }
-    });
-
-    // الـuid الناقص (حساب اتعمل قبل ما users يتكتب) بيتجاب من usernames
-    for(const r of rows){
-      if(r.uid) continue;
-      try{
-        const d = await db.collection("usernames").doc(String(r.username || "").toLowerCase()).get();
-        if(d.exists) r.uid = d.data().uid || "";
-      }catch(e){}
-    }
-
-    rows.sort((a,b) => String(a.username||"").localeCompare(String(b.username||"")));
+    const snap = await db.collection("users").get();
+    const rows = [];
+    snap.forEach(d => rows.push(Object.assign({uid: d.id}, d.data())));
+    rows.sort((a,b) => (a.username||"").localeCompare(b.username||""));
     $("usersCount").textContent = rows.length;
     if(!rows.length){ list.innerHTML = '<div class="text-center py-16 text-slate-500 text-xs font-bold">لا يوجد حسابات</div>'; return; }
     list.innerHTML = rows.map(u => {
-      const name = u.name || ("@" + u.username);
-      const initial = String(u.username || "?").charAt(0).toUpperCase();
+      const name = u.name || ("@" + (u.username||""));
+      const initial = (u.username||"?").charAt(0).toUpperCase();
       const avatar = u.avatar ? '<img src="'+esc(u.avatar)+'" class="w-full h-full object-cover">' : '<span class="font-black text-sm">'+esc(initial)+'</span>';
       const badge = u.verified ? '<span class="text-sky-500 text-sm" title="موثق"><i class="fa-solid fa-circle-check"></i></span>' : '';
       const banned = u.banned ? '<span class="text-[10px] font-black text-red-400 bg-red-500/10 border border-red-500/30 px-2 py-0.5 rounded-lg">محظور</span>' : '';
-      const dis = u.uid ? "" : " disabled";
       return '<div class="cyber-glass p-4 rounded-3xl flex flex-wrap items-center justify-between gap-3 border border-slate-800/80">'
         + '<div class="flex items-center gap-3">'
         + '<div class="w-12 h-12 rounded-2xl neon-btn text-white flex items-center justify-center overflow-hidden shrink-0">'+avatar+'</div>'
         + '<div><div class="flex items-center gap-1.5"><h3 class="text-xs font-black text-white">'+esc(name)+'</h3>'+badge+banned+'</div>'
         + '<div class="text-[11px] text-slate-400 mt-0.5 font-semibold">@'+esc(u.username||"")+'</div></div></div>'
         + '<div class="flex gap-2 flex-wrap">'
-        + '<button class="tabbtn" data-act="verify" data-uid="'+esc(u.uid)+'" data-uname="'+esc(u.username||"")+'" data-on="'+(u.verified?1:0)+'"'+dis+'>'+(u.verified?"إلغاء التوثيق":"توثيق")+'</button>'
-        + '<button class="tabbtn" data-act="ban" data-uid="'+esc(u.uid)+'" data-uname="'+esc(u.username||"")+'" data-on="'+(u.banned?1:0)+'"'+dis+'>'+(u.banned?"فك الحظر":"حظر")+'</button>'
-        + '<button class="tabbtn" data-act="del" data-uid="'+esc(u.uid)+'" data-uname="'+esc(u.username||"")+'" style="border-color:#7f1d1d;color:#fca5a5"'+dis+'>حذف</button>'
+        + '<button class="tabbtn" data-act="verify" data-uid="'+esc(u.uid)+'" data-on="'+(u.verified?1:0)+'">'+(u.verified?"إلغاء التوثيق":"توثيق")+'</button>'
+        + '<button class="tabbtn" data-act="ban" data-uid="'+esc(u.uid)+'" data-on="'+(u.banned?1:0)+'">'+(u.banned?"فك الحظر":"حظر")+'</button>'
+        + '<button class="tabbtn" data-act="del" data-uid="'+esc(u.uid)+'" style="border-color:#7f1d1d;color:#fca5a5">حذف</button>'
         + '</div></div>';
     }).join("");
-    list.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => userAction(btn.dataset.act, btn.dataset.uid, btn.dataset.on === "1", btn.dataset.uname));
+    list.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => userAction(btn.dataset.act, btn.dataset.uid, btn.dataset.on === "1"));
   }catch(e){
     list.innerHTML = '<div class="text-center py-10 text-red-400 text-xs font-bold">مش قادر أجيب الحسابات: '+esc(e.code||e.message)+'</div>';
   }
 }
 $("reloadBtn").onclick = loadUsers;
 
-async function userAction(act, uid, on, uname){
+async function userAction(act, uid, on){
   try{
-    if(!uid){ toast("الحساب ده مش متسجل باسم مستخدم، مش قادر أعدله", false); return; }
     const ref = db.collection("users").doc(uid);
     const pre = await ref.get();
-    const uname0 = uname || (pre.exists ? (pre.data().username || "") : "");
+    const uname0 = pre.exists ? (pre.data().username || "") : "";
     if(act === "verify"){
-      await ref.set({verified: !on}, {merge: true});
+      await ref.update({verified: !on});
       // العلامة اللي المستخدم بيشوفها جوه الصفحة بتتقرأ من chat_users، فلازم تتكتب هناك كمان
       if(uname0){ try{ await db.collection("chat_users").doc("@" + uname0).update({verified: !on}); }catch(e){} }
       toast(!on ? "اتوثّق — العلامة بتوصل له فورًا" : "اتلغى التوثيق");
     }
     if(act === "ban"){
-      await ref.set({banned: !on, bannedAt: !on ? Date.now() : null}, {merge: true});
+      await ref.update({banned: !on, bannedAt: !on ? Date.now() : null});
       if(uname0){ try{ await db.collection("chat_users").doc("@" + uname0).update({banned: !on}); }catch(e){} }
       toast(!on ? "اتحظر: حساب موجود بس مش هيقدر يستخدم التطبيق" : "اتفك الحظر");
     }
     if(act === "del"){
       if(!confirm("حذف نهائي: هيتمسح ملفه واسمه وعضوياته في المحادثات، وأي دخول بحسابه هيترفض. تأكد؟")) return;
-      const uname = uname0 || "";
-      // الأول: علامة الحذف — من اللحظة دي القواعد بترفض أي قراءة أو كتابة ليه
+      const snap = await ref.get();
+      const uname = snap.exists ? (snap.data().username || "") : "";
       await db.collection("deleted_uids").doc(uid).set({at: Date.now(), by: auth.currentUser ? auth.currentUser.uid : ""});
       if(uname){
-        try{ await db.collection("usernames").doc(String(uname).toLowerCase()).delete(); }catch(e){}
+        try{ await db.collection("usernames").doc(uname).delete(); }catch(e){}
         try{ await db.collection("chat_users").doc("@" + uname).delete(); }catch(e){}
         try{ await db.collection("chat_user_lists").doc("@" + uname).delete(); }catch(e){}
-        try{ await db.collection("chat_stories").doc("@" + uname).delete(); }catch(e){}
-        try{ await db.collection("tokens").doc(uid).delete(); }catch(e){}
       }
-      try{ await ref.delete(); }catch(e){}
+      await ref.delete();
       // نشيل الصف من الشاشة في نفس اللحظة
       try{
         const b = document.querySelector('[data-act="del"][data-uid="'+uid+'"]');

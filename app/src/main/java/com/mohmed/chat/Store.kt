@@ -296,9 +296,8 @@ object Store {
     }
 
     fun cacheIcon(ctx: android.content.Context, key: Any?) {
-        // بنحفظ بس. التطبيق الفعلي للأيقونة بيحصل في App.kt وقت الخلفية،
-        // عشان ما يقفلش التطبيق قدام المستخدم.
         saveIcon(ctx, key)
+        IconSwitch.apply(ctx, key)
     }
 
     fun cachedIcon(ctx: android.content.Context): String =
