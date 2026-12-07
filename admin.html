@@ -19,21 +19,9 @@
   label{font-size:.7rem;font-weight:800;color:#94a3b8;display:block;margin-bottom:.35rem}
   .icon-pick{border:2px solid #1e293b;border-radius:1rem;overflow:hidden;cursor:pointer;background:#0b1220}
   .icon-pick.on{border-color:#3b82f6;box-shadow:0 0 18px rgba(59,130,246,.45)}
-  #deployGuard{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(3,7,18,.96);backdrop-filter:blur(6px);padding:1.5rem}
-  #deployGuard.show{display:flex}
-  #deployGuard .spin{animation:spin 1.2s linear infinite}
-  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 </style>
 </head>
 <body class="min-h-screen p-4 md:p-8">
-<div id="deployGuard">
-  <div class="cyber-glass p-8 rounded-[2rem] text-center space-y-4" style="max-width:22rem">
-    <div class="text-3xl text-blue-400"><i class="fa-solid fa-arrows-rotate spin"></i></div>
-    <h2 class="text-base font-black text-white">جاري التحديث، جرب بعد لحظه</h2>
-    <p class="text-[11px] text-slate-400 font-bold leading-relaxed">بنحدّث الموقع دلوقتي. الصفحة هترجع لوحدها في ثواني، أو اضغط جرب تاني.</p>
-    <button id="deployRetry" class="neon-btn text-white font-black text-xs px-5 py-2.5 rounded-xl">جرب تاني</button>
-  </div>
-</div>
 <div class="max-w-3xl mx-auto space-y-5">
 
   <header class="cyber-glass p-5 rounded-[2rem] flex flex-wrap items-center justify-between gap-3 animate-enter">
@@ -226,39 +214,7 @@ document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
 });
 
 let CFG = {};
-
-// ---- حارس النشر: لو الموقع بيتبني دلوقتي (404 مؤقت) نطلع رسالة عربية بدل صفحة مكسورة ----
-let GUARD_SHOWN = false, GUARD_TIMER = null;
-function guardShow(){
-  const g = $("deployGuard"); if(!g) return;
-  g.classList.add("show"); GUARD_SHOWN = true;
-  if(GUARD_TIMER) clearInterval(GUARD_TIMER);
-  GUARD_TIMER = setInterval(async () => {
-    if(await probeDeploy()){ clearInterval(GUARD_TIMER); location.reload(); }
-  }, 5000);
-}
-function guardHide(){
-  const g = $("deployGuard"); if(!g) return;
-  g.classList.remove("show");
-  if(GUARD_TIMER){ clearInterval(GUARD_TIMER); GUARD_TIMER = null; }
-}
-async function probeDeploy(){
-  try{
-    const r = await fetch("web/v.json?t=" + Date.now(), {cache: "no-store"});
-    if(!r || !r.ok) throw new Error("bad");
-    return true;
-  }catch(e){ return false; }
-}
-$("deployRetry").onclick = async () => {
-  const ok = await probeDeploy();
-  if(ok){ location.reload(); } else { guardShow(); toast("لسه بنحدّث، جرب بعد لحظه", false); }
-};
-
-async function boot(){
-  // نبدأ الشغل على طول، والفحص في الخلفية ما يعطّلش حاجة
-  loadUsers(); loadConfig();
-  if(!(await probeDeploy())) guardShow(); else guardHide();
-}
+async function boot(){ loadUsers(); loadConfig(); }
 
 // ---- users ----
 async function loadUsers(){
