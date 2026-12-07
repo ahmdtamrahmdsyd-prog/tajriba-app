@@ -848,7 +848,16 @@
                 return;
             }
 
-            const snap = await db.ref('chat_users/' + peer).once('value');
+            let snap = await db.ref('chat_users/' + peer).once('value');
+            if (!snap.exists()) {
+                const _key = peer.replace(/^@/, '').toLowerCase();
+                let _known = null;
+                try { _known = await FS.collection('usernames').doc(_key).get(); } catch (e) {}
+                if (_known && _known.exists) {
+                    await db.ref('chat_users/' + peer).set({ avatar: '', verified: false, online: false });
+                    snap = await db.ref('chat_users/' + peer).once('value');
+                }
+            }
             if (!snap.exists()) {
                 resultBox.innerHTML = `<div class="p-4 bg-slate-900/80 border border-slate-800 rounded-2xl text-center text-xs font-bold text-slate-400">المستخدم غير موجود</div>`;
                 resultBox.classList.remove('hidden');
