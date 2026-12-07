@@ -172,9 +172,9 @@ class WebUiActivity : Activity() {
         // بتترسم كصوره عاديه (fitCenter) مش أيقونه تكيّفيه، فبتظهر كامله
         // من غير قص ولا تكبير، وحواليها هامش.
         val root = android.widget.FrameLayout(this)
-        root.setBackgroundColor(android.graphics.Color.parseColor("#000000"))
+        root.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
         val splash = android.widget.FrameLayout(this)
-        splash.setBackgroundColor(android.graphics.Color.parseColor("#000000"))
+        splash.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
         try {
             val iconView = android.widget.ImageView(this)
             iconView.setImageResource(currentIconRes())
@@ -183,12 +183,12 @@ class WebUiActivity : Activity() {
             val box = android.widget.FrameLayout(this)
             val bg = android.graphics.drawable.GradientDrawable()
             bg.setColor(android.graphics.Color.WHITE)
-            bg.cornerRadius = 31f * resources.displayMetrics.density
+            bg.cornerRadius = 36f * resources.displayMetrics.density
             box.background = bg
-            val pad = (28 * resources.displayMetrics.density).toInt()
+            val pad = (18 * resources.displayMetrics.density).toInt()
             box.setPadding(pad, pad, pad, pad)
             box.addView(iconView, android.widget.FrameLayout.LayoutParams(-1, -1))
-            val side = (133 * resources.displayMetrics.density).toInt()
+            val side = (128 * resources.displayMetrics.density).toInt()
             val lp = android.widget.FrameLayout.LayoutParams(side, side)
             lp.gravity = android.view.Gravity.CENTER
             splash.addView(box, lp)
@@ -205,20 +205,9 @@ class WebUiActivity : Activity() {
 
         // شاشة البداية بتترسم الأول، وبعد أول إطار بنبدأ نحمّل الصفحة —
         // عشان ما نأخرش أول رسم بحملة ٢ ميجا.
-        root.post {
-            try {
-                val cachedPage = File(filesDir, "page/index.html")
-                if (cachedPage.exists() && cachedPage.length() > 50000L) {
-                    val html = try { cachedPage.readText() } catch (e: Exception) { "" }
-                    if (html.length > 50000) {
-                        usedAsset = true
-                        w.loadDataWithBaseURL(ASSET_BASE, html, "text/html", "UTF-8", null)
-                    } else if (hasAsset) loadAsset(w) else if (online.isNotEmpty()) w.loadUrl(online) else fallBack()
-                } else if (hasAsset) loadAsset(w) else if (online.isNotEmpty()) w.loadUrl(online) else fallBack()
-            } catch (ignored: Exception) {}
-        }
-        // لو الصفحة ما قالتش جاهزه لأي سبب، نشيل الشاشة بعد ٤ ثواني بالكتير.
-        root.postDelayed({ hideSplash() }, 2500)
+        root.post { loadBestPage(w) }
+        // لو الصفحة ما قالتش جاهزه لأي سبب، نشيل الشاشة بعد ٩ ثواني بالكتير.
+        root.postDelayed({ hideSplash() }, 9000)
 
         // وبعد الرسم، نشوف في نسخة صفحة أحدث على النت ونحفظها للفتحة الجاية.
         refreshPageInBackground()
@@ -240,6 +229,84 @@ class WebUiActivity : Activity() {
             0
         }
         return if (id != 0) id else R.drawable.icon_a3
+    }
+
+    /**
+     * بيفتح الصفحة: بيسأل السيرفر الأول (بسرعه وقبل أي رسم) هل فيه نسخه أحدث،
+     * ولو فيه بينزلها ويعرضها فورًا — فمايحتاجش يقفل ويفتح التطبيق مرتين.
+     * لو النت واقف أو السيرفر اتأخر، بيفتح النسخه المحفوظه على طول.
+     */
+    private fun loadBestPage(view: WebView?) {
+        if (view == null) return
+        Thread {
+            val fresh = fetchNewerPage()
+            runOnUiThread {
+                try {
+                    if (!fresh.isNullOrEmpty()) {
+                        try { view.clearCache(true) } catch (ignored: Exception) {}
+                        usedAsset = true
+                        view.loadDataWithBaseURL(ASSET_BASE, fresh, "text/html", "UTF-8", null)
+                    } else {
+                        loadCachedPage(view)
+                    }
+                } catch (ignored: Exception) {}
+            }
+        }.start()
+    }
+
+    private fun loadCachedPage(view: WebView) {
+        try {
+            val cachedPage = File(filesDir, "page/index.html")
+            if (cachedPage.exists() && cachedPage.length() > 50000L) {
+                val html = try { cachedPage.readText() } catch (e: Exception) { "" }
+                if (html.length > 50000) {
+                    usedAsset = true
+                    view.loadDataWithBaseURL(ASSET_BASE, html, "text/html", "UTF-8", null)
+                    return
+                }
+            }
+            if (hasAsset) loadAsset(view) else if (online.isNotEmpty()) view.loadUrl(online) else fallBack()
+        } catch (ignored: Exception) {}
+    }
+
+    /**
+     * بيجيب نسخة الصفحة الأحدث من السيرفر (بدون كاش) ويحفظها، وبيرجّع HTML بتاعها
+     * عشان تتعرض في نفس الفتحة. بيرجّع null لو مفيش جديد أو حصلت مشكلة.
+     */
+    private fun fetchNewerPage(): String? {
+        try {
+            val vConn = java.net.URL(ASSET_BASE + "web/v.json").openConnection() as java.net.HttpURLConnection
+            vConn.connectTimeout = 3000
+            vConn.readTimeout = 3000
+            vConn.useCaches = false
+            vConn.setRequestProperty("Cache-Control", "no-cache, no-store")
+            val vText = vConn.inputStream.bufferedReader().use { it.readText() }
+            vConn.disconnect()
+            val remoteV = org.json.JSONObject(vText).optString("v").trim()
+            if (remoteV.isEmpty()) return null
+            val currentV = prefs().getString("pageV", bundledVersion()) ?: bundledVersion()
+            if (remoteV == currentV) return null
+
+            val hConn = java.net.URL(ASSET_BASE + "web/offline.html").openConnection() as java.net.HttpURLConnection
+            hConn.connectTimeout = 5000
+            hConn.readTimeout = 12000
+            hConn.useCaches = false
+            hConn.setRequestProperty("Cache-Control", "no-cache, no-store")
+            val html = hConn.inputStream.bufferedReader().use { it.readText() }
+            hConn.disconnect()
+            if (!looksLikePage(html)) return null
+
+            val dir = File(filesDir, "page")
+            dir.mkdirs()
+            val tmp = File(dir, "index.tmp")
+            tmp.writeText(html)
+            val dst = File(dir, "index.html")
+            if (dst.exists()) dst.delete()
+            if (tmp.renameTo(dst)) prefs().edit().putString("pageV", remoteV).apply()
+            return html
+        } catch (ignored: Exception) {
+            return null
+        }
     }
 
     private fun hideSplash() {
@@ -367,9 +434,11 @@ class WebUiActivity : Activity() {
         if (i == null) return ""
         val chatId = i.getStringExtra("chat_id") ?: return ""
         if (chatId.isBlank()) return ""
-        // اسم المحادثة نفسه بس (زي @admin_@x). قبل كده كان بيرجّع JSON كامل،
-        // والصفحه كانت بتقسمه على "_" فيطلع اسم محادثه وهمي {"chatId":"@admin.
-        return chatId.trim().replace("'", "")
+        return JSONObject()
+            .put("chatId", chatId)
+            .put("peerUid", i.getStringExtra("peer_uid") ?: "")
+            .put("peerName", i.getStringExtra("peer_name") ?: "")
+            .toString()
     }
 
     private fun prefs() = getSharedPreferences("app", MODE_PRIVATE)
