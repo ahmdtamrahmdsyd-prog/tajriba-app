@@ -66,6 +66,12 @@ class WebUiActivity : Activity() {
 
         val w = WebView(this)
         web = w
+        // نخلي محرّك الويب شغّال وهو في الخلفية، فالعودة للتطبيق تبقى فورية.
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+            }
+        } catch (ignored: Exception) {}
         w.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -142,7 +148,9 @@ class WebUiActivity : Activity() {
         }
         setContentView(w)
 
-        if (online.isNotEmpty()) w.loadUrl(online) else loadAsset(w)
+        // الأولوية للنسخة اللي جوه التطبيق: كل حاجة فيها محلية، فتترسم فورًا
+        // من غير أي طلب نت. الصفحة الأونلاين بقت احتياطية بس.
+        if (hasAsset) loadAsset(w) else if (online.isNotEmpty()) w.loadUrl(online) else fallBack()
     }
 
     private fun assetExists(): Boolean = try {
