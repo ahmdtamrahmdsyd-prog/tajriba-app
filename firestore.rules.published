@@ -3,7 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null
+        && !exists(/databases/$(database)/documents/deleted_uids/$(request.auth.uid));
     }
 
     function isAdmin() {
@@ -25,7 +26,14 @@ service cloud.firestore {
     match /usernames/{name} {
       allow read: if true;
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // الحسابات المحذوفة: ممنوع أي جلسة ليها
+    match /deleted_uids/{uid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
     }
 
     match /chats/{chatId} {

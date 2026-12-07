@@ -465,11 +465,29 @@
             return { ref: function (p) { return new RRef(p); }, ServerValue: { TIMESTAMP: Date.now() } };
         }
 
+        /* لو الحساب اتحذف من الإدارة: ممنوع أي جلسة، ورسالة عربية واضحة. */
+        async function _refuseDeleted(u) {
+            if (!u) return false;
+            try {
+                const d = await FS.collection('deleted_uids').doc(u.uid).get();
+                if (d.exists) {
+                    try { await AUTH.signOut(); } catch (e) {}
+                    localStorage.removeItem('chat_app_user');
+                    alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
+                    location.reload();
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
         AUTH.onAuthStateChanged(function (u) {
             if (!u && localStorage.getItem('chat_app_user')) {
                 localStorage.removeItem('chat_app_user');
                 location.reload();
+                return;
             }
+            if (u) _refuseDeleted(u);
         });
 
         const db = makeDb();
@@ -601,7 +619,13 @@
             const p = document.getElementById('login-pass').value;
             try {
                 const email = await emailForUser(u);
-                await AUTH.signInWithEmailAndPassword(email, p);
+                const cred = await AUTH.signInWithEmailAndPassword(email, p);
+                const del = await FS.collection('deleted_uids').doc(cred.user.uid).get();
+                if (del.exists) {
+                    await AUTH.signOut();
+                    alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
+                    return;
+                }
                 localStorage.setItem('chat_app_user', u);
                 location.reload();
             } catch (err) {

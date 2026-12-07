@@ -58,7 +58,7 @@
     </div>
 
     <!-- الحسابات -->
-    <section data-panel="users" class="cyber-glass p-5 rounded-[2rem] space-y-3">
+    <section data-panel="users" data-note="ban-del-note" class="cyber-glass p-5 rounded-[2rem] space-y-3">
       <div class="flex items-center justify-between px-1">
         <h2 class="text-sm font-black text-white"><i class="fa-solid fa-users text-blue-400"></i> الحسابات المسجلة (<span id="usersCount">0</span>)</h2>
         <button id="reloadBtn" class="text-[11px] font-bold text-blue-400">تحديث</button>
@@ -67,6 +67,7 @@
         <i class="fa-solid fa-shield-halved text-emerald-400"></i>
         كلمات المرور مش مخزنة عندنا ومش بتظهر هنا بالتصميم: فايربيس بيحفظها مشفّرة، ومحدش يقدر يقراها — لا أنت ولا أنا. المستخدم لو نسيها بيعمل استعادة من التطبيق.
       </div>
+      <div class="text-[10px] text-slate-400 leading-5">«حظر»: الحساب بيفضل موجود وبياناته زي ما هي، بس صاحبه مايقدرش يستخدم التطبيق ويشوف شاشة إنه محظور. «حذف»: نهائي — بيتمسح ملفه واسمه ومكانه في المحادثات، وأي دخول بحسابه يترفض برسالة عربية.</div>
       <div id="usersList" class="space-y-3"><div class="text-center py-16 text-slate-500 text-xs font-bold">جاري تحميل الحسابات...</div></div>
     </section>
 
@@ -253,10 +254,22 @@ async function userAction(act, uid, on){
   try{
     const ref = db.collection("users").doc(uid);
     if(act === "verify"){ await ref.update({verified: !on}); toast(!on ? "اتوثّق" : "اتلغى التوثيق"); }
-    if(act === "ban"){ await ref.update({banned: !on}); toast(!on ? "اتحظر" : "اتفك الحظر"); }
+    if(act === "ban"){
+      await ref.update({banned: !on, bannedAt: !on ? Date.now() : null});
+      toast(!on ? "اتحظر: حساب موجود بس مش هيقدر يستخدم التطبيق" : "اتفك الحظر");
+    }
     if(act === "del"){
-      if(!confirm("تأكيد حذف الحساب من القاعدة؟ (حساب الدخول نفسه بيتشال من Firebase Auth لوحده)")) return;
-      await ref.delete(); toast("اتحذف");
+      if(!confirm("حذف نهائي: هيتمسح ملفه واسمه وعضوياته في المحادثات، وأي دخول بحسابه هيترفض. تأكد؟")) return;
+      const snap = await ref.get();
+      const uname = snap.exists ? (snap.data().username || "") : "";
+      await db.collection("deleted_uids").doc(uid).set({at: Date.now(), by: auth.currentUser ? auth.currentUser.uid : ""});
+      if(uname){
+        try{ await db.collection("usernames").doc(uname).delete(); }catch(e){}
+        try{ await db.collection("chat_users").doc("@" + uname).delete(); }catch(e){}
+        try{ await db.collection("chat_user_lists").doc("@" + uname).delete(); }catch(e){}
+      }
+      await ref.delete();
+      toast("اتحذف نهائي: مش هيقدر يدخل تاني");
     }
     loadUsers();
   }catch(e){ toast("فشل: " + (e.code || e.message), false); }
