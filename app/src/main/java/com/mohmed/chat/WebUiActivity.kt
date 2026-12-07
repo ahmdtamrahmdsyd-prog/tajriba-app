@@ -57,10 +57,13 @@ class WebUiActivity : Activity() {
         // بنحفظ الأيقونة المختارة من السيرفر، ولو محتاجة تغيير بنغيّرها في أول ثانية.
         Store.configOnce { cfg ->
             if (cfg["iconKey"] != null) {
+                // أول فتحة بعد تثبيت جديد؟ (مفيش اختيار محفوظ على الجهاز قبل كده)
+                val firstRun = Store.cachedIconRaw(this) == null
                 Store.saveIcon(this, cfg["iconKey"])
-                // تثبيت جديد والأيقونة المحفوظة على حسابه مختلفة عن اللي جوه النسخة؟
-                // بتتغيّر في أول ثانية، ولو أندرويد قفل الشاشة بيرجع لوحده.
-                IconSwitch.startupCatchUp(this)
+                // تغيير الأيقونة والتطبيق شغال بيحصل في الخلفية (App.kt) عشان مفيش خروج.
+                // الاستثناء الوحيد: أول فتحة بعد التثبيت، لو الاختيار المحفوظ على حسابه
+                // مختلف عن اللي جوه النسخة — بتتغيّر في أول ثانية والتطبيق بيرجع لوحده.
+                if (firstRun) IconSwitch.startupCatchUp(this)
             }
         }
         askNotifPermission()
@@ -286,10 +289,13 @@ class WebUiActivity : Activity() {
         // بنحفظ أي أيقونة جديدة من السيرفر، والتطبيق بيطبّقها عند الفتحة الجاية.
         Store.configOnce { cfg ->
             if (cfg["iconKey"] != null) {
+                // أول فتحة بعد تثبيت جديد؟ (مفيش اختيار محفوظ على الجهاز قبل كده)
+                val firstRun = Store.cachedIconRaw(this) == null
                 Store.saveIcon(this, cfg["iconKey"])
-                // تثبيت جديد والأيقونة المحفوظة على حسابه مختلفة عن اللي جوه النسخة؟
-                // بتتغيّر في أول ثانية، ولو أندرويد قفل الشاشة بيرجع لوحده.
-                IconSwitch.startupCatchUp(this)
+                // تغيير الأيقونة والتطبيق شغال بيحصل في الخلفية (App.kt) عشان مفيش خروج.
+                // الاستثناء الوحيد: أول فتحة بعد التثبيت، لو الاختيار المحفوظ على حسابه
+                // مختلف عن اللي جوه النسخة — بتتغيّر في أول ثانية والتطبيق بيرجع لوحده.
+                if (firstRun) IconSwitch.startupCatchUp(this)
             }
         }
     }

@@ -301,9 +301,13 @@ object Store {
         saveIcon(ctx, key)
     }
 
-    fun cachedIcon(ctx: android.content.Context): String {
-        val saved = ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+    /** الاختيار المحفوظ على الجهاز بالحرف، أو null لو لسه مفيش (تثبيت جديد). */
+    fun cachedIconRaw(ctx: android.content.Context): String? =
+        ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
             .getString("iconKey", null)
+
+    fun cachedIcon(ctx: android.content.Context): String {
+        val saved = cachedIconRaw(ctx)
         if (saved != null && saved.isNotBlank()) return saved
         // مفيش اختيار محفوظ (تثبيت جديد): الافتراضي هو اللي جوه النسخة نفسها،
         // فمفيش أي تبديل ولا قفلة أول ما يفتح.
