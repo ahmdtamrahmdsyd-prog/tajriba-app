@@ -35,6 +35,10 @@ object Notifier {
     }
 
     fun show(context: Context, text: String) {
+        showWithTitle(context, "تجربة", text)
+    }
+
+    fun showWithTitle(context: Context, title: String, text: String) {
         if (!canNotify(context)) return
         ensureChannel(context)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -46,7 +50,7 @@ object Notifier {
         }
         builder
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("تجربة")
+            .setContentTitle(title)
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setAutoCancel(true)
