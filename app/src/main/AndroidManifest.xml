@@ -54,7 +54,7 @@
         android:debuggable="false"
         android:usesCleartextTraffic="false"
         android:extractNativeLibs="false"
-        android:icon="@drawable/icon_a1"
+        android:icon="@drawable/icon_a4"
         android:label="دردشة"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">

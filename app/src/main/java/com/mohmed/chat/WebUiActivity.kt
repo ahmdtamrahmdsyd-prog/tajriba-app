@@ -539,7 +539,7 @@ class WebUiActivity : Activity() {
         if (i == null) return ""
         var chatId = i.getStringExtra("chat_id") ?: ""
         if (chatId.isBlank()) chatId = i.getStringExtra("peer_uid") ?: ""
-        if (chatId.isBlank()) return """"
+        if (chatId.isBlank()) return ""
         return JSONObject()
             .put("chatId", chatId)
             .put("peerUid", i.getStringExtra("peer_uid") ?: "")

@@ -91,7 +91,14 @@
         .bub.me .vn-bar{background:#ede9fe}
         .bub.peer .vn-bar{background:#c4b5fd}
         .vn-time{font-size:9.5px;font-weight:700;opacity:.8;margin-top:3px;font-variant-numeric:tabular-nums}
-    </style>
+    
+        #emoji-grid button, #emoji-cats button, #emoji-grid, #emoji-cats {
+            font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","EmojiOne Color","Android Emoji","Twemoji Mozilla",sans-serif !important;
+        }
+        #emoji-grid button { display:flex; align-items:center; justify-content:center; width:100%; height:38px; padding:0; border-radius:8px; background:transparent; border:0; line-height:1; }
+        #emoji-grid button:active { background:#1e293b; }
+        #emoji-cats button { border:0; }
+</style>
     <script src="./update-manager.js?v=20261016-4" defer></script>
 </head>
 <body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start">
@@ -325,14 +332,12 @@
         <!-- لوحة الإيموجي والستيكر (زي واتساب) -->
         <div id="emoji-panel" class="hidden z-30" style="background:#0b1220;border-top:1px solid #1e293b;">
             <div class="flex items-center gap-2 px-2 pt-2">
-                <button type="button" onclick="emojiTab('emoji')" id="etab-emoji" class="flex-1 py-2 rounded-xl text-xs font-bold text-white" style="background:#1e293b">إيموجي</button>
-                <button type="button" onclick="emojiTab('sticker')" id="etab-sticker" class="flex-1 py-2 rounded-xl text-xs font-bold text-slate-300" style="background:transparent">ستيكر</button>
-                <button type="button" onclick="emojiTab('gif')" id="etab-gif" class="flex-1 py-2 rounded-xl text-xs font-bold text-slate-300" style="background:transparent">GIF</button>
+                <div id="etab-emoji" class="flex-1 py-2 rounded-xl text-xs font-bold text-white text-center" style="background:#1e293b">إيموجي</div>
             </div>
             <div class="px-2 pt-2">
                 <input id="emoji-search" type="text" oninput="emojiSearch(this.value)" placeholder="ابحث عن إيموجي..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs" />
             </div>
-            <div id="emoji-grid" class="grid grid-cols-8 gap-1 p-2 overflow-y-auto" style="max-height:210px;"></div>
+            <div id="emoji-grid" style="max-height:230px;overflow-y:auto;padding:8px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;"></div>
             <div id="emoji-cats" class="flex items-center gap-1 px-2 pb-2 overflow-x-auto"></div>
         </div>
         <!-- صندوق الكتابة وإرفاق الصور/الفيديوهات -->
@@ -3223,39 +3228,39 @@
             showAuth();
         }
             /* ===== لوحة الإيموجي والستيكر ===== */
-        var EMOJI_CATS = [
-            { id: 'smile', icon: '😀', name: 'وجوه ضاحكة وأشخاص',
-              list: '😀😃😄😁😆😅🤣😂🙂🙃😉😊😇🥰😍🤩😘😗😚😙😋😛😜🤪😝🤗🤭🤫🤔🤐😐😑😶😏😒🙄😬😌😔😪🤤😴😷🤒🤕🤢🤮🥵🥶😵🤯🤠🥳😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬😈👿💀🤡👋🤚🖐✋🖖👌🤌🤏✌🤞🤟🤘🤙👈👉👆👇☝👍👎✊👊🤛🤜👏🙌👐🤲🤝🙏💪🦾🦵🦶👂🦻👃🧠🫀🫁🦷🦴👀👁👅👄👶🧒👦👧🧑👨👩🧓👴👵🙈🙉🙊💋💌💘💝💖💗💓💞💕💟❣💔❤🧡💛💚💙💜🤎🖤🤍💯💢💥💫💦💨🕳💬🗨🗯💭💤' },
-            { id: 'animal', icon: '🐶', name: 'حيوانات وطبيعة',
-              list: '🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐽🐸🐵🙈🙉🙊🐒🐔🐧🐦🐤🐣🐥🦆🦅🦉🦇🐺🐗🐴🦄🐝🪱🐛🦋🐌🐞🐜🪰🪲🕷🕸🐢🐍🦎🦂🦀🦞🦐🦑🐙🐠🐟🐡🐬🦈🐳🐋🐊🐆🐅🐃🐂🐄🦌🐪🐫🦒🦘🐘🦏🦛🐐🐏🐑🐎🐖🐕🐩🦮🐈🐓🦃🦚🦜🦢🦩🕊🐇🦝🦨🦡🦫🦦🦥🐁🐀🐿🦔🌵🎄🌲🌳🌴🌱🌿☘🍀🎍🎋🍃🍂🍁🍄🐚🌾💐🌷🌹🥀🌺🌸🌼🌻🌞🌝🌛🌜🌚🌕🌖🌗🌘🌑🌒🌓🌔🌙🌎🌍🌏🪐💫⭐🌟✨⚡☄💥🔥🌪🌈☀🌤⛅🌥☁🌦🌧⛈🌩🌨❄☃⛄🌬💨💧💦☔☂🌊🌫' },
-            { id: 'food', icon: '🍎', name: 'أكل وشرب',
-              list: '🍏🍎🍐🍊🍋🍌🍉🍇🍓🫐🍈🍒🍑🥭🍍🥥🥝🍅🍆🥑🥦🥬🥒🌶🫑🌽🥕🫒🧄🧅🥔🍠🥐🥯🍞🥖🥨🧀🥚🍳🧈🥞🧇🥓🥩🍗🍖🦴🌭🍔🍟🍕🫓🥪🥙🧆🌮🌯🫔🥗🥘🫕🥫🍝🍜🍲🍛🍣🍱🥟🦪🍤🍙🍚🍘🍥🥠🥮🍢🍡🍧🍨🍦🥧🧁🍰🎂🍮🍭🍬🍫🍿🍩🍪🌰🥜🍯🥛🍼🫖☕🍵🧃🥤🧋🍶🍺🍻🥂🍷🥃🍸🍹🧉🍾🧊🥄🍴🍽🥣🥡🥢🧂' },
-            { id: 'activity', icon: '⚽', name: 'رياضة وترفيه',
-              list: '⚽🏀🏈⚾🥎🎾🏐🏉🥏🎱🪀🏓🏸🏒🏑🥍🏏🪃🥅⛳🪁🏹🎣🤿🥊🥋🎽🛹🛼🛷⛸🥌🎿⛷🏂🪂🏋🤼🤸⛹🤺🤾🏌🏇🧘🏄🏊🤽🚣🧗🚵🚴🏆🥇🥈🥉🏅🎖🏵🎗🎫🎟🎪🤹🎭🩰🎨🎬🎤🎧🎼🎹🥁🪘🎷🎺🪗🎸🪕🎻🎲♟🎯🎳🎮🎰🧩' },
-            { id: 'travel', icon: '✈', name: 'سفر وأماكن',
-              list: '🚗🚕🚙🚌🚎🏎🚓🚑🚒🚐🛻🚚🚛🚜🦯🦽🦼🛴🚲🛵🏍🛺🚨🚔🚍🚘🚖🚡🚠🚟🚃🚋🚞🚝🚄🚅🚈🚂🚆🚇🚊🚉✈🛫🛬🛩💺🛰🚀🛸🚁🛶⛵🚤🛥🛳⛴🚢⚓⛽🚧🚦🚥🚏🗺🗿🗽🗼🏰🏯🏟🎡🎢🎠⛲⛱🏖🏝🏜🌋⛰🏔🗻🏕⛺🛖🏠🏡🏘🏚🏗🏭🏢🏬🏣🏤🏥🏦🏨🏪🏫🏩💒🏛⛪🕌🕍🛕🕋⛩🛤🛣🗾🎑🏞🌅🌄🌠🎇🎆🌇🌆🏙🌃🌌🌉🌁' },
-            { id: 'object', icon: '💡', name: 'أشياء',
-              list: '⌚📱📲💻⌨🖥🖨🖱🖲🕹🗜💽💾💿📀📼📷📸📹🎥📽🎞📞☎📟📠📺📻🎙🎚🎛🧭⏱⏲⏰🕰⌛⏳📡🔋🔌💡🔦🕯🪔🧯🛢💸💵💴💶💷🪙💰💳🧾💎⚖🧰🔧🔨⚒🛠⛏🪛🔩⚙🧱⛓🧲🔫💣🧨🪓🔪🗡⚔🛡🚬⚰🪦⚱🏺🔮📿🧿💈⚗🔭🔬🕳🩹🩺💊💉🩸🧬🦠🧫🧪🌡🧹🪠🧺🧻🚽🚰🚿🛁🛀🧼🪥🪒🧽🪣🧴🛎🔑🗝🚪🪑🛋🛏🛌🧸🪆🖼🪞🪟🛍🛒🎁🎈🎏🎀🎊🎉🎎🏮🎐🧧✉📩📨📧💌📥📤📦🏷🪧📪📫📬📭📮📯📜📃📄📑🧾📊📈📉🗒🗓📆📅🗑📇🗃🗳🗄📋📁📂🗂🗞📰📓📔📒📕📗📘📙📚📖🔖🧷🔗📎🖇📐📏🧮📌📍✂🖊🖋✒🖌🖍📝✏🔍🔎🔏🔐🔒🔓' },
-            { id: 'symbol', icon: '❤', name: 'رموز',
-              list: '❤🧡💛💚💙💜🖤🤍🤎💔❣💕💞💓💗💖💘💝💟☮✝☪🕉☸✡🔯🕎☯☦🛐⛎♈♉♊♋♌♍♎♏♐♑♒♓🆔⚛🉑☢☣📴📳🈶🈚🈸🈺🈷✴🆚💮🉐㊙㊗🈴🈵🈹🈲🅰🅱🆎🆑🅾🆘❌⭕🛑⛔📛🚫💯💢♨🚷🚯🚳🚱🔞📵🚭❗❕❔‼⁉🔅🔆〽⚠🚸🔱⚜🔰♻✅🈯💹❇✳❎🌐💠Ⓜ🌀💤🏧🚾♿🅿🛗🈳🈂🛂🛃🛄🛅🚹🚺🚼🚻🚮🎦📶🈁🔣ℹ🔤🔡🔠🆖🆗🆙🆒🆕🆓0️⃣1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣8️⃣9️⃣🔟🔢#️⃣*️⃣⏏▶⏸⏯⏹⏺⏭⏮⏩⏪⏫⏬◀🔼🔽➡⬅⬆⬇↗↘↙↖↕↔↩↪⤴⤵🔀🔁🔂🔄🔃🎵🎶➕➖➗✖♾💲💱™©®〰➰➿🔚🔙🔛🔝🔜✔☑🔘🔴🟠🟡🟢🔵🟣⚫⚪🟤🔺🔻🔸🔹🔶🔷🔳🔲▪▫◾◽◼◻🟥🟧🟨🟩🟦🟪⬛⬜🟫🔈🔇🔉🔊🔔🔕📣📢👁‍🗨💬💭🗯' },
-            { id: 'flag', icon: '🏳', name: 'أعلام',
-              list: '🏳🏴🏁🚩🏴‍☠🏳‍🌈🇪🇬🇸🇦🇦🇪🇰🇼🇶🇦🇧🇭🇴🇲🇯🇴🇱🇧🇸🇾🇮🇶🇵🇸🇾🇪🇸🇩🇱🇾🇹🇳🇩🇿🇲🇦🇲🇷🇸🇴🇩🇯🇰🇲🇺🇸🇬🇧🇫🇷🇩🇪🇮🇹🇪🇸🇵🇹🇳🇱🇧🇪🇨🇭🇦🇹🇸🇪🇳🇴🇩🇰🇫🇮🇮🇸🇮🇪🇵🇱🇨🇿🇬🇷🇹🇷🇷🇺🇺🇦🇨🇳🇯🇵🇰🇷🇮🇳🇵🇰🇧🇩🇮🇩🇲🇾🇸🇬🇹🇭🇻🇳🇵🇭🇦🇺🇳🇿🇨🇦🇧🇷🇦🇷🇲🇽🇿🇦🇳🇬🇰🇪🇪🇹🇬🇭' }
-        ];
-        var EMOJI_STICKERS = '😀😍🥳😎🤩😴😭😡🤯🥺😇🤗🤔🙃😜🫡😏🥰😋🤪🫠😱🤢😷🤒🥶😤🤬💀👻🤖💩👽🎃😈🔥💯❤💔💘👍👏🙏🤝💪🎉🎁🌹☕🍕⚽🚀🐱🐶🦁🐼🌙⭐🌈';
-        var EMOJI_KEY = {
-            'حب':'❤😍🥰💕💘💞','قلب':'❤💔💘💕','ضحك':'😂🤣😆😅','بكاء':'😭😢😥','غضب':'😡😠🤬😤','حزن':'😔😞😢😟',
-            'سلام':'✌🕊☮','ايد':'👋👍👎👏🙏🤝✋','عين':'👀👁','شمس':'☀🌞🌅','قمر':'🌙🌛🌜','مطر':'🌧☔💧','نار':'🔥🚒',
-            'اكل':'🍎🍕🍔🍟','قهوة':'☕','شاي':'🍵','كيك':'🎂🍰🧁','فاكهة':'🍎🍌🍇🍉','حيوان':'🐶🐱🐭🐰🦁','قطة':'🐱',
-            'كلب':'🐶','طير':'🐦🕊🦅','سمك':'🐟🐠🐡','سيارة':'🚗🚕🚙','طيران':'✈🛫🛩','بيت':'🏠🏡','مدرسة':'🏫','مستشفى':'🏥',
-            'مفتاح':'🔑🗝','قفل':'🔒🔓🔐','نجمة':'⭐🌟✨','فلوس':'💰💵💸','هدية':'🎁','وردة':'🌹🌷🌸','موبايل':'📱📲','لابتوب':'💻',
-            'ساعة':'⌚⏰⏳','موسيقى':'🎵🎶🎧🎤','كورة':'⚽🏀🎾','مكالمة':'📞☎📱','رسالة':'✉💌📩','ابتسامة':'🙂😊😀','حزين':'😔😢☹'
+                var EMOJI_DATA = null, EMOJI_LOADING = false, EMOJI_CATS = [];
+        var EMOJI_STICKERS = '😀 😍 🥳 😎 🤩 😴 😭 😡 🤯 🥺 😇 🤗 🤔 🙃 😜 🫡 😏 🥰 😋 🤪 🫠 😱 🤢 😷 🤒 🥶 😤 🤬 💀 👻 🤖 💩 👽 🎃 😈 🔥 💯 ❤ 💔 💘 👍 👏 🙏 🤝 💪 🎉 🎁 🌹 ☕ 🍕 ⚽ 🚀 🐱 🐶 🦁 🐼 🌙 ⭐ 🌈';
+        var EMOJI_AR = {
+            'حب':'❤ 💕 💘 💞 💓 💗 💖 💝','قلب':'❤ 💔 💘','ضحك':'😂 🤣 😆 😅','بكاء':'😭 😢 😥','غضب':'😡 😠 🤬 😤',
+            'حزن':'😔 😞 😢 😟','سلام':'✌ 🕊 ☮','ايد':'👋 👍 👎 👏 🙏 🤝 ✋','عين':'👀 👁','شمس':'☀ 🌞 🌅',
+            'قمر':'🌙 🌛 🌜','مطر':'🌧 ☔ 💧','نار':'🔥','اكل':'🍎 🍕 🍔 🍟','قهوة':'☕','شاي':'🍵','كيك':'🎂 🍰 🧁',
+            'فاكهة':'🍎 🍌 🍇 🍉','حيوان':'🐶 🐱 🐭 🐰 🦁','قطة':'🐱','كلب':'🐶','طير':'🐦 🕊 🦅','سمك':'🐟 🐠 🐡',
+            'سيارة':'🚗 🚕 🚙','طيران':'✈ 🛫 🛩','بيت':'🏠 🏡','مدرسة':'🏫','مستشفى':'🏥','مفتاح':'🔑 🗝','قفل':'🔒 🔓 🔐',
+            'نجمة':'⭐ 🌟 ✨','فلوس':'💰 💵 💸','هدية':'🎁','وردة':'🌹 🌷 🌸','موبايل':'📱 📲','لابتوب':'💻','ساعة':'⌚ ⏰ ⏳',
+            'موسيقى':'🎵 🎶 🎧 🎤','كورة':'⚽ 🏀 🎾','مكالمة':'📞 ☎ 📱','رسالة':'✉ 💌 📩','ابتسامة':'🙂 😊 😀','حزين':'😔 😢 ☹'
         };
         var EMOJI_MODE = 'emoji';
         function emojiBtnEl(id){ return document.getElementById(id); }
+        function loadEmojiData(cb){
+            if(EMOJI_DATA){ cb(); return; }
+            if(EMOJI_LOADING){ setTimeout(function(){ loadEmojiData(cb); }, 120); return; }
+            EMOJI_LOADING = true;
+            var done = function(){ EMOJI_LOADING = false; cb(); };
+            try {
+                fetch('emoji.json', {cache:'force-cache'}).then(function(r){ return r.json(); }).then(function(d){
+                    EMOJI_DATA = d; EMOJI_CATS = (d && d.cats) || []; done();
+                }).catch(function(){ done(); });
+            } catch(e){ done(); }
+        }
         function toggleEmojiPanel(){
             var p = emojiBtnEl('emoji-panel'); if(!p) return;
-            if(p.classList.contains('hidden')){ p.classList.remove('hidden'); openEmojiCat('smile'); try{ emojiBtnEl('chat-msg-input').blur(); }catch(e){} }
-            else { p.classList.add('hidden'); }
+            if(p.classList.contains('hidden')){
+                p.classList.remove('hidden');
+                var g = emojiBtnEl('emoji-grid');
+                if(g && !EMOJI_DATA) g.innerHTML = '<div class="col-span-8 text-center text-xs text-slate-400 py-6">بيحمّل الإيموجي...</div>';
+                loadEmojiData(function(){ if(EMOJI_MODE==='emoji') openEmojiCat('smile'); });
+                try{ emojiBtnEl('chat-msg-input').blur(); }catch(e){}
+            } else { p.classList.add('hidden'); }
         }
         function emojiTab(mode){
             EMOJI_MODE = mode;
@@ -3266,74 +3271,77 @@
                 b.className = 'flex-1 py-2 rounded-xl text-xs font-bold ' + (on ? 'text-white' : 'text-slate-300');
             });
             var cats = emojiBtnEl('emoji-cats');
-            if(mode === 'emoji'){ if(cats) cats.style.display='flex'; openEmojiCat('smile'); }
-            else if(mode === 'sticker'){ if(cats) cats.style.display='none'; emojiGrid(EMOJI_STICKERS.split(''), true); }
-            else { if(cats) cats.style.display='none'; emojiGrid([], false, 'GIF جاي في تحديث الصفحه الجاي — محتاج خدمة GIF.'); }
+            if(cats) cats.style.display='flex';
+            openEmojiCat('smile');
         }
         function openEmojiCat(id){
             var c = null;
             EMOJI_CATS.forEach(function(x){ if(x.id===id) c = x; });
             var cats = emojiBtnEl('emoji-cats');
-            if(cats){
+            if(cats && EMOJI_CATS.length){
                 cats.innerHTML = '';
                 EMOJI_CATS.forEach(function(x){
                     var b = document.createElement('button');
                     b.type='button'; b.textContent = x.icon; b.title = x.name;
-                    b.style.cssText = 'font-size:18px;padding:4px 8px;border-radius:12px;' + (x.id===id ? 'background:#7c3aed' : 'background:transparent');
+                    b.style.cssText = 'font-size:18px;padding:4px 8px;border-radius:12px;flex:0 0 auto;' + (x.id===id ? 'background:#7c3aed' : 'background:transparent');
                     b.onclick = function(){ openEmojiCat(x.id); };
                     cats.appendChild(b);
                 });
             }
-            if(!c) return;
-            emojiGrid(c.list.split(''), false);
+            if(!c){ return; }
+            emojiGrid(c.emojis, false);
         }
         function emojiGrid(items, big, note){
             var g = emojiBtnEl('emoji-grid'); if(!g) return;
-            g.innerHTML = '';
             if(note){
-                var d = document.createElement('div');
-                d.className = 'col-span-8 text-center text-xs text-slate-400 py-6';
-                d.textContent = note;
-                g.appendChild(d);
-                return;
+                g.innerHTML = '<div class="col-span-8 text-center text-xs text-slate-400 py-6"></div>';
+                g.firstChild.textContent = note; return;
             }
-            items.forEach(function(ch){
-                var b = document.createElement('button');
-                b.type='button'; b.textContent = ch;
-                b.style.cssText = 'font-size:' + (big ? 26 : 20) + 'px;line-height:1.4;padding:2px;border-radius:8px';
-                b.onclick = function(){ insertEmoji(ch); };
-                g.appendChild(b);
-            });
+            if(!items || !items.length){
+                g.innerHTML = '<div class="col-span-8 text-center text-xs text-slate-400 py-6">مفيش نتيجة — جرّب كلمة تانية</div>'; return;
+            }
+            var fs = big ? 26 : 22, html = '';
+            for(var i=0;i<items.length;i++){
+                var it = items[i], ch = (typeof it === 'string') ? it : it[0];
+                if(!ch) continue;
+                html += '<button type="button" data-e="' + ch.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;') + '" style="font-size:' + fs + 'px">' + ch + '</button>';
+            }
+            g.innerHTML = html;
+            g.onclick = function(ev){
+                var t = ev.target;
+                while(t && t !== g && t.getAttribute && !t.getAttribute('data-e')) t = t.parentNode;
+                if(t && t !== g && t.getAttribute){ insertEmoji(t.getAttribute('data-e')); }
+            };
         }
         function emojiSearch(q){
             q = (q || '').trim();
             if(!q){ if(EMOJI_MODE==='emoji') openEmojiCat('smile'); else emojiTab(EMOJI_MODE); return; }
-            var set = [];
-            Object.keys(EMOJI_KEY).forEach(function(k){ if(k.indexOf(q) !== -1) set = set.concat(EMOJI_KEY[k].split('')); });
-            if(!set.length){ emojiGrid([], false, 'مفيش نتيجة — جرّب كلمة تانية'); return; }
-            emojiGrid(set, false);
+            if(!EMOJI_DATA){ loadEmojiData(function(){ emojiSearch(q); }); return; }
+            var low = q.toLowerCase(), set = [], seen = {};
+            EMOJI_CATS.forEach(function(c){
+                c.emojis.forEach(function(it){ if(it[1] && it[1].indexOf(low) !== -1 && !seen[it[0]]){ seen[it[0]] = 1; set.push(it); } });
+            });
+            Object.keys(EMOJI_AR).forEach(function(k){
+                if(k.indexOf(q) !== -1){
+                    EMOJI_AR[k].split(' ').forEach(function(ch){ if(ch && !seen[ch]){ seen[ch]=1; set.push([ch,'']); } });
+                }
+            });
+            emojiGrid(set.slice(0, 240), false);
         }
         function insertEmoji(ch){
+            if(!ch) return;
             var inp = emojiBtnEl('chat-msg-input'); if(!inp) return;
-            inp.value = (inp.value || '') + ch;
-            try { inp.dispatchEvent(new Event('input', {bubbles:true})); } catch(e) {}
             try { inp.focus(); } catch(e) {}
-        }
-        function appLockOn(){ try { return NATIVE && NATIVE.appLockOn && NATIVE.appLockOn() === '1'; } catch(e){ return false; } }
-        function syncAppLockRow(){
-            var r = emojiBtnEl('applock-row'); if(!r) return;
-            var on = appLockOn();
-            r.textContent = on ? 'إلغاء وضع البصمه' : 'تفعيل وضع البصمه';
-            r.style.background = on ? '#7c3aed' : '#1e293b';
-        }
-        function toggleAppLock(){
-            var on = appLockOn();
-            var res = null;
-            try { res = (NATIVE && NATIVE.setAppLock) ? NATIVE.setAppLock(!on) : null; } catch(e){}
-            syncAppLockRow();
-            if(res === null || res === '0'){
-                try { toast('وضع البصمه محتاج نسخة التطبيق الجديده'); } catch(e) {}
+            var v = inp.value || '';
+            var s = (typeof inp.selectionStart === 'number') ? inp.selectionStart : v.length;
+            var e2 = (typeof inp.selectionEnd === 'number') ? inp.selectionEnd : v.length;
+            var ok = false;
+            try { inp.setRangeText(ch, s, e2, 'end'); ok = (inp.value !== v); } catch(err){ ok = false; }
+            if(!ok){
+                inp.value = v.slice(0, s) + ch + v.slice(e2);
+                try { inp.setSelectionRange(s + ch.length, s + ch.length); } catch(err) {}
             }
+            try { inp.dispatchEvent(new Event('input', {bubbles:true})); } catch(e) {}
         }
         function ensureAppLockRow(){
             var m = document.getElementById('profile-modal'); if(!m) return;
