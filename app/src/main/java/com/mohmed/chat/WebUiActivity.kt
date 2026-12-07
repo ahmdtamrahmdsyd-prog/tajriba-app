@@ -119,6 +119,15 @@ class WebUiActivity : Activity() {
             }
         }
         w.webViewClient = object : WebViewClient() {
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                super.onPageCommitVisible(view, url)
+                try {
+                    splash.animate().alpha(0f).setDuration(160).withEndAction {
+                        try { root.removeView(splash) } catch (ignored: Exception) {}
+                    }.start()
+                } catch (ignored: Exception) {}
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 // لو الصفحة اتفتحت كنص مش HTML، نرجع للنسخة اللي جوه التطبيق فورًا.
@@ -146,7 +155,26 @@ class WebUiActivity : Activity() {
                 loadAsset(view)
             }
         }
-        setContentView(w)
+        // إطار فوري بلونه واسم التطبيق، بيختفي أول ما الصفحة ترسم.
+        val root = android.widget.FrameLayout(this)
+        root.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
+        val splash = android.widget.LinearLayout(this)
+        splash.orientation = android.widget.LinearLayout.VERTICAL
+        splash.gravity = android.view.Gravity.CENTER
+        val appName = android.widget.TextView(this)
+        appName.text = "دردشة"
+        appName.setTextColor(android.graphics.Color.parseColor("#F3F4F6"))
+        appName.textSize = 26f
+        appName.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        val hint = android.widget.TextView(this)
+        hint.text = "المحادثات الفورية"
+        hint.setTextColor(android.graphics.Color.parseColor("#64748B"))
+        hint.textSize = 12f
+        splash.addView(appName)
+        splash.addView(hint)
+        root.addView(splash, android.widget.FrameLayout.LayoutParams(-1, -1))
+        root.addView(w, android.widget.FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
 
         // الأولوية للنسخة اللي جوه التطبيق: كل حاجة فيها محلية، فتترسم فورًا
         // من غير أي طلب نت. الصفحة الأونلاين بقت احتياطية بس.
@@ -298,6 +326,30 @@ class WebUiActivity : Activity() {
 
         @JavascriptInterface
         fun token(): String = prefs().getString("fcmToken", "") ?: ""
+
+        @JavascriptInterface
+        fun notifGranted(): Boolean = try {
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            else true
+        } catch (ignored: Exception) { true }
+
+        @JavascriptInterface
+        fun askNotif() {
+            runOnUiThread { askNotifPermission() }
+        }
+
+        @JavascriptInterface
+        fun openNotifSettings() {
+            runOnUiThread {
+                try {
+                    val i = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                    startActivity(i)
+                } catch (ignored: Exception) {
+                }
+            }
+        }""
 
         @JavascriptInterface
         fun consumePendingChat(): String {

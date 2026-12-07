@@ -372,7 +372,7 @@
         }
         RRef.prototype._kind = function () {
             var s = this._s;
-            if (s.length === 2) return 'doc';
+            if (s.length === 2) return SUB[s[0]] ? 'coll' : 'doc';
             if (s.length === 3) return (s[2] === 'msgs') ? 'coll' : 'doc';
             if (s.length === 4) return 'doc';
             return 'doc';
@@ -380,7 +380,10 @@
         RRef.prototype._target = function () {
             var s = this._s, root = s[0];
             if (s.length === 1) return FS.collection(root);
-            if (s.length === 2) return FS.collection(root).doc(s[1]);
+            if (s.length === 2) {
+                if (SUB[root]) return FS.collection(root).doc(s[1]).collection(SUB[root]);
+                return FS.collection(root).doc(s[1]);
+            }
             if (s.length === 3) {
                 if (s[2] === 'msgs') return FS.collection('chat_messages').doc(s[1]).collection('msgs');
                 return FS.collection(root).doc(s[1]).collection(SUB[root] || 'items').doc(s[2]);
@@ -517,6 +520,36 @@
             try { nativeSaveToken(NATIVE.token()); } catch (e) {}
         }
 
+        /* فتح المحادثة اللي جاية من إشعار (اسم المحادثة زي @admin_@z52test) */
+        window.onNativeChat = function (chatId) {
+            try {
+                if (!chatId) return;
+                const peer = String(chatId).split('_').filter(function (p) { return p && p !== currentUser; })[0];
+                if (peer) openChat(peer);
+            } catch (e) {}
+        };
+
+        /* لو إذن الإشعارات مقفول: نطلبه، ولو مقفول من الإعدادات نعرض شريط عربي واضح */
+        function nativeEnsureNotifications() {
+            if (!NATIVE || typeof NATIVE.notifGranted !== 'function') return;
+            let granted = true;
+            try { granted = NATIVE.notifGranted(); } catch (e) { granted = true; }
+            if (granted) return;
+            try { NATIVE.askNotif(); } catch (e) {}
+            setTimeout(function () {
+                let still = true;
+                try { still = !NATIVE.notifGranted(); } catch (e) {}
+                if (!still || document.getElementById('notif-banner')) return;
+                const b = document.createElement('div');
+                b.id = 'notif-banner';
+                b.dir = 'rtl';
+                b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#7f1d1d;color:#fff;font:600 12px Cairo,sans-serif;padding:10px 14px;text-align:center;cursor:pointer';
+                b.textContent = 'الإشعارات مقفولة للتطبيق — اضغط هنا تفتحها';
+                b.onclick = function () { try { NATIVE.openNotifSettings(); } catch (e) {} };
+                document.body.appendChild(b);
+            }, 1200);
+        }
+
         function nativeNotifyPeer(peerName, text) {
             if (!NATIVE || !AUTH.currentUser || !peerName) return;
             const me = AUTH.currentUser.uid;
@@ -564,6 +597,13 @@
             loadMyUserData();
             initPresence();
             nativeBind();
+            nativeEnsureNotifications();
+            try {
+                if (NATIVE && typeof NATIVE.consumePendingChat === 'function') {
+                    const pc = NATIVE.consumePendingChat();
+                    if (pc) setTimeout(function () { window.onNativeChat(pc); }, 500);
+                }
+            } catch (e) {}
             loadChatsList();
             initStoriesListener();
         } else {
@@ -1228,7 +1268,12 @@
                 const msgs = snap.val() || {};
                 const container = document.getElementById('chat-messages');
                 let html = '';
-                Object.keys(msgs).forEach(mKey => {
+                const _orderedKeys = Object.keys(msgs).sort((a, b) => {
+                    const ta = new Date((msgs[a] || {}).time || 0).getTime();
+                    const tb = new Date((msgs[b] || {}).time || 0).getTime();
+                    return ta - tb;
+                });
+                _orderedKeys.forEach(mKey => {
                     const m = msgs[mKey];
                     const isMe = m.sender === currentUser;
                     if (!isMe && !m.seen) {
@@ -1257,7 +1302,7 @@
                     }
 
                     html += `
-                    <div class="flex ${isMe ? 'justify-end' : 'justify-start'} animate-enter">
+                    <div class="flex ${isMe ? 'justify-start' : 'justify-end'} animate-enter">
                         <div class="max-w-[75%] px-4 py-3 ${isMe ? 'bubble-me text-white' : 'bubble-peer text-slate-200'} text-xs">
                             ${contentHtml}
                             <div class="text-[9px] text-right mt-1.5 opacity-80 flex items-center justify-end gap-1">

@@ -33,7 +33,10 @@ class AuthActivity : Activity() {
             Store.saveWebUrl(this, pageUrl)
             // الأيقونة من إعدادات السيرفر حتى في وضع الصفحة.
             Store.configOnce { cfg -> if (cfg["iconKey"] != null) Store.cacheIcon(this, cfg["iconKey"]) }
-            startActivity(Intent(this, WebUiActivity::class.java))
+            val webIntent = Intent(this, WebUiActivity::class.java)
+            // لو التطبيق اتفتح من إشعار، بنمرر بيانات المحادثة معاه.
+            intent?.extras?.let { webIntent.putExtras(it) }
+            startActivity(webIntent)
             finish()
             return
         }

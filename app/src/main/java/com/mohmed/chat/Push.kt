@@ -115,10 +115,18 @@ object Push {
                     .put("avatar", avatar)
                     .put("text", text)
                     .put("ts", System.currentTimeMillis().toString())
+                val notification = JSONObject()
+                    .put("title", fromName)
+                    .put("body", text)
+                    .apply { if (avatar.isNotBlank()) put("image", avatar) }
+                val android = JSONObject()
+                    .put("priority", "high")
+                    .put("notification", JSONObject().put("channel_id", "messages"))
                 val message = JSONObject()
                     .put("token", targetToken)
                     .put("data", data)
-                    .put("android", JSONObject().put("priority", "high"))
+                    .put("notification", notification)
+                    .put("android", android)
                 val payload = JSONObject().put("message", message)
                 val url = "https://fcm.googleapis.com/v1/projects/" +
                     sa.optString("project_id") + "/messages:send"

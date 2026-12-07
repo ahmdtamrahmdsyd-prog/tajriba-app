@@ -253,9 +253,17 @@ $("reloadBtn").onclick = loadUsers;
 async function userAction(act, uid, on){
   try{
     const ref = db.collection("users").doc(uid);
-    if(act === "verify"){ await ref.update({verified: !on}); toast(!on ? "اتوثّق" : "اتلغى التوثيق"); }
+    const pre = await ref.get();
+    const uname0 = pre.exists ? (pre.data().username || "") : "";
+    if(act === "verify"){
+      await ref.update({verified: !on});
+      // العلامة اللي المستخدم بيشوفها جوه الصفحة بتتقرأ من chat_users، فلازم تتكتب هناك كمان
+      if(uname0){ try{ await db.collection("chat_users").doc("@" + uname0).update({verified: !on}); }catch(e){} }
+      toast(!on ? "اتوثّق — العلامة بتوصل له فورًا" : "اتلغى التوثيق");
+    }
     if(act === "ban"){
       await ref.update({banned: !on, bannedAt: !on ? Date.now() : null});
+      if(uname0){ try{ await db.collection("chat_users").doc("@" + uname0).update({banned: !on}); }catch(e){} }
       toast(!on ? "اتحظر: حساب موجود بس مش هيقدر يستخدم التطبيق" : "اتفك الحظر");
     }
     if(act === "del"){
@@ -269,6 +277,12 @@ async function userAction(act, uid, on){
         try{ await db.collection("chat_user_lists").doc("@" + uname).delete(); }catch(e){}
       }
       await ref.delete();
+      // نشيل الصف من الشاشة في نفس اللحظة
+      try{
+        const b = document.querySelector('[data-act="del"][data-uid="'+uid+'"]');
+        const card = b ? b.closest(".cyber-glass") : null;
+        if(card) card.remove();
+      }catch(e){}
       toast("اتحذف نهائي: مش هيقدر يدخل تاني");
     }
     loadUsers();
