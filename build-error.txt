@@ -26,7 +26,7 @@ e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed
 e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:499:17 Unresolved reference 'AppLock'.
 e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:1110:2 Missing return statement.
 e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:1111:1 Syntax error: Expecting '"'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:1111:1 Syntax error: Incorrect template entry: org.jetbrains.kotlin.com.intellij.lang.impl.PsiBuilderImpl$ErrorItem@69e864d2.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:1111:1 Syntax error: Incorrect template entry: org.jetbrains.kotlin.com.intellij.lang.impl.PsiBuilderImpl$ErrorItem@7982e81e.
 * What went wrong:
 Execution failed for task ':app:compileReleaseKotlin'.
 org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileReleaseKotlin'.
