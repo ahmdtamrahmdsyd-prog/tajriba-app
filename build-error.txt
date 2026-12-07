@@ -1,5 +1,4 @@
 * What went wrong:
-Execution failed for task ':app:mergeReleaseResources'.
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:mergeReleaseResources'.
-Caused by: com.android.build.gradle.tasks.ResourceException: [drawable/icon_a5] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/icon_a5.webp	[drawable/icon_a5] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/icon_a5.xml: Error: Duplicate resources
-Caused by: [drawable/icon_a5] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/icon_a5.webp	[drawable/icon_a5] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/icon_a5.xml: Error: Duplicate resources
+Execution failed for task ':app:lintVitalRelease'.
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:lintVitalRelease'.
+Caused by: java.lang.RuntimeException: Lint found fatal errors while assembling a release target.
