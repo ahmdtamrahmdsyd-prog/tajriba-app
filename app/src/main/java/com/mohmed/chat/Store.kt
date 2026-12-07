@@ -309,4 +309,15 @@ object Store {
     fun cachedWebUrl(ctx: android.content.Context): String =
         ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
             .getString("webUrl", "") ?: ""
+
+    /** وضع الواجهة: "native" أو "web". */
+    fun saveUi(ctx: android.content.Context, mode: Any?) {
+        val m = mode?.toString()?.trim()?.lowercase() ?: ""
+        ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+            .edit().putString("ui", m).apply()
+    }
+
+    fun cachedUi(ctx: android.content.Context): String =
+        ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+            .getString("ui", "") ?: ""
 }

@@ -1,13 +1,700 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>دردشة</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#030712;color:#e5e7eb;font-family:sans-serif;text-align:center;padding:24px}
-.c{background:#0b1220;border:1px solid #1e293b;border-radius:24px;padding:28px 22px;max-width:340px}
-h1{font-size:18px;margin:0 0 8px}p{font-size:13px;color:#94a3b8;line-height:1.9;margin:0}
-</style></head>
-<body><div class="c">
-<h1>محتاج نت مرة واحدة</h1>
-<p>أول ما النت يرجع، هتفتح الشاشة لوحدها. جرّب تقفل التطبيق وتفتحه تاني.</p>
-</div></body></html>
+  :root{
+    --bg:#030712; --card:#0b1220; --me:#3b82f6; --me2:#1d4ed8; --other:#111827;
+    --text:#e5e7eb; --muted:#94a3b8;
+  }
+  *{box-sizing:border-box}
+  body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);margin:0;overscroll-behavior:none}
+  .glass{background:linear-gradient(145deg,rgba(17,24,39,.75),rgba(15,23,42,.85));backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.08)}
+  .neon{background:linear-gradient(135deg,var(--me),var(--me2));box-shadow:0 0 18px rgba(59,130,246,.35)}
+  .bubble-me{background:linear-gradient(135deg,var(--me),var(--me2));color:#fff;border-radius:18px 18px 6px 18px}
+  .bubble-peer{background:var(--other);border:1px solid #1e293b;border-radius:18px 18px 18px 6px}
+  .screen{display:none;min-height:100vh}
+  .screen.on{display:block}
+  .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  input,textarea,button{font-family:inherit}
+  input,textarea{background:#0b1220;border:1px solid #1e293b;border-radius:16px;padding:12px 14px;width:100%;color:var(--text);font-size:13px;outline:none}
+  input:focus,textarea:focus{border-color:var(--me)}
+  .btn{background:linear-gradient(135deg,var(--me),var(--me2));color:#fff;border:none;border-radius:16px;padding:12px;font-size:13px;font-weight:800;width:100%}
+  .iconbtn{background:#0b1220;border:1px solid #1e293b;border-radius:14px;color:var(--muted);width:38px;height:38px;display:flex;align-items:center;justify-content:center}
+  .avatar{width:46px;height:46px;border-radius:16px;background:linear-gradient(135deg,var(--me),var(--me2));display:flex;align-items:center;justify-content:center;font-weight:900;overflow:hidden;flex-shrink:0}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .chip{font-size:11px;font-weight:800;color:var(--muted)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal.on{display:flex}
+  .modal-card{background:var(--card);border:1px solid #1e293b;border-radius:24px;width:100%;max-width:420px;padding:18px;max-height:86vh;overflow:auto}
+  .story-ring{padding:2px;border-radius:50%;background:linear-gradient(135deg,var(--me),#8b5cf6)}
+  .hidden{display:none!important}
+  .msg-time{font-size:9px;opacity:.6;margin-top:4px}
+</style>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<section id="auth-screen" class="screen on">
+  <div class="max-w-md mx-auto p-5 pt-10">
+    <div class="glass rounded-[28px] p-6">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="avatar" style="width:52px;height:52px"><i class="fa-solid fa-comments text-white text-xl"></i></div>
+        <div>
+          <h1 id="app-name" class="text-xl font-black text-white">دردشة</h1>
+          <p class="chip">اسم مستخدم وكلمة مرور وبس</p>
+        </div>
+      </div>
+
+      <div class="flex gap-2 mb-4">
+        <button id="tab-login" class="flex-1 py-2 rounded-2xl text-xs font-black text-white neon">تسجيل الدخول</button>
+        <button id="tab-register" class="flex-1 py-2 rounded-2xl text-xs font-black" style="background:#0b1220;border:1px solid #1e293b;color:var(--muted)">حساب جديد</button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="relative">
+          <span class="absolute right-4 top-1/2 -translate-y-1/2 text-blue-400 font-black text-sm">@</span>
+          <input id="auth-user" placeholder="اسم المستخدم" autocomplete="username" style="padding-right:34px">
+        </div>
+        <input id="auth-pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+        <input id="auth-pass2" type="password" placeholder="تأكيد كلمة المرور" class="hidden">
+        <button id="auth-submit" class="btn">دخول</button>
+        <div id="auth-error" class="text-[11px] font-bold text-rose-400 min-h-[16px]"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- شاشة الحظر -->
+<section id="banned-screen" class="screen">
+  <div class="max-w-md mx-auto p-5 pt-24 text-center">
+    <div class="glass rounded-[28px] p-8">
+      <i class="fa-solid fa-ban text-4xl text-rose-500"></i>
+      <h2 class="text-lg font-black text-white mt-4">حسابك موقوف</h2>
+      <p class="chip mt-2">كلّم الإدارة لو فيه مشكلة.</p>
+      <button id="banned-out" class="btn mt-5" style="background:#1e293b">خروج</button>
+    </div>
+  </div>
+</section>
+
+<!-- التطبيق -->
+<section id="main-screen" class="screen">
+  <div class="max-w-md mx-auto min-h-screen flex flex-col">
+    <header class="glass p-4 sticky top-0 z-20">
+      <div class="flex items-center gap-3">
+        <div id="my-avatar" class="avatar"></div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="my-name" class="text-sm font-black text-white truncate">…</span>
+            <i id="my-verified" class="fa-solid fa-circle-check text-sky-400 text-xs hidden"></i>
+          </div>
+          <div class="chip" id="my-handle">@</div>
+        </div>
+        <button id="btn-search" class="iconbtn"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button id="btn-profile" class="iconbtn"><i class="fa-solid fa-user"></i></button>
+        <button id="btn-out" class="iconbtn"><i class="fa-solid fa-right-from-bracket"></i></button>
+      </div>
+      <div id="notice-bar" class="hidden mt-3 rounded-2xl px-3 py-2 text-[11px] font-bold text-white" style="background:linear-gradient(135deg,var(--me),var(--me2))"></div>
+    </header>
+
+    <div id="stories-strip" class="px-4 py-3 flex gap-3 scroll" style="overflow-x:auto"></div>
+
+    <main class="flex-1 px-4 pb-6">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xs font-black text-white">المحادثات</h2>
+        <span id="chats-count" class="chip">0</span>
+      </div>
+      <div id="chats-list" class="space-y-2"></div>
+      <div id="chats-empty" class="text-center py-16 chip hidden">لسه مفيش محادثات، دوّر على صاحبك وابدأ</div>
+    </main>
+  </div>
+</section>
+
+<!-- شاشة الشات -->
+<section id="chat-screen" class="screen">
+  <div class="max-w-md mx-auto min-h-screen flex flex-col">
+    <header class="glass p-3 sticky top-0 z-20 flex items-center gap-3">
+      <button id="chat-back" class="iconbtn"><i class="fa-solid fa-arrow-right"></i></button>
+      <div id="chat-peer-avatar" class="avatar"></div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span id="chat-peer-name" class="text-sm font-black text-white truncate">…</span>
+          <i id="chat-peer-verified" class="fa-solid fa-circle-check text-sky-400 text-xs hidden"></i>
+        </div>
+        <div class="chip" id="chat-peer-status">متصل</div>
+      </div>
+      <button id="chat-block" class="iconbtn"><i class="fa-solid fa-ban"></i></button>
+    </header>
+
+    <div id="chat-messages" class="flex-1 px-3 py-4 space-y-2 scroll" style="overflow-y:auto"></div>
+
+    <div class="glass p-3 sticky bottom-0">
+      <div class="flex items-center gap-2">
+        <button id="btn-image" class="iconbtn"><i class="fa-solid fa-image"></i></button>
+        <button id="btn-voice" class="iconbtn"><i class="fa-solid fa-microphone"></i></button>
+        <input id="chat-input" placeholder="اكتب رسالة" class="flex-1">
+        <button id="chat-send" class="iconbtn neon text-white" style="border:none"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+      <div id="rec-bar" class="hidden mt-2 flex items-center gap-2 text-[11px] font-black text-rose-400">
+        <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+        <span id="rec-time">0:00</span>
+        <button id="rec-stop" class="mr-auto text-white">إيقاف وإرسال</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- مودال البحث -->
+<div id="modal-search" class="modal">
+  <div class="modal-card">
+    <h3 class="text-sm font-black text-white mb-3">ابحث عن صديق</h3>
+    <input id="search-input" placeholder="اكتب اسم المستخدم">
+    <div id="search-result" class="mt-3"></div>
+    <button class="btn mt-3" style="background:#1e293b" onclick="closeModal('modal-search')">إغلاق</button>
+  </div>
+</div>
+
+<!-- مودال البروفايل -->
+<div id="modal-profile" class="modal">
+  <div class="modal-card">
+    <h3 class="text-sm font-black text-white mb-3">حسابي</h3>
+    <div class="flex items-center gap-3 mb-4">
+      <div id="profile-avatar" class="avatar" style="width:56px;height:56px"></div>
+      <label class="chip cursor-pointer" style="text-decoration:underline">
+        تغيير الصورة
+        <input id="profile-photo" type="file" accept="image/*" class="hidden">
+      </label>
+    </div>
+    <label class="chip">الاسم الظاهر</label>
+    <input id="profile-name" class="mt-1 mb-3">
+    <label class="chip">كلمة مرور جديدة (اتركها فاضية لو مش عايز تغيّرها)</label>
+    <input id="profile-pass" type="password" class="mt-1 mb-3" placeholder="••••••">
+    <button id="profile-save" class="btn">حفظ</button>
+    <div id="profile-msg" class="text-[11px] font-bold text-emerald-400 mt-2 min-h-[16px]"></div>
+    <button class="btn mt-2" style="background:#1e293b" onclick="closeModal('modal-profile')">إغلاق</button>
+  </div>
+</div>
+
+<!-- مودال القصة -->
+<div id="modal-story" class="modal">
+  <div class="modal-card" style="padding:0;overflow:hidden">
+    <div id="story-view" style="min-height:60vh;background:#000;display:flex;align-items:center;justify-content:center"></div>
+    <div class="p-3 flex gap-2">
+      <button id="story-delete" class="btn" style="background:#7f1d1d">حذف القصة</button>
+      <button class="btn" style="background:#1e293b" onclick="closeModal('modal-story')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="fixed bottom-4 inset-x-4 max-w-md mx-auto hidden glass rounded-2xl px-4 py-3 text-xs font-bold text-center z-50"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+/* ===== أدوات ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m, ok){ const t=$("toast"); t.textContent=m; t.classList.remove("hidden"); t.style.color = ok===false?"#fca5a5":"#6ee7b7"; clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add("hidden"),2600); }
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on")); $(id).classList.add("on"); }
+function openModal(id){ $(id).classList.add("on"); }
+function closeModal(id){ $(id).classList.remove("on"); }
+window.closeModal = closeModal;
+
+/* sha1 خالص في الجافاسكريبت (مش محتاج https) */
+function sha1(msg){
+  function rotl(n,s){return (n<<s)|(n>>>(32-s));}
+  const utf8 = unescape(encodeURIComponent(msg));
+  const words=[]; for(let i=0;i<utf8.length;i++) words[i>>2] |= utf8.charCodeAt(i) << (24 - (i%4)*8);
+  const len = utf8.length*8;
+  words[len>>5] |= 0x80 << (24 - (len%32));
+  words[((len+64>>9)<<4)+15] = len;
+  let H=[0x67452301,0xEFCDAB89,0x98BADCFE,0x10325476,0xC3D2E1F0];
+  for(let i=0;i<words.length;i+=16){
+    const w=words.slice(i,i+16);
+    let [a,b,c,d,e]=H;
+    for(let j=0;j<80;j++){
+      let f,k;
+      if(j<20){f=(b&c)|(~b&d);k=0x5A827999;}
+      else if(j<40){f=b^c^d;k=0x6ED9EBA1;}
+      else if(j<60){f=(b&c)|(b&d)|(c&d);k=0x8F1BBCDC;}
+      else{f=b^c^d;k=0xCA62C1D6;}
+      const t=(rotl(a,5)+f+e+k+(w[j]||0))|0;
+      e=d; d=c; c=rotl(b,30); b=a; a=t;
+      if(j>=16){ w[j] = rotl((w[j-3]^w[j-8]^w[j-14]^w[j-16])|0,1); }
+    }
+    H=[(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0];
+  }
+  return H.map(x=>((x>>>0).toString(16).padStart(8,"0"))).join("");
+}
+
+/* ===== فايربيز ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyA2k-wSnJ3UjSNSv1amcodfjSNJthu_P6Y",
+  authDomain: "mohmed-e9bc6.firebaseapp.com",
+  projectId: "mohmed-e9bc6",
+  storageBucket: "mohmed-e9bc6.firebasestorage.app",
+  messagingSenderId: "356929992041",
+  appId: "1:356929992041:android:8a32a40a39e5a7b1f8398f"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const DOMAIN = "chat.mohmed.app";
+const emailFor = u => sha1(u) + "@" + DOMAIN;
+const normName = raw => String(raw||"").trim().replace(/^@+/,"").toLowerCase();
+
+/* ===== حالة ===== */
+let ME = null;            // {uid, username, name, avatar, verified, banned, blocked}
+let CFG = {};
+let CURRENT = null;       // {chatId, peerUid, peer}
+let unsubMsgs = null, unsubChats = null, unsubMe = null, unsubCfg = null;
+let registerMode = false;
+let APP_VERSION = 1;
+try { if (window.NativeChat && window.NativeChat.version) APP_VERSION = parseInt(window.NativeChat.version(),10) || 1; } catch(e){}
+
+/* ===== الإعدادات ===== */
+function applyConfig(cfg){
+  CFG = cfg || {};
+  const c = CFG.colors || {}, t = CFG.texts || {};
+  const root = document.documentElement.style;
+  if(c.bg) root.setProperty("--bg", c.bg);
+  if(c.card) root.setProperty("--card", c.card);
+  if(c.me) root.setProperty("--me", c.me);
+  if(c.meEnd) root.setProperty("--me2", c.meEnd);
+  if(c.other) root.setProperty("--other", c.other);
+  if(c.text) root.setProperty("--text", c.text);
+  if(c.muted) root.setProperty("--muted", c.muted);
+  if(t.appName){ $("app-name").textContent = t.appName; document.title = t.appName; }
+  if(t.loginTitle) $("tab-login").textContent = t.loginTitle;
+  if(t.signupTitle) $("tab-register").textContent = t.signupTitle;
+  if(t.sendHint) $("chat-input").placeholder = t.sendHint;
+  if(t.emptyChats) $("chats-empty").textContent = t.emptyChats;
+  const notice = (CFG.notice||"").trim();
+  $("notice-bar").classList.toggle("hidden", !notice);
+  $("notice-bar").textContent = notice;
+  const latest = parseInt(CFG.latestVersionCode||0,10);
+  if(latest > APP_VERSION && CFG.apkUrl && !sessionStorage.getItem("upd-hidden")){
+    $("notice-bar").classList.remove("hidden");
+    $("notice-bar").innerHTML = esc(notice ? notice + " — " : "") + '<a href="'+esc(CFG.apkUrl)+'" style="text-decoration:underline">حدّث التطبيق</a>';
+  }
+}
+function listenConfig(){
+  if(unsubCfg) return;
+  unsubCfg = db.collection("config").doc("app").onSnapshot(s=>applyConfig(s.exists?s.data():{}), ()=>{});
+}
+
+/* ===== أدوات واجهة ===== */
+function avatarHtml(user, size){
+  const initial = (user && (user.username||user.name||"?")) ? String(user.username||user.name).replace("@","").charAt(0).toUpperCase() : "?";
+  const style = size ? `style="width:${size}px;height:${size}px"` : "";
+  if(user && user.avatar) return `<div class="avatar" ${style}><img src="${esc(user.avatar)}"></div>`;
+  return `<div class="avatar" ${style}>${esc(initial)}</div>`;
+}
+function timeStr(ts){ if(!ts) return ""; const d=new Date(ts); return d.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}); }
+
+/* ===== دخول/تسجيل ===== */
+$("tab-login").onclick = () => setMode(false);
+$("tab-register").onclick = () => setMode(true);
+function setMode(reg){
+  registerMode = reg;
+  $("auth-pass2").classList.toggle("hidden", !reg);
+  $("auth-submit").textContent = reg ? "إنشاء الحساب" : "دخول";
+  $("tab-login").className = "flex-1 py-2 rounded-2xl text-xs font-black " + (reg ? "" : "text-white neon");
+  $("tab-login").style.cssText = reg ? "background:#0b1220;border:1px solid #1e293b;color:var(--muted)" : "";
+  $("tab-register").className = "flex-1 py-2 rounded-2xl text-xs font-black " + (reg ? "text-white neon" : "");
+  $("tab-register").style.cssText = reg ? "" : "background:#0b1220;border:1px solid #1e293b;color:var(--muted)";
+  $("auth-error").textContent = "";
+}
+function authError(e){
+  const c = (e && (e.code||"")) + "";
+  const m = (e && e.message) || "";
+  if(c.includes("invalid-credential")||c.includes("wrong-password")) return "الاسم أو كلمة المرور غلط";
+  if(c.includes("user-not-found")) return "مفيش حساب بالاسم ده";
+  if(c.includes("email-already-in-use")) return "الاسم ده محجوز، جرّب اسم تاني";
+  if(c.includes("weak-password")) return "كلمة المرور ضعيفة، ٦ حروف على الأقل";
+  if(c.includes("network")||c.includes("unavailable")) return "النت واقع، جرّب تاني";
+  if(c.includes("permission-denied")) return "السيرفر رفض العملية، جرّب تاني";
+  if(c.includes("too-many-requests")) return "محاولات كتير، استنى شوية";
+  return "حصلت مشكلة: " + (m || c || "غير معروفة");
+}
+
+$("auth-submit").onclick = async () => {
+  const u = normName($("auth-user").value);
+  const p = $("auth-pass").value;
+  $("auth-error").textContent = "";
+  if(!u){ $("auth-error").textContent = "اكتب اسم المستخدم"; return; }
+  if(p.length < 6){ $("auth-error").textContent = "كلمة المرور ٦ حروف على الأقل"; return; }
+  $("auth-submit").disabled = true;
+  try{
+    if(!registerMode){
+      await auth.signInWithEmailAndPassword(emailFor(u), p);
+      return;
+    }
+    if(p !== $("auth-pass2").value){ $("auth-error").textContent = "كلمتا المرور مش زي بعض"; return; }
+    if(!/^[a-z0-9._]{3,20}$/.test(u)){ $("auth-error").textContent = "الاسم بحروف إنجليزي صغيرة أو أرقام أو . أو _ (٣ لـ ٢٠)"; return; }
+    const taken = await db.collection("usernames").doc(u).get();
+    if(taken.exists){ $("auth-error").textContent = "الاسم ده محجوز، جرّب اسم تاني"; return; }
+    const cred = await auth.createUserWithEmailAndPassword(emailFor(u), p);
+    const uid = cred.user.uid;
+    await db.collection("users").doc(uid).set({
+      username: u, name: "@" + u, avatar: "", createdAt: Date.now(), verified: false, banned: false, blocked: []
+    });
+    await db.collection("usernames").doc(u).set({ uid: uid, createdAt: Date.now() });
+  }catch(e){
+    $("auth-error").textContent = authError(e);
+  }finally{
+    $("auth-submit").disabled = false;
+  }
+};
+
+/* ===== حالة الدخول ===== */
+auth.onAuthStateChanged(user => {
+  if(unsubMe){ unsubMe(); unsubMe = null; }
+  if(unsubChats){ unsubChats(); unsubChats = null; }
+  if(!user){
+    ME = null; CURRENT = null;
+    show("auth-screen");
+    return;
+  }
+  unsubMe = db.collection("users").doc(user.uid).onSnapshot(snap => {
+    if(!snap.exists){
+      // حساب موجود في الدخول بس ملفه مش موجود
+      return;
+    }
+    ME = Object.assign({uid: user.uid}, snap.data());
+    if(ME.banned === true){ show("banned-screen"); return; }
+    paintMe();
+    listenConfig();
+    listenChats();
+    show("main-screen");
+  }, err => toast("مش قادر أجيب بياناتك: " + (err.code||err.message), false));
+});
+
+function paintMe(){
+  if(!ME) return;
+  $("my-avatar").outerHTML = avatarHtml(ME).replace('class="avatar"','id="my-avatar" class="avatar"');
+  $("my-name").textContent = ME.name || ("@" + ME.username);
+  $("my-handle").textContent = "@" + ME.username;
+  $("my-verified").classList.toggle("hidden", ME.verified !== true);
+  $("profile-avatar").outerHTML = avatarHtml(ME).replace('class="avatar"','id="profile-avatar" class="avatar"');
+  $("profile-name").value = ME.name || ("@" + ME.username);
+}
+
+$("banned-out").onclick = () => auth.signOut();
+$("btn-out").onclick = () => auth.signOut();
+
+/* ===== المحادثات ===== */
+function listenChats(){
+  if(unsubChats || !ME) return;
+  unsubChats = db.collection("chats").where("members","array-contains", ME.uid)
+    .onSnapshot(snap => {
+      const rows = [];
+      snap.forEach(d => rows.push(Object.assign({id:d.id}, d.data())));
+      rows.sort((a,b)=>(b.lastTs||0)-(a.lastTs||0));
+      paintChats(rows);
+    }, err => toast("مش قادر أجيب المحادثات: " + (err.code||err.message), false));
+}
+
+function paintChats(rows){
+  const list = $("chats-list");
+  const visible = rows.filter(r => {
+    const peer = peerOf(r);
+    return !(ME.blocked||[]).includes(peer);
+  });
+  $("chats-count").textContent = visible.length;
+  $("chats-empty").classList.toggle("hidden", visible.length>0);
+  if(!visible.length){ list.innerHTML = ""; return; }
+  list.innerHTML = visible.map(r => {
+    const peer = peerOf(r);
+    const name = (r.memberNames && r.memberNames[peer]) || "@" + peer;
+    return `<div class="glass rounded-2xl p-3 flex items-center gap-3 cursor-pointer" data-chat="${esc(r.id)}" data-peer="${esc(peer)}">
+      ${avatarHtml({name:name})}
+      <div class="flex-1 min-w-0">
+        <div class="text-xs font-black text-white truncate">${esc(name)}</div>
+        <div class="chip truncate">${esc(r.lastText||"ابدأ الكلام")}</div>
+      </div>
+      <div class="chip">${timeStr(r.lastTs)}</div>
+    </div>`;
+  }).join("");
+  list.querySelectorAll("[data-chat]").forEach(el => el.onclick = () => openChat(el.dataset.chat, el.dataset.peer));
+}
+function peerOf(chat){
+  const m = chat.members || [];
+  return m.find(x => x !== ME.uid) || "";
+}
+
+/* ===== البحث ===== */
+$("btn-search").onclick = () => { $("search-input").value=""; $("search-result").innerHTML=""; openModal("modal-search"); };
+$("search-input").addEventListener("input", async e => {
+  const u = normName(e.target.value);
+  const box = $("search-result");
+  if(u.length < 2){ box.innerHTML = ""; return; }
+  try{
+    const doc = await db.collection("usernames").doc(u).get();
+    if(!doc.exists){ box.innerHTML = '<div class="chip">مفيش حد بالاسم ده</div>'; return; }
+    const uid = doc.data().uid;
+    if(uid === ME.uid){ box.innerHTML = '<div class="chip">ده انت</div>'; return; }
+    const us = await db.collection("users").doc(uid).get();
+    const uu = us.exists ? us.data() : {username:u, name:"@"+u};
+    box.innerHTML = `<div class="glass rounded-2xl p-3 flex items-center gap-3">
+      ${avatarHtml(uu)}<div class="flex-1"><div class="text-xs font-black text-white">${esc(uu.name||"@"+u)}</div>
+      <div class="chip">@${esc(u)}</div></div>
+      <button class="btn" style="width:auto;padding:8px 14px" id="start-chat">ابدأ محادثة</button></div>`;
+    $("start-chat").onclick = () => { closeModal("modal-search"); startChat(uid, uu); };
+  }catch(err){ box.innerHTML = '<div class="chip text-rose-400">'+esc(err.code||err.message)+'</div>'; }
+});
+
+async function startChat(peerUid, peer){
+  const id = [ME.uid, peerUid].sort().join("_");
+  const ref = db.collection("chats").doc(id);
+  const snap = await ref.get();
+  if(!snap.exists){
+    await ref.set({
+      members: [ME.uid, peerUid],
+      memberNames: {[ME.uid]: ME.name || "@"+ME.username, [peerUid]: peer.name || "@"+peer.username},
+      lastText: "", lastTs: Date.now(), lastFrom: ""
+    });
+  }
+  openChat(id, peerUid);
+}
+
+/* ===== الشات ===== */
+async function openChat(chatId, peerUid){
+  CURRENT = {chatId, peerUid};
+  show("chat-screen");
+  const us = await db.collection("users").doc(peerUid).get();
+  const peer = us.exists ? us.data() : {username: peerUid, name: "@"+peerUid};
+  CURRENT.peer = peer;
+  $("chat-peer-name").textContent = peer.name || "@"+peer.username;
+  $("chat-peer-avatar").outerHTML = avatarHtml(peer).replace('class="avatar"','id="chat-peer-avatar" class="avatar"');
+  $("chat-peer-verified").classList.toggle("hidden", peer.verified !== true);
+  $("chat-peer-status").textContent = peer.online ? "متصل دلوقتي" : (peer.lastSeen ? "آخر ظهور " + timeStr(peer.lastSeen) : "");
+  if(unsubMsgs) unsubMsgs();
+  unsubMsgs = db.collection("chats").doc(chatId).collection("messages")
+    .orderBy("ts","asc").limitToLast(200)
+    .onSnapshot(snap => {
+      const msgs = [];
+      snap.forEach(d => msgs.push(Object.assign({id:d.id}, d.data())));
+      paintMessages(msgs);
+    }, err => toast("مش قادر أجيب الرسائل: " + (err.code||err.message), false));
+  db.collection("chats").doc(chatId).update({["typing."+ME.uid]: 0}).catch(()=>{});
+}
+$("chat-back").onclick = () => { if(unsubMsgs){unsubMsgs();unsubMsgs=null;} CURRENT=null; show("main-screen"); };
+
+function paintMessages(msgs){
+  const box = $("chat-messages");
+  box.innerHTML = msgs.map(m => {
+    const mine = m.from === ME.uid;
+    let inner = "";
+    if(m.kind === "image") inner = `<img src="${esc(m.media)}" style="max-width:220px;border-radius:14px;display:block">`;
+    else if(m.kind === "voice") inner = `<audio controls src="${esc(m.media)}" style="max-width:220px"></audio>`;
+    else inner = esc(m.text||"");
+    return `<div style="display:flex;justify-content:${mine?"flex-start":"flex-end"}">
+      <div class="${mine?"bubble-me":"bubble-peer"}" style="max-width:78%;padding:9px 13px;font-size:13px">
+        ${inner}<div class="msg-time">${timeStr(m.ts)}</div>
+      </div></div>`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+async function pushToPeer(peerUid, text){
+  try{
+    if(window.NativeChat && window.NativeChat.sendPush) window.NativeChat.sendPush(peerUid, ME.name || "@"+ME.username, text);
+  }catch(e){}
+}
+
+async function sendMessage(payload, previewText){
+  if(!CURRENT || !ME) return;
+  const {chatId, peerUid} = CURRENT;
+  const now = Date.now();
+  const msg = Object.assign({from: ME.uid, ts: now, kind: "text"}, payload);
+  try{
+    await db.collection("chats").doc(chatId).collection("messages").add(msg);
+    await db.collection("chats").doc(chatId).update({
+      lastText: previewText || "رسالة", lastTs: now, lastFrom: ME.uid
+    });
+    pushToPeer(peerUid, previewText || "رسالة جديدة");
+  }catch(e){ toast("الرسالة مبعتتش: " + (e.code||e.message), false); }
+}
+
+$("chat-send").onclick = async () => {
+  const text = $("chat-input").value.trim();
+  if(!text) return;
+  $("chat-input").value = "";
+  await sendMessage({text}, text);
+};
+$("chat-input").addEventListener("keydown", e => { if(e.key === "Enter") $("chat-send").click(); });
+
+/* صورة */
+$("btn-image").onclick = () => {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if(!f) return;
+    const img = new Image();
+    const fr = new FileReader();
+    fr.onload = () => {
+      img.onload = () => {
+        const max = 900, scale = Math.min(1, max/Math.max(img.width,img.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width*scale); cv.height = Math.round(img.height*scale);
+        cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+        const data = cv.toDataURL("image/jpeg", 0.7);
+        if(data.length > 900000){ toast("الصورة كبيرة، جرّب واحدة أصغر", false); return; }
+        sendMessage({kind:"image", media:data, text:""}, "صورة");
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(f);
+  };
+  inp.click();
+};
+
+/* صوت */
+let mediaRec = null, chunks = [], recTimer = null, recStart = 0;
+$("btn-voice").onclick = async () => {
+  if(mediaRec){ return; }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRec = new MediaRecorder(stream);
+    chunks = [];
+    mediaRec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+    mediaRec.onstop = async () => {
+      stream.getTracks().forEach(t=>t.stop());
+      const blob = new Blob(chunks, {type:"audio/webm"});
+      const fr = new FileReader();
+      fr.onload = () => sendMessage({kind:"voice", media:fr.result, text:""}, "رسالة صوتية");
+      fr.readAsDataURL(blob);
+      mediaRec = null;
+      clearInterval(recTimer);
+      $("rec-bar").classList.add("hidden");
+    };
+    mediaRec.start();
+    recStart = Date.now();
+    $("rec-bar").classList.remove("hidden");
+    recTimer = setInterval(()=>{
+      const s = Math.floor((Date.now()-recStart)/1000);
+      $("rec-time").textContent = Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
+      if(s >= 120) $("rec-stop").click();
+    }, 500);
+  }catch(e){ toast("مش قادر أسجل صوت: تأكد من إذن المايك", false); }
+};
+$("rec-stop").onclick = () => { if(mediaRec && mediaRec.state !== "inactive") mediaRec.stop(); };
+
+/* حظر */
+$("chat-block").onclick = async () => {
+  if(!CURRENT) return;
+  if(!confirm("تحظر " + ($("chat-peer-name").textContent) + "؟ مش هيبعتلك رسائل تاني.")) return;
+  const blocked = (ME.blocked||[]).slice();
+  if(!blocked.includes(CURRENT.peerUid)) blocked.push(CURRENT.peerUid);
+  await db.collection("users").doc(ME.uid).update({blocked});
+  toast("اتحظر");
+  show("main-screen");
+};
+
+/* ===== البروفايل ===== */
+$("btn-profile").onclick = () => { paintMe(); $("profile-msg").textContent=""; openModal("modal-profile"); };
+$("profile-photo").onchange = e => {
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const img = new Image(), fr = new FileReader();
+  fr.onload = () => {
+    img.onload = () => {
+      const max = 320, scale = Math.min(1, max/Math.max(img.width,img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width*scale); cv.height = Math.round(img.height*scale);
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      const data = cv.toDataURL("image/jpeg", 0.72);
+      db.collection("users").doc(ME.uid).update({avatar:data})
+        .then(()=>{ ME.avatar = data; paintMe(); toast("الصورة اتغيرت"); })
+        .catch(err=>toast("مش قادر أحفظ الصورة: " + (err.code||err.message), false));
+    };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(f);
+};
+$("profile-save").onclick = async () => {
+  const name = $("profile-name").value.trim();
+  const pass = $("profile-pass").value;
+  try{
+    if(name && name !== ME.name) await db.collection("users").doc(ME.uid).update({name});
+    if(pass){
+      if(pass.length < 6){ $("profile-msg").textContent = "كلمة المرور ٦ حروف على الأقل"; return; }
+      await auth.currentUser.updatePassword(pass);
+    }
+    $("profile-msg").textContent = "اتحفظ";
+    toast("اتحفظ");
+  }catch(e){
+    $("profile-msg").textContent = authError(e);
+  }
+};
+
+/* ===== القصص ===== */
+function listenStories(){
+  if(!ME) return;
+  db.collection("stories").doc(ME.uid).get().then(d=>paintStories(d.exists?d.data():{}));
+}
+function paintStories(mine){
+  const strip = $("stories-strip");
+  const items = (mine.items||[]).filter(i => Date.now() - i.ts < 24*3600*1000);
+  strip.innerHTML = `<div class="flex flex-col items-center gap-1" id="my-story">
+      <div class="story-ring" style="padding:2px">${avatarHtml(ME, 44)}</div>
+      <span class="chip">قصتي</span></div>` + (items.length ? items.map(i =>
+      `<div class="flex flex-col items-center gap-1 cursor-pointer" data-story="${esc(i.id)}">
+        <div class="story-ring">${avatarHtml(ME, 44)}</div><span class="chip">${timeStr(i.ts)}</span></div>`).join("") : "");
+  $("my-story").onclick = publishStory;
+  strip.querySelectorAll("[data-story]").forEach(el => el.onclick = () => {
+    const it = items.find(x => x.id === el.dataset.story);
+    if(!it) return;
+    $("story-view").innerHTML = it.media ? `<img src="${esc(it.media)}" style="max-width:100%">` : `<div class="p-6 text-white">${esc(it.text||"")}</div>`;
+    $("story-delete").onclick = async () => {
+      const rest = (mine.items||[]).filter(x => x.id !== it.id);
+      await db.collection("stories").doc(ME.uid).set({items: rest, updatedAt: Date.now()}, {merge:true});
+      closeModal("modal-story"); listenStories(); toast("اتحذفت");
+    };
+    openModal("modal-story");
+  });
+}
+async function publishStory(){
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0]; if(!f) return;
+    const img = new Image(), fr = new FileReader();
+    fr.onload = () => {
+      img.onload = async () => {
+        const max = 800, scale = Math.min(1, max/Math.max(img.width,img.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width*scale); cv.height = Math.round(img.height*scale);
+        cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+        const data = cv.toDataURL("image/jpeg", 0.65);
+        const doc = await db.collection("stories").doc(ME.uid).get();
+        const items = (doc.exists && doc.data().items) || [];
+        items.push({id: String(Date.now()), media: data, ts: Date.now()});
+        await db.collection("stories").doc(ME.uid).set({items, updatedAt: Date.now()}, {merge:true});
+        listenStories(); toast("نزلت القصة");
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(f);
+  };
+  inp.click();
+}
+
+/* ===== تشغيل ===== */
+listenConfig();
+setMode(false);
+document.addEventListener("visibilitychange", () => {
+  if(!document.hidden && ME) db.collection("users").doc(ME.uid).update({lastSeen: Date.now(), online:true}).catch(()=>{});
+});
+window.addEventListener("beforeunload", () => { if(ME) db.collection("users").doc(ME.uid).update({online:false, lastSeen: Date.now()}).catch(()=>{}); });
+</script>
+</body>
+</html>

@@ -25,12 +25,19 @@ class AuthActivity : Activity() {
         super.onCreate(savedInstanceState)
         Ui.loadFonts(this)
         IconSwitch.apply(this, Store.cachedIcon(this))
+        if (Store.cachedUi(this) == "web" && Store.cachedWebUrl(this).isNotBlank()) {
+            startActivity(Intent(this, WebUiActivity::class.java))
+            finish()
+            return
+        }
         if (Store.uid() != null) {
             goMain()
             return
         }
         buildUi()
         Store.configOnce { cfg ->
+            Store.saveUi(this, cfg["ui"])
+            Store.saveWebUrl(this, cfg["webUrl"])
             if (Ui.applyConfig(cfg)) recreate()
         }
     }

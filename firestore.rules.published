@@ -42,11 +42,22 @@ service cloud.firestore {
         allow create: if signedIn()
                       && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members
                       && request.resource.data.from == request.auth.uid
-                      && request.resource.data.text is string
-                      && request.resource.data.text.size() > 0
-                      && request.resource.data.text.size() <= 4000;
+                      && (
+                           (request.resource.data.text is string
+                            && request.resource.data.text.size() > 0
+                            && request.resource.data.text.size() <= 4000)
+                           || (request.resource.data.kind in ['image', 'voice']
+                               && request.resource.data.media is string
+                               && request.resource.data.media.size() > 0
+                               && request.resource.data.media.size() <= 950000)
+                         );
         allow update, delete: if false;
       }
+    }
+
+    match /stories/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
     }
 
     match /config/{doc} {
