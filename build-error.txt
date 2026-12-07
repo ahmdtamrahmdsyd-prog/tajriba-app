@@ -1,8 +1,6 @@
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:125:21 Unresolved reference 'splash'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:126:31 Unresolved reference 'root'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:126:47 Unresolved reference 'splash'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:352:10 Syntax error: Expecting member declaration.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:352:11 Syntax error: Expecting member declaration.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:268:17 Unresolved reference 'hasAsset'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:268:52 Unresolved reference 'online'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:268:86 Unresolved reference 'online'.
 * What went wrong:
 Execution failed for task ':app:compileReleaseKotlin'.
 org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileReleaseKotlin'.
