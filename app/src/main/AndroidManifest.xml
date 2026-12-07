@@ -57,6 +57,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
         <activity-alias
             android:name=".Launcher2"
             android:enabled="false"
@@ -69,6 +70,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
         <activity-alias
             android:name=".Launcher3"
             android:enabled="false"
@@ -81,6 +83,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
         <activity-alias
             android:name=".Launcher4"
             android:enabled="false"
@@ -93,11 +96,64 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
         <activity-alias
             android:name=".Launcher5"
             android:enabled="false"
             android:exported="true"
             android:icon="@drawable/icon_a5"
+            android:label="دردشة"
+            android:targetActivity=".AuthActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".Launcher6"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/icon_a6"
+            android:label="دردشة"
+            android:targetActivity=".AuthActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".Launcher7"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/icon_a7"
+            android:label="دردشة"
+            android:targetActivity=".AuthActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".Launcher8"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/icon_a8"
+            android:label="دردشة"
+            android:targetActivity=".AuthActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".Launcher9"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/icon_a9"
             android:label="دردشة"
             android:targetActivity=".AuthActivity">
             <intent-filter>

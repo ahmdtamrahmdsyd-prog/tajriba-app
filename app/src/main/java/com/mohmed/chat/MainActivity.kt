@@ -44,7 +44,10 @@ class MainActivity : Activity() {
             applyHeader()
             listenChats()
         }
-        Store.listenConfig { cfg -> applyConfig(cfg) }
+        Store.listenConfig { cfg ->
+            Store.cacheIcon(this, cfg["iconKey"])
+            applyConfig(cfg)
+        }
         askNotifications()
         syncToken()
     }

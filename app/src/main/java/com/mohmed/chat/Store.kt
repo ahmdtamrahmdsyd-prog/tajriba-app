@@ -4,6 +4,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import java.security.MessageDigest
 
@@ -62,6 +63,29 @@ object Store {
         return e.message ?: "حصلت مشكلة غير متوقعة"
     }
 
+
+    /** رسالة مفهومة لأخطاء السيرفر بدل ما نلوم النت على طول. */
+    fun serverError(e: Throwable?): String {
+        if (e is FirebaseFirestoreException) {
+            return when (e.code) {
+                FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                    "السيرفر رفض العملية (صلاحيات). لو بتتكرر كلّم الأدمن"
+                FirebaseFirestoreException.Code.UNAVAILABLE ->
+                    "النت واقع أو السيرفر مش متاح، جرّب تاني"
+                FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+                    "لازم تسجل دخول تاني"
+                FirebaseFirestoreException.Code.NOT_FOUND ->
+                    "الحاجة المطلوبة مش موجودة"
+                else -> "مشكلة في السيرفر: " + e.code.name
+            }
+        }
+        val m = e?.message ?: ""
+        if (m.contains("PERMISSION_DENIED")) return "السيرفر رفض العملية (صلاحيات). لو بتتكرر كلّم الأدمن"
+        if (m.contains("UNAVAILABLE") || m.contains("network", true) || m.contains("timeout", true))
+            return "النت واقع أو السيرفر مش متاح، جرّب تاني"
+        return "حصلت مشكلة: " + (if (m.isBlank()) "غير معروفة" else m)
+    }
+
     fun register(rawUser: String, password: String, onDone: (String?) -> Unit) {
         val key = normalize(rawUser)
         if (key.length < 3) { onDone("الاسم قصير، ٣ حروف على الأقل"); return }
@@ -96,12 +120,12 @@ object Store {
                                 db.collection("usernames").document(key)
                                     .set(hashMapOf("uid" to u.uid, "createdAt" to System.currentTimeMillis()))
                                     .addOnSuccessListener { onDone(null) }
-                                    .addOnFailureListener { onDone("اتعمل الحساب بس الاسم مش محجوز، جرّب تاني") }
+                                    .addOnFailureListener { e -> onDone(serverError(e)) }
                             }
-                            .addOnFailureListener { onDone("مشكلة في حفظ البيانات، جرّب تاني") }
+                            .addOnFailureListener { e -> onDone(serverError(e)) }
                     }
             }
-            .addOnFailureListener { onDone("مش قادر أوصل للسيرفر، اتأكد من النت") }
+            .addOnFailureListener { e -> onDone(serverError(e)) }
     }
 
     fun login(rawUser: String, password: String, onDone: (String?) -> Unit) {
@@ -140,9 +164,9 @@ object Store {
                 if (owner == null) { onResult(null, "مفيش حد بالاسم ده"); return@addOnSuccessListener }
                 db.collection("users").document(owner).get()
                     .addOnSuccessListener { d -> onResult(readUser(d), null) }
-                    .addOnFailureListener { onResult(null, "مش قادر أجيب البيانات") }
+                    .addOnFailureListener { e -> onResult(null, serverError(e)) }
             }
-            .addOnFailureListener { onResult(null, "مش قادر أوصل للسيرفر") }
+            .addOnFailureListener { e -> onResult(null, serverError(e)) }
     }
 
     fun chatIdFor(a: String, b: String): String = if (a < b) a + "_" + b else b + "_" + a
@@ -187,7 +211,7 @@ object Store {
                 )
                 onDone(null)
             }
-            .addOnFailureListener { e -> onDone(e.message ?: "الرسالة مبعتتش") }
+            .addOnFailureListener { e -> onDone(serverError(e)) }
     }
 
     fun listenMessages(chatId: String, onData: (List<Map<String, Any?>>) -> Unit) {
@@ -262,4 +286,16 @@ object Store {
             .addOnSuccessListener { d -> onData(if (d.exists()) d.data ?: emptyMap() else emptyMap()) }
             .addOnFailureListener { onData(emptyMap()) }
     }
+
+    /** آخر أيقونة مختارة من السيرفر، محفوظة على الجهاز. */
+    fun cacheIcon(ctx: android.content.Context, key: Any?) {
+        val k = key?.toString()?.trim() ?: "1"
+        ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+            .edit().putString("iconKey", k).apply()
+        IconSwitch.apply(ctx, k)
+    }
+
+    fun cachedIcon(ctx: android.content.Context): String =
+        ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE)
+            .getString("iconKey", "1") ?: "1"
 }

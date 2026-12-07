@@ -24,6 +24,7 @@ class AuthActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Ui.loadFonts(this)
+        IconSwitch.apply(this, Store.cachedIcon(this))
         if (Store.uid() != null) {
             goMain()
             return
