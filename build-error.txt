@@ -1,0 +1,4 @@
+* What went wrong:
+Execution failed for task ':app:validateSigningRelease'.
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:validateSigningRelease'.
+Caused by: org.gradle.api.InvalidUserDataException: Keystore file '/home/runner/work/tajriba-app/tajriba-app/app/app/keystore.jks' not found for signing config 'release'.
