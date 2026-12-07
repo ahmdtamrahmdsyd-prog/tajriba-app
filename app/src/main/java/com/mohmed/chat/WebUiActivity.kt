@@ -155,23 +155,12 @@ class WebUiActivity : Activity() {
                 loadAsset(view)
             }
         }
-        // إطار فوري بلونه واسم التطبيق، بيختفي أول ما الصفحة ترسم.
+        // شاشة البداية: لون التطبيق الغامق بس — من غير أي صورة أو كتابة،
+        // فمفيش حاجة تتقص ومفيش حاجة تتفرج عليها وهي بتحمّل.
         val root = android.widget.FrameLayout(this)
         root.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
-        val splash = android.widget.LinearLayout(this)
-        splash.orientation = android.widget.LinearLayout.VERTICAL
-        splash.gravity = android.view.Gravity.CENTER
-        val appName = android.widget.TextView(this)
-        appName.text = "دردشة"
-        appName.setTextColor(android.graphics.Color.parseColor("#F3F4F6"))
-        appName.textSize = 26f
-        appName.typeface = android.graphics.Typeface.DEFAULT_BOLD
-        val hint = android.widget.TextView(this)
-        hint.text = "المحادثات الفورية"
-        hint.setTextColor(android.graphics.Color.parseColor("#64748B"))
-        hint.textSize = 12f
-        splash.addView(appName)
-        splash.addView(hint)
+        val splash = android.view.View(this)
+        splash.setBackgroundColor(android.graphics.Color.parseColor("#030712"))
         root.addView(splash, android.widget.FrameLayout.LayoutParams(-1, -1))
         root.addView(w, android.widget.FrameLayout.LayoutParams(-1, -1))
         rootView = root
