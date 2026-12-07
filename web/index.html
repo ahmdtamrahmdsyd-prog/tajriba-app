@@ -294,6 +294,14 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyA2k-wSnJ3UjSNSv1amcodfjSNJthu_P6Y",
+            databaseURL: "https://mohmed-e9bc6-default-rtdb.firebaseio.com",
+            projectId: "mohmed-e9bc6",
+            storageBucket: "mohmed-e9bc6.firebasestorage.app"
+        };
+        firebase.initializeApp(firebaseConfig);
+
         /* ============================================================
            طبقة البيانات: Firestore + Auth بدل الـ RTDB القديم.
            نفس المسارات ونفس أسماء الدوال اللي فوق، عشان الشكل مايتغيرش.
@@ -464,16 +472,6 @@
             }
         });
 
-    </script>
-
-    <script>
-        const firebaseConfig = {
-            apiKey: "AIzaSyA2k-wSnJ3UjSNSv1amcodfjSNJthu_P6Y",
-            databaseURL: "https://mohmed-e9bc6-default-rtdb.firebaseio.com",
-            projectId: "mohmed-e9bc6",
-            storageBucket: "mohmed-e9bc6.firebasestorage.app"
-        };
-        firebase.initializeApp(firebaseConfig);
         const db = makeDb();
 
         let currentUser = localStorage.getItem('chat_app_user');
