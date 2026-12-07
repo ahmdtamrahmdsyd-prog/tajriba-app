@@ -74,6 +74,9 @@
     <label for="showSection" style="margin:0">القسم الإضافي ظاهر (showSection)</label>
   </div>
 
+  <label for="imageUrl">رابط صورة (imageUrl)</label>
+  <input id="imageUrl" type="text" value="" placeholder="https://… أو اتركه فاضي" autocomplete="off">
+
   <label for="notifText">نص الإشعار (notifText)</label>
   <input id="notifText" type="text" value="فيه جديد في تجربة" autocomplete="off">
 
@@ -131,6 +134,7 @@ async function loadCurrent() {
       if (hex) { $("color").value = hex; $("colorPicker").value = hex; }
     }
     $("showSection").checked = !!data.showSection;
+    if (typeof data.imageUrl === "string") $("imageUrl").value = data.imageUrl.startsWith("data:") ? "(صورة مرفوعة من التطبيق)" : data.imageUrl;
     if (typeof data.notifText === "string") $("notifText").value = data.notifText;
     $("notifOn").checked = !!data.notifOn;
     if (data.notifEveryMinutes != null) $("notifEveryMinutes").value = String(data.notifEveryMinutes);
@@ -143,11 +147,14 @@ async function loadCurrent() {
 $("save").addEventListener("click", async () => {
   const hex = normalizeHex($("color").value);
   if (!hex) { setStatus("اللون لازم يكون زي 0b7a5b أو #0b7a5b", "err"); return; }
+  const keepImage = $("imageUrl").value.startsWith("(");
   const payload = {
     title: $("title").value.trim() || "بدون عنوان",
     color: hex,
     message: $("message").value,
     showSection: $("showSection").checked,
+    ...(keepImage ? {} : { imageUrl: $("imageUrl").value.trim() }),
+
     notifText: $("notifText").value.trim() || "فيه جديد في تجربة",
     notifOn: $("notifOn").checked,
     notifEveryMinutes: Math.max(1, parseInt($("notifEveryMinutes").value, 10) || 15)
@@ -156,7 +163,7 @@ $("save").addEventListener("click", async () => {
   setStatus("بنحفظ…");
   try {
     const res = await fetch(CONFIG_URL, {
-      method: "PUT",
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
