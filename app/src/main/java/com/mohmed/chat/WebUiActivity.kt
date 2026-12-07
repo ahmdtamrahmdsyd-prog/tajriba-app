@@ -28,6 +28,7 @@ class WebUiActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         pendingChat = intentToChat(intent)
+        IconSwitch.apply(this, Store.cachedIcon(this))
 
         val online = Store.cachedWebUrl(this)
         val cached = File(filesDir, "web/index.html")

@@ -76,6 +76,7 @@
       <p class="text-[11px] text-slate-400">اختَر أيقونة — التطبيق بيغيّرها لوحده من غير تحديث (المستخدم يقفل ويفتح التطبيق).</p>
       <div id="iconGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-3"></div>
       <button id="iconSave" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">حفظ الأيقونة</button>
+      <div class="text-[10px] text-slate-400 leading-5">لو الأيقونة ما اتغيرتش على الشاشة: اقفل التطبيق من قائمة التطبيقات الأخيرة وافتحه تاني. بعض اللانشرات بتحتفظ بالأيقونة القديمة لحد ما تعمل إعادة تشغيل للموبايل أو تشيل الأيقونة من الشاشة الرئيسية وتضيفها تاني.</div>
       <div id="iconMsg" class="text-[11px] font-bold text-emerald-400"></div>
     </section>
 
@@ -290,9 +291,13 @@ $("iconSave").onclick = async () => {
   try{
     await db.collection("config").doc("app").set({iconKey: sel.dataset.icon}, {merge:true});
     CFG.iconKey = sel.dataset.icon;
-    $("iconMsg").textContent = "اتحفظت: أيقونة " + sel.dataset.icon;
-    toast("الأيقونة اتغيرت");
-  }catch(e){ toast("فشل الحفظ: " + (e.code||e.message), false); }
+    $("iconMsg").textContent = "اتحفظت: أيقونة " + sel.dataset.icon + " — اقفل التطبيق وافتحه تاني";
+    toast("الأيقونة اتحفظت، اقفل التطبيق وافتحه تاني");
+  }catch(e){
+    const denied = (e && (e.code === "permission-denied" || String(e.message||"").indexOf("permission") >= 0));
+    $("iconMsg").textContent = denied ? "التغيير ما اتحفظش: حسابك مش أدمن" : "التغيير ما اتحفظش";
+    toast(denied ? "ما اتحفظش: حسابك مش أدمن" : ("فشل الحفظ: " + (e.code||e.message)), false);
+  }
 };
 
 function renderNotice(){

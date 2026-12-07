@@ -41,6 +41,7 @@ class AuthActivity : Activity() {
         }
         buildUi()
         Store.configOnce { cfg ->
+            if (cfg["iconKey"] != null) Store.cacheIcon(this, cfg["iconKey"])
             if (cfg["ui"] != null) Store.saveUi(this, cfg["ui"])
             if (cfg["webUrl"] != null) Store.saveWebUrl(this, cfg["webUrl"])
             if (Store.cachedUi(this).ifBlank { DEFAULT_UI } == "web" &&
