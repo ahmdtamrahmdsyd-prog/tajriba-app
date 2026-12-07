@@ -453,13 +453,15 @@ $("search-input").addEventListener("input", async e => {
 async function startChat(peerUid, peer){
   const id = [ME.uid, peerUid].sort().join("_");
   const ref = db.collection("chats").doc(id);
-  const snap = await ref.get();
-  if(!snap.exists){
+  try{
     await ref.set({
       members: [ME.uid, peerUid],
       memberNames: {[ME.uid]: ME.name || "@"+ME.username, [peerUid]: peer.name || "@"+peer.username},
       lastText: "", lastTs: Date.now(), lastFrom: ""
-    });
+    }, {merge:true});
+  }catch(e){
+    toast("مش قادر أفتح المحادثة: " + (e.code||e.message), false);
+    return;
   }
   openChat(id, peerUid);
 }
