@@ -44,6 +44,18 @@ class MsgService : FirebaseMessagingService() {
             }
             return
         }
+        // مكالمه فائته: إشعار زي واتساب فيه "معاودة الاتصال" و"مراسلة".
+        if (d["type"] == "missed") {
+            val mName = d["fromName"] ?: "مكالمة فائتة"
+            val mAvatar = d["avatar"] ?: ""
+            val mUid = d["fromUid"] ?: ""
+            val mCall = d["callId"] ?: ""
+            pool.execute {
+                val large = loadAvatar(mAvatar, mName)
+                showMissed(mCall, mUid, mName, large)
+            }
+            return
+        }
         if (d["type"] != "msg") return
         val chatId = d["chatId"] ?: return
         // محادثة مكتومة: مفيش إشعار خالص.
@@ -249,9 +261,11 @@ class MsgService : FirebaseMessagingService() {
         val full = PendingIntent.getActivity(this, callId.hashCode() + 3, intent, flags)
         val b = NotificationCompat.Builder(this, "calls")
             .setSmallIcon(R.drawable.ic_notif)
-            .setLargeIcon(large)
+            .setLargeIcon(withBadge(large))
             .setContentTitle(fromName)
-            .setContentText("مكالمة واردة")
+            .setContentText("مكالمة صوتية واردة")
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
@@ -259,6 +273,76 @@ class MsgService : FirebaseMessagingService() {
             .setFullScreenIntent(full, true)
             .setContentIntent(pi)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        try {
+            val rejectIntent = Intent(this, ReplyReceiver::class.java).apply {
+                putExtra("do", "reject")
+                putExtra("call_id", callId)
+                putExtra("notif_id", callId.hashCode())
+            }
+            val rejectPi = PendingIntent.getBroadcast(
+                this, callId.hashCode() + 21, rejectIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            b.addAction(NotificationCompat.Action.Builder(R.drawable.ic_notif, "رفض", rejectPi).build())
+            val ansIntent = Intent(this, OpenActivity::class.java).apply {
+                action = "com.mohmed.chat.OPEN_CALL"
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("call_id", callId)
+                putExtra("answer", "1")
+            }
+            val ansPi = PendingIntent.getActivity(
+                this, callId.hashCode() + 23, ansIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            b.addAction(NotificationCompat.Action.Builder(R.drawable.ic_notif, "الإجابة", ansPi).build())
+        } catch (ignored: Exception) {
+        }
+        try {
+            nm.notify(callId.hashCode(), b.build())
+        } catch (ignored: Exception) {
+        }
+    }
+
+    /** إشعار مكالمه فائته: صورة + اسم + "مكالمة صوتية فائتة" + معاودة الاتصال / مراسلة. */
+    private fun showMissed(callId: String, fromUid: String, fromName: String, large: Bitmap) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel("missed", "مكالمات فائتة", NotificationManager.IMPORTANCE_HIGH)
+            ch.enableVibration(true)
+            nm.createNotificationChannel(ch)
+        }
+        val openChat = Intent(this, OpenActivity::class.java).apply {
+            action = "com.mohmed.chat.OPEN_CHAT"
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("peer_uid", fromUid)
+            putExtra("peer_name", fromName)
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val chatPi = PendingIntent.getActivity(this, callId.hashCode() + 31, openChat, flags)
+        val b = NotificationCompat.Builder(this, "missed")
+            .setSmallIcon(R.drawable.ic_notif)
+            .setLargeIcon(withBadge(large))
+            .setContentTitle(fromName)
+            .setContentText("مكالمة صوتية فائتة")
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
+            .setContentIntent(chatPi)
+        try {
+            val redial = Intent(this, OpenActivity::class.java).apply {
+                action = "com.mohmed.chat.OPEN_CHAT"
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("peer_uid", fromUid)
+                putExtra("peer_name", fromName)
+                putExtra("redial", "1")
+            }
+            val redialPi = PendingIntent.getActivity(this, callId.hashCode() + 33, redial, flags)
+            b.addAction(NotificationCompat.Action.Builder(R.drawable.ic_notif, "معاودة الاتصال", redialPi).build())
+            b.addAction(NotificationCompat.Action.Builder(R.drawable.ic_notif, "مراسلة", chatPi).build())
+        } catch (ignored: Exception) {
+        }
         try {
             nm.notify(callId.hashCode(), b.build())
         } catch (ignored: Exception) {
@@ -276,6 +360,18 @@ class ReplyReceiver : android.content.BroadcastReceiver() {
                 val cid = intent.getStringExtra("chat_id") ?: ""
                 cancelNotif(context, intent.getIntExtra("notif_id", cid.hashCode()))
                 markChatRead(cid, peer)
+                return
+            }
+            if (what == "reject") {
+                val cid = intent.getStringExtra("call_id") ?: ""
+                cancelNotif(context, intent.getIntExtra("notif_id", cid.hashCode()))
+                val open = Intent(context, OpenActivity::class.java).apply {
+                    action = "com.mohmed.chat.OPEN_CALL"
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra("call_id", cid)
+                    putExtra("reject", "1")
+                }
+                context.startActivity(open)
                 return
             }
             if (what == "mute") {
