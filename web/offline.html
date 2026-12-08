@@ -937,6 +937,15 @@
                 var t = pTime ? new Date(pTime).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
                 if (timeEl.textContent !== t) timeEl.textContent = t;
             }
+            try {
+                window.__avCache = window.__avCache || {};
+                var _avKey = String(d.peer || '');
+                if (d.avatar) {
+                    if (window.__avCache[_avKey] !== d.avatar) { window.__avCache[_avKey] = d.avatar; localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); }
+                } else if (d.avatar !== undefined && window.__avCache[_avKey]) {
+                    d.avatar = window.__avCache[_avKey];
+                }
+            } catch (e) {}
             if (avEl && d.avatar === undefined && !avEl.getAttribute('data-av')) d.avatar = '';
             if (d.avatar !== undefined && avEl && avEl.getAttribute('data-av') !== String(d.avatar || '')) {
                 avEl.setAttribute('data-av', String(d.avatar || ''));
@@ -1094,6 +1103,7 @@
 (function () {
     try {
         var me = JSON.parse(localStorage.getItem('me_cache_v1') || 'null') || {};
+        try { window.__avCache = JSON.parse(localStorage.getItem('av_cache_v1') || '{}') || {}; } catch (e) { window.__avCache = {}; }
         var av = me.avatar || localStorage.getItem('me_avatar_v1') || '';
         if (me.name) {
             var nm = document.getElementById('my-display-username');
@@ -2526,6 +2536,17 @@
                     badgeEl.classList.add('hidden');
                 }
 
+                try {
+                    window.__avCache = window.__avCache || {};
+                    var _hp = String(peer);
+                    var _hav = data.avatar || window.__avCache[_hp] || '';
+                    if (data.avatar && window.__avCache[_hp] !== data.avatar) { window.__avCache[_hp] = data.avatar; localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); }
+                    var _hEl = document.getElementById('chat-peer-avatar');
+                    if (_hEl && !_hEl.querySelector('i') && _hav && (_hEl.getAttribute('data-av') || '') !== _hav) {
+                        _hEl.setAttribute('data-av', _hav);
+                        _hEl.innerHTML = '<img src="' + _hav + '" class="w-full h-full object-cover">';
+                    }
+                } catch (e) {}
                 window.__peerPresence = window.__peerPresence || {};
                 window.__peerPresence[peer] = data;
                 window.__openPeer = peer;
