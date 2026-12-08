@@ -1419,6 +1419,7 @@
             }
         }
         function showAuth() {
+            try { if (window.__closeAllLayers) window.__closeAllLayers(); } catch (e) {}
             document.getElementById('main-chat-app').classList.add('hidden');
             document.getElementById('auth-screen').classList.remove('hidden');
             const lp = document.getElementById('login-pass'); if (lp) lp.value = '';
@@ -3141,6 +3142,11 @@
                 return true;
             }
             return false;
+        };
+        window.__closeAllLayers = function () {
+            var list = __layerList();
+            for (var i = list.length - 1; i >= 0; i--) { __layerClose(list[i]); }
+            return list.length;
         };
         try {
             var __layerMO = new MutationObserver(function () { __layerSyncSoon(); });
