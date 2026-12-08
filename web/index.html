@@ -237,7 +237,7 @@
                     <input type="password" id="login-pass" required placeholder="كلمة المرور" autocomplete="current-password">
                     <i class="fa-solid fa-lock"></i>
                 </div>
-                <button type="submit" class="ap-submit">دخول المنصة</button>
+                <button type="submit" class="ap-submit">دخول الدردشة</button>
             </form>
 
             <form id="register-form" onsubmit="handleRegister(event)" class="ap-form hidden">
@@ -1382,6 +1382,12 @@
             const lp = document.getElementById('login-pass'); if (lp) lp.value = '';
             const rp = document.getElementById('reg-pass'); if (rp) rp.value = '';
             const rc = document.getElementById('reg-confirm-pass'); if (rc) rc.value = '';
+            try {
+                var _sb1 = document.querySelector('#login-form .ap-submit');
+                if (_sb1) { _sb1.textContent = 'دخول الدردشة'; _sb1.disabled = false; _sb1.style.opacity = ''; }
+                var _sb2 = document.querySelector('#register-form .ap-submit');
+                if (_sb2) { _sb2.textContent = 'إنشاء الحساب'; _sb2.disabled = false; _sb2.style.opacity = ''; }
+            } catch (e) {}
         }
 
         /* لو الإدارة مسحت الحساب: أي جلسة مفتوحة تقفل في نفس اللحظة وترجع لشاشة الدخول */
@@ -1535,6 +1541,10 @@
 
         async function handleLogin(e) {
             e.preventDefault();
+            const _sb = e.target ? e.target.querySelector('.ap-submit') : null;
+            const _orig = _sb ? _sb.textContent : '';
+            const _reset = function () { if (_sb) { _sb.textContent = _orig; _sb.disabled = false; _sb.style.opacity = ''; } };
+            if (_sb) { _sb.textContent = 'جاري الدخول إلى الحساب 👌'; _sb.disabled = true; _sb.style.opacity = '.85'; }
             let u = document.getElementById('login-user').value;
             u = formatUsername(u);
             const p = document.getElementById('login-pass').value;
@@ -1545,6 +1555,7 @@
                     await AUTH.signOut();
                     showAuth();
                     alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
+                    _reset();
                     return;
                 }
                 localStorage.setItem('chat_app_user', u);
@@ -1557,22 +1568,27 @@
                 else if (c === 'auth/too-many-requests') m = 'محاولات كتير، استنى شوية وجرّب تاني';
                 else if (c === 'auth/user-disabled') m = 'الحساب ده متوقف';
                 else if (c === 'auth/invalid-email') m = 'اسم المستخدم مش مقبول، استخدم حروف إنجليزي أو أرقام';
+                _reset();
                 alert(m);
             }
         }
 
         async function handleRegister(e) {
             e.preventDefault();
+            const _sb = e.target ? e.target.querySelector('.ap-submit') : null;
+            const _orig = _sb ? _sb.textContent : '';
+            const _reset = function () { if (_sb) { _sb.textContent = _orig; _sb.disabled = false; _sb.style.opacity = ''; } };
+            if (_sb) { _sb.textContent = 'جاري إنشاء الحساب 👌'; _sb.disabled = true; _sb.style.opacity = '.85'; }
             let u = document.getElementById('reg-user').value;
             u = formatUsername(u);
             const p = document.getElementById('reg-pass').value;
             const cp = document.getElementById('reg-confirm-pass').value;
-            if (p !== cp) { alert('كلمتا المرور غير متطابقتين'); return; }
+            if (p !== cp) { alert('كلمتا المرور غير متطابقتين'); _reset(); return; }
 
             const key = u.replace(/^@/, '').toLowerCase();
-            if (!/^[a-z0-9._]{3,20}$/.test(key)) { alert('الاسم بحروف إنجليزي صغيرة أو أرقام أو . أو _ (٣ لـ ٢٠)'); return; }
+            if (!/^[a-z0-9._]{3,20}$/.test(key)) { alert('الاسم بحروف إنجليزي صغيرة أو أرقام أو . أو _ (٣ لـ ٢٠)'); _reset(); return; }
             const taken = await FS.collection('usernames').doc(key).get();
-            if (taken.exists) { alert('اسم المستخدم مستخدم مسبقاً'); return; }
+            if (taken.exists) { alert('اسم المستخدم مستخدم مسبقاً'); _reset(); return; }
 
             try {
                 const email = emailForUser_sync(key);
@@ -1584,6 +1600,7 @@
                 currentUser = u;
                 showApp();
             } catch (err) {
+                _reset();
                 alert(err && err.code === 'auth/email-already-in-use' ? 'اسم المستخدم مستخدم مسبقاً' : ('مش قادر أعمل الحساب: ' + (err && err.message ? err.message : err)));
             }
         }
