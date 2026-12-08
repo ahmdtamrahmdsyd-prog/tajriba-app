@@ -1,34 +1,60 @@
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:89:46 Unresolved reference 'fallBack'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:115:34 Unresolved reference 'Bridge'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:127:24 Unresolved reference 'openChooser'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:135:36 Unresolved reference 'hasAudioPermission'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:214:9 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:217:13 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:287:99 Unresolved reference 'fallBack'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:306:28 Unresolved reference 'prefs'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:324:36 Unresolved reference 'prefs'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:324:79 Cannot infer type for this parameter. Please specify it explicitly.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:368:32 Unresolved reference 'prefs'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:385:21 Unresolved reference 'prefs'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:385:21 Argument type mismatch: actual type is 'T', but 'K' was expected.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:385:64 Cannot infer type for this parameter. Please specify it explicitly.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:407:13 Unresolved reference 'fallBack'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:416:13 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:417:37 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:417:69 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:439:13 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:440:13 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:441:17 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:488:14 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:488:37 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:495:9 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:495:33 Cannot infer type for this parameter. Please specify it explicitly.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:499:17 Unresolved reference 'AppLock'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:1110:2 Missing return statement.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:1111:1 Syntax error: Expecting '"'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/WebUiActivity.kt:1111:1 Syntax error: Incorrect template entry: org.jetbrains.kotlin.com.intellij.lang.impl.PsiBuilderImpl$ErrorItem@7982e81e.
-* What went wrong:
-Execution failed for task ':app:compileReleaseKotlin'.
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileReleaseKotlin'.
-Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilation error. See log for more details
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:67:27 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:67:48 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:70:29 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:71:21 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:79:28 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:79:49 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:81:29 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:85:28 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:85:49 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:87:29 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:91:25 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:91:46 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:93:55 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:94:54 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:95:24 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:95:63 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:96:23 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:102:20 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:106:22 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:142:13 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:142:34 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:145:33 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:147:26 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:148:28 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:150:13 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:150:34 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:152:59 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:153:44 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:154:28 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:156:18 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:163:9 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:166:43 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:166:68 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:167:12 Unresolved reference 'leftMargin'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:167:25 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:168:12 Unresolved reference 'topMargin'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:168:24 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/CallsScreen.kt:172:53 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:62:27 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:62:48 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:64:56 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:65:54 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:66:24 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:70:21 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:74:21 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:78:22 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:86:30 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:86:51 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:88:24 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:94:24 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:98:22 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:111:29 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:111:50 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:112:18 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:118:27 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:118:48 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:120:46 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:121:24 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:122:18 Unresolved reference 'NativeStyle'.
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/MediaConfirmScreen.kt:131:43 Unresolved reference 'NativeStyle'.
