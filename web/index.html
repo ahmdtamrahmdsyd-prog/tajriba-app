@@ -942,6 +942,20 @@
             var ht2 = document.getElementById('my-header-avatar-initial');
             if (ht2) ht2.textContent = String(me.name).replace('@', '').charAt(0).toUpperCase();
         }
+        // verified badge painted from cache before any network call
+        try {
+            var _mvk = 'me_ver_' + (me.name || '');
+            var _mv = (localStorage.getItem(_mvk) === '1') || (me.verified === true && localStorage.getItem(_mvk) !== '0');
+            if (_mv) {
+                var _vb = document.getElementById('my-verify-badge-header');
+                if (_vb) {
+                    _vb.setAttribute('data-v', '1');
+                    _vb.innerHTML = '<span class="inline-flex items-center justify-center text-sky-400 text-xs ml-1 relative" title="حساب موثق"><i class="fa-solid fa-award text-sm"></i><i class="fa-solid fa-check text-[8px] text-white absolute"></i></span>';
+                    _vb.classList.remove('hidden');
+                }
+                window.__meVerifiedCache = true;
+            }
+        } catch (e) {}
         var list = [];
         try { list = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || []; } catch (e) { list = []; }
         var box = document.getElementById('chats-list');
@@ -1353,7 +1367,7 @@
                 el.classList.remove('hidden');
                 return;
             }
-            if (_verifiedSticky && !fromServer) return;
+            if ((_verifiedSticky || window.__meVerifiedCache === true) && !fromServer) return;
             if (el.getAttribute('data-v') !== '1') { el.setAttribute('data-v', '0'); return; }
             // الإخفاء بعد مهلة قصيرة: لو الحالة رجعت "موثق" بسرعة مايحصلش رفة
             _verifyHideTimer = setTimeout(function () {
@@ -1495,6 +1509,10 @@
                     } catch (e2) {}
                 }
                 var _fromSrv = !(snap.metadata && snap.metadata.fromCache);
+                try {
+                    if (uData.verified === true) localStorage.setItem('me_ver_' + cleanName(currentUser), '1');
+                    else if (snap.exists() && _fromSrv) { localStorage.setItem('me_ver_' + cleanName(currentUser), '0'); window.__meVerifiedCache = false; }
+                } catch (e) {}
                 if (uData.verified === true) applyMyVerifyBadge(true, _fromSrv);
                 else if (snap.exists()) applyMyVerifyBadge(false, _fromSrv);
             });
