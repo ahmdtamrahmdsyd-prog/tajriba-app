@@ -37,7 +37,7 @@ class AuthActivity : Activity() {
             return
         }
         // الواجهة الافتراضية هي صفحة التصميم، من غير أي إعداد من السيرفر.
-        val uiMode = Store.cachedUi(this).ifBlank { DEFAULT_UI }
+        val uiMode = "native"
         val pageUrl = Store.cachedWebUrl(this).ifBlank { DEFAULT_WEB_URL }
         if (uiMode == "web" && pageUrl.isNotBlank()) {
             Store.saveUi(this, uiMode)
@@ -60,7 +60,7 @@ class AuthActivity : Activity() {
             if (cfg["iconKey"] != null) Store.cacheIcon(this, cfg["iconKey"])
             if (cfg["ui"] != null) Store.saveUi(this, cfg["ui"])
             if (cfg["webUrl"] != null) Store.saveWebUrl(this, cfg["webUrl"])
-            if (Store.cachedUi(this).ifBlank { DEFAULT_UI } == "web" &&
+            if ("native" == "web" &&
                 Store.cachedWebUrl(this).ifBlank { DEFAULT_WEB_URL }.isNotBlank()) {
                 startActivity(Intent(this, WebUiActivity::class.java))
                 finish()
@@ -71,7 +71,7 @@ class AuthActivity : Activity() {
     }
 
     private fun goMain() {
-        startActivity(Intent(this, MainActivity::class.java))
+        startActivity(Intent(this, NativeShellActivity::class.java))
         finish()
     }
 

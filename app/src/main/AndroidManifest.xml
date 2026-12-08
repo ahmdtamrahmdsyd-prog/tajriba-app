@@ -238,5 +238,5 @@
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_notif" />
         <receiver android:name=".ReplyReceiver" android:exported="false" />
-    </application>
+    <activity android:name=".NativeShellActivity" android:exported="false" /></application>
 </manifest>
