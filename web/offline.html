@@ -522,6 +522,24 @@
         #del-modal .dm-btn{flex:1 1 0;padding:11px 0;border-radius:14px;font-size:13px;font-weight:800;cursor:pointer;border:1px solid transparent}
         #del-modal .dm-cancel{background:rgba(148,163,184,.10);border-color:rgba(148,163,184,.18);color:#cbd5e1}
         #del-modal .dm-ok{background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.45);color:#fb7185}
+        #clear-modal{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(2,6,23,.72);backdrop-filter:blur(3px)}
+        #clear-modal.hidden{display:none}
+        #clear-modal .dm-card{width:100%;max-width:310px;border-radius:22px;background:#0b1220;border:1px solid rgba(148,163,184,.16);box-shadow:0 24px 60px rgba(0,0,0,.55);padding:20px 18px 14px}
+        #clear-modal .dm-title{font-size:14px;font-weight:800;color:#eef2f7;text-align:center;line-height:1.9;margin:0 0 16px}
+        #clear-modal .dm-sub{display:block;margin-top:8px;font-size:11px;font-weight:600;color:#94a3b8;line-height:1.9}
+        #clear-modal .dm-actions{display:flex;gap:10px}
+        #clear-modal .dm-btn{flex:1 1 0;padding:11px 0;border-radius:14px;font-size:13px;font-weight:800;cursor:pointer;border:1px solid transparent}
+        #clear-modal .dm-cancel{background:rgba(148,163,184,.10);border-color:rgba(148,163,184,.18);color:#cbd5e1}
+        #clear-modal .dm-ok{background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.45);color:#fb7185}
+        #chat-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;z-index:1;pointer-events:none}
+        #chat-empty.ce-off{display:none!important}
+        #chat-empty .ce-icon{width:64px;height:64px;border-radius:20px;background:rgba(30,41,59,.55);border:1px solid rgba(71,85,105,.5);display:flex;align-items:center;justify-content:center;color:#64748b;font-size:24px}
+        #chat-empty .ce-title{color:#94a3b8;font-size:13px;font-weight:800;margin:0}
+        #chat-empty .ce-sub{color:#64748b;font-size:11px;font-weight:600;margin:0}
+        #chat-room-header{flex-wrap:nowrap}
+        #chat-room-header > div:first-child{min-width:0;flex:1 1 auto;overflow:hidden}
+        #chat-room-header > div:last-child{flex:0 0 auto;flex-wrap:nowrap;gap:4px}
+        #chat-peer-name{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         #chats-list .chat-delbtn{width:30px;height:30px;border-radius:10px;border:1px solid rgba(148,163,184,.16);background:rgba(148,163,184,.06);color:#8b97a8;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;flex:0 0 30px;transition:background .15s ease,color .15s ease,border-color .15s ease}
         #chats-list .chat-delbtn:active{background:rgba(244,63,94,.18);border-color:rgba(244,63,94,.45);color:#fb7185}
         #chats-list .chat-del-chip{width:34px;height:34px}
@@ -645,12 +663,18 @@
                 <button onclick="startCall(activePeer)" title="مكالمة" class="w-8 h-8 bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-[11px] rounded-xl cursor-pointer hover:bg-emerald-900/40 transition-all flex items-center justify-center"><i class="fa-solid fa-phone"></i></button>
                 <button onclick="openThemeModal()" title="السمات" class="w-8 h-8 bg-slate-900/80 border border-slate-700 text-blue-400 text-[11px] rounded-xl cursor-pointer hover:bg-slate-800 transition-all flex items-center justify-center"><i class="fa-solid fa-palette"></i></button>
                 <button onclick="toggleBlock()" id="block-btn" title="حظر" class="w-8 h-8 bg-rose-950/60 border border-rose-900/60 text-rose-400 text-[11px] rounded-xl cursor-pointer hover:bg-rose-900/40 transition-all flex items-center justify-center"><i class="fa-solid fa-ban"></i></button>
+                <button onclick="askClear(activePeer)" id="clear-btn" title="مسح المحادثة" class="w-8 h-8 bg-amber-950/60 border border-amber-900/60 text-amber-400 text-[11px] rounded-xl cursor-pointer hover:bg-amber-900/40 transition-all flex items-center justify-center"><i class="fa-solid fa-broom"></i></button>
             </div>
         </header>
 
         <!-- خلفية ورسائل الشات -->
         <div id="chat-messages-container" class="flex-1 flex flex-col overflow-hidden relative bg-[#030712] bg-cover bg-center">
             <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 flex flex-col z-10"></div>
+            <div id="chat-empty" class="ce-off">
+                <div class="ce-icon"><i class="fa-regular fa-comment-dots"></i></div>
+                <p class="ce-title">لا توجد رسائل</p>
+                <p class="ce-sub">المحادثة فاضية — اكتب أول رسالة</p>
+            </div>
         </div>
 
         <!-- شريط التسجيل الصوتي -->
@@ -2982,6 +3006,7 @@
                 });
                 container.innerHTML = html;
                 window.__msgKeys = _nowKeys;
+                try { var _ce = document.getElementById('chat-empty'); if (_ce) _ce.classList.toggle('ce-off', _orderedKeys.length > 0); } catch (e) {}
                 container.scrollTop = container.scrollHeight;
                 // تعليم المقروء بعد الرسم — عشان أي كتابة تفشل ما توقفش عرض الرسائل
                 // وبنسجّل وقت القراءة على الجهاز كمان، عشان العدّاد ما يفضلش عالق لو الكتابة على السيرفر اترفضت
@@ -3759,6 +3784,53 @@
             var el = document.getElementById('chat-room-screen');
             if (el && !el.classList.contains('hidden')) { hideChatRoom(); }
         });
+        var __pendingPeers = {};
+        var DELETED = {};
+        try { DELETED = JSON.parse(localStorage.getItem('chat_deleted_v1') || '{}') || {}; } catch (e) { DELETED = {}; }
+        function _saveDeleted() { try { localStorage.setItem('chat_deleted_v1', JSON.stringify(DELETED)); } catch (e) {} }
+        function _forgetDeleted(peer) {
+            try {
+                delete DELETED[peer];
+                _saveDeleted();
+                db.ref('chat_deleted/' + currentUser + '/' + peer).remove();
+            } catch (e) {}
+        }
+        // الصف الممسوح بيفضل ممسوح لحد ما الطرف التاني يكتب حاجة جديدة
+        var __forgetQ = {}, __forgetTimer = null;
+        function isDeletedRow(peer, item) {
+            var m = DELETED[peer];
+            if (!m) return false;
+            var t = (item && item.time !== undefined && item.time !== null) ? safeTime(item.time) : null;
+            var lm = item ? (item.lastMsg || '') : '';
+            if (t !== null && (t !== Number(m.t) || lm !== (m.m || ''))) {
+                __forgetQ[peer] = 1;
+                if (!__forgetTimer) __forgetTimer = setTimeout(function () {
+                    __forgetTimer = null;
+                    var q = __forgetQ;
+                    __forgetQ = {};
+                    Object.keys(q).forEach(function (pp) { _forgetDeleted(pp); });
+                }, 60);
+                return false;
+            }
+            return true;
+        }
+        window.isDeletedRow = isDeletedRow;
+        function loadDeletedMarks() {
+            try {
+                db.ref('chat_deleted/' + currentUser).on('value', function (s) {
+                    var v = s.val() || {};
+                    var changed = false;
+                    Object.keys(v).forEach(function (pp) {
+                        var r = v[pp];
+                        if (!r || typeof r !== 'object') return;
+                        if (!DELETED[pp]) { DELETED[pp] = r; changed = true; }
+                    });
+                    if (changed) _saveDeleted();
+                    if (window.__chatSnapList) { try { applyChatList(window.__chatSnapList); } catch (e) {} }
+                });
+            } catch (e) {}
+        }
+        window.loadDeletedMarks = loadDeletedMarks;
                 function loadChatsList() {
             const container0 = document.getElementById('chats-list');
             // ١) رسم فوري من آخر نسخة محفوظة على الجهاز قبل ما الشبكة ترد (زي واتساب)
@@ -3772,6 +3844,7 @@
                 }
             }
             // ٢) بعد كده بنستمع للتغييرات وبنحدّث الصف اللي اتغير بس
+            loadDeletedMarks();
             db.ref(`chat_user_lists/${currentUser}`).on('value', snap => {
                 window.__chatSnapList = snap.val() || {};
                 applyChatList(window.__chatSnapList);
@@ -3779,7 +3852,18 @@
         }
 
         // محادثة واحدة لكل حساب: بنحوّل كل أشكال المعرّف (@name / name / uid) لصف واحد بالاسم الصح
+        var __aclTimer = null, __aclPending = null;
         function applyChatList(list) {
+            __aclPending = list;
+            if (__aclTimer) return;
+            __aclTimer = setTimeout(function () {
+                __aclTimer = null;
+                var _l = __aclPending;
+                __aclPending = null;
+                try { __applyChatList(_l); } catch (e) {}
+            }, 120);
+        }
+        function __applyChatList(list) {
             const container = document.getElementById('chats-list');
             if (!container) return;
             const keys = Object.keys(list || {});
@@ -3795,11 +3879,12 @@
                 if (looksLikeUid(raw)) {
                     const uid = raw.replace(/^@/, '');
                     const known = UID2NAME[uid];
-                    if (!known) { resolveUidToName(uid); return; }   // مستنيين نعرف صاحب المعرّف
+                    if (!known) { __pendingPeers[peer] = 1; resolveUidToName(uid); return; }   // مستنيين نعرف صاحب المعرّف
                     peer = known;
                 }
                 if (window.__isMePeer && window.__isMePeer(peer)) return;   // نفسه مش محادثة
                 const t = safeTime(item.time);
+                if (isDeletedRow(peer, { time: t, lastMsg: item.lastMsg || '' })) return;   // صف اتمسح: مايرجعش لوحده
                 if (!map[peer]) map[peer] = { peer: peer, lastMsg: item.lastMsg || '', time: t };
                 else {
                     if (t > map[peer].time) { map[peer].time = t; if (item.lastMsg) map[peer].lastMsg = item.lastMsg; }
@@ -3840,7 +3925,10 @@
             });
             Array.prototype.slice.call(container.querySelectorAll('[data-peer]')).forEach(el => {
                 const p = el.getAttribute('data-peer');
-                if(!p || !map[p]) el.remove();
+                if(!p) { el.remove(); return; }
+                if(map[p]) { delete __pendingPeers[p]; return; }
+                if(__pendingPeers[p]) return;   // معرّف لسه بيتحل: ما نشيلش الصف ونرجّعه تاني
+                el.remove();
             });
             reorderChatRows();
             container.setAttribute('data-painted','1');
@@ -3865,6 +3953,7 @@
         function paintChatRow(peer, d){
             const container = document.getElementById('chats-list');
             if(!container) return null;
+            if (isDeletedRow(peer, d || {})) { const _ex = chatRowEl(peer); if (_ex) _ex.remove(); return null; }
             let wrap = chatRowEl(peer);
             if(!wrap){
                 // قبل ما نحط الصف الحقيقي: نشيل أي صف كاش لنفس الشخص (كان بيطلع صف تحت الصف)
@@ -4136,12 +4225,81 @@
         function deleteChat(peer) { askDelete(peer); }   // أي نداء قديم يعدي على المودال
         function deleteChatNow(peer) {
             {
+                var _it = null;
+                try { _it = (window.__chatSnapList && window.__chatSnapList[peer]) || null; } catch (e) {}
+                DELETED[peer] = {
+                    t: _it ? safeTime(_it.time) : Date.now(),
+                    m: _it ? (_it.lastMsg || '') : '',
+                    at: Date.now()
+                };
+                _saveDeleted();
+                try { db.ref('chat_deleted/' + currentUser + '/' + peer).set(DELETED[peer]); } catch (e) {}
                 db.ref(`chat_user_lists/${currentUser}/${peer}`).remove();
                 const w = chatRowEl(peer);
                 if(w) w.remove();
                 delete CHAT_ROWS[peer];
+                // الصف يتشال من النسخة المحفوظة كمان، عشان ما يرجعش في الرسم الأول
+                try {
+                    var _arr = JSON.parse(localStorage.getItem(CHAT_LIST_CACHE_KEY) || '[]') || [];
+                    var _out = _arr.filter(function (c) { return !c || canonPeer(c.peer) !== canonPeer(peer); });
+                    localStorage.setItem(CHAT_LIST_CACHE_KEY, JSON.stringify(_out));
+                } catch (e) {}
             }
         }
+        var __clearPeer = null;
+        function _blankRowPreview(peer) {
+            try {
+                var row = chatRowEl(peer);
+                if (row) { var ls = row.querySelector('.chat-last'); if (ls) ls.textContent = ''; }
+            } catch (e) {}
+            try {
+                var arr = JSON.parse(localStorage.getItem(CHAT_LIST_CACHE_KEY) || '[]') || [];
+                var changed = false;
+                arr.forEach(function (it) { if (it && canonPeer(it.peer) === canonPeer(peer)) { it.lastMsg = ''; changed = true; } });
+                if (changed) localStorage.setItem(CHAT_LIST_CACHE_KEY, JSON.stringify(arr));
+            } catch (e) {}
+        }
+        function askClear(peer) {
+            __clearPeer = peer;
+            var m = document.getElementById('clear-modal');
+            if (!m) return;
+            var ok = document.getElementById('cm-ok');
+            var cancel = document.getElementById('cm-cancel');
+            if (cancel) cancel.onclick = function () { __clearPeer = null; m.classList.add('hidden'); };
+            if (ok) ok.onclick = function () { var p = __clearPeer; __clearPeer = null; m.classList.add('hidden'); if (p) clearChatNow(p); };
+            m.classList.remove('hidden');
+        }
+        window.askClear = askClear;
+        function clearChatNow(peer) {
+            if (!peer) return;
+            var chatId = getChatId(currentUser, peer);
+            var ref = db.ref('chat_messages/' + chatId + '/msgs');
+            function done() {
+                _blankRowPreview(peer);
+                try { db.ref('chat_user_lists/' + currentUser + '/' + peer).update({ lastMsg: '', time: Date.now() }); } catch (e) {}
+                try { db.ref('chat_user_lists/' + peer + '/' + currentUser).update({ lastMsg: '', time: Date.now() }); } catch (e) {}
+            }
+            try { ref.remove().then(done).catch(function () { _clearEach(ref, done); }); }
+            catch (e) { _clearEach(ref, done); }
+            try {
+                var box = document.getElementById('chat-messages');
+                if (box) box.innerHTML = '';
+                window.__msgKeys = {};
+                var ce = document.getElementById('chat-empty');
+                if (ce) ce.classList.remove('ce-off');
+            } catch (e) {}
+        }
+        function _clearEach(ref, done) {
+            try {
+                ref.once('value').then(function (s) {
+                    var v = s.val() || {};
+                    var keys = Object.keys(v);
+                    var jobs = keys.map(function (k) { return ref.child(k).remove().catch(function () {}); });
+                    Promise.all(jobs).then(done).catch(done);
+                }).catch(done);
+            } catch (e) { done(); }
+        }
+        window.clearChatNow = clearChatNow;
                 function openThemeModal() {
             document.getElementById('theme-modal').classList.remove('hidden');
             try { paintThemeHero(); markThemeTiles(); } catch (e) {}
@@ -4704,8 +4862,17 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v196</div>
+<div id="build-tag">v197</div>
 
+<div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
+  <div class="dm-card">
+    <p class="dm-title">مسح كل رسائل المحادثة؟<span class="dm-sub">هيتمسح كل الكلام من عندك بس. الطرف التاني بيفضل عنده نسخته زي ما هي، ومش هينفع ترجّع اللي عندك.</span></p>
+    <div class="dm-actions">
+      <button type="button" class="dm-btn dm-cancel" id="cm-cancel">إلغاء</button>
+      <button type="button" class="dm-btn dm-ok" id="cm-ok">حسنا</button>
+    </div>
+  </div>
+</div>
 <div id="del-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
     <p class="dm-title">حذف المحادثة من القائمة؟</p>
