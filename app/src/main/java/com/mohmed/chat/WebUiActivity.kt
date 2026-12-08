@@ -90,6 +90,12 @@ class WebUiActivity : Activity() {
 
         val w = WebView(this)
         web = w
+        // منع مدير كلمات المرور (Google Autofill) من عرض نافذة حفظ كلمة المرور جوه التطبيق
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                w.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+            }
+        } catch (ignored: Exception) {}
         // نخلي محرّك الويب شغّال وهو في الخلفية، فالعودة للتطبيق تبقى فورية.
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26) {
@@ -108,6 +114,7 @@ class WebUiActivity : Activity() {
             defaultTextEncodingName = "UTF-8"
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            try { saveFormData = false } catch (ignored: Exception) {}
         }
         w.layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -145,7 +152,7 @@ class WebUiActivity : Activity() {
                 super.onPageCommitVisible(view, url)
                 // الأصل إن الصفحة تقول pageReady بعد ما القايمه تترسم.
                 // ولو نسخة صفحه قديمه ما نادتش، نشيل الشاشة بعد أول رسم بشويه.
-                try { rootView?.postDelayed({ hideSplash() }, 700) } catch (ignored: Exception) {}
+                try { rootView?.postDelayed({ hideSplash() }, 3500) } catch (ignored: Exception) {}
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -334,7 +341,7 @@ class WebUiActivity : Activity() {
         try {
             val sp = splashView ?: return
             val rt = rootView ?: return
-            sp.animate().alpha(0f).setDuration(140).withEndAction {
+            sp.animate().alpha(0f).setDuration(300).withEndAction {
                 try { rt.removeView(sp) } catch (ignored: Exception) {}
             }.start()
         } catch (ignored: Exception) {}
@@ -539,7 +546,7 @@ class WebUiActivity : Activity() {
         if (i == null) return ""
         var chatId = i.getStringExtra("chat_id") ?: ""
         if (chatId.isBlank()) chatId = i.getStringExtra("peer_uid") ?: ""
-        if (chatId.isBlank()) return """"
+        if (chatId.isBlank()) return ""
         return JSONObject()
             .put("chatId", chatId)
             .put("peerUid", i.getStringExtra("peer_uid") ?: "")

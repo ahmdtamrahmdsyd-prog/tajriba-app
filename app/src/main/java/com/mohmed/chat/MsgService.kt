@@ -141,9 +141,12 @@ class MsgService : FirebaseMessagingService() {
     private fun show(chatId: String, fromUid: String, fromName: String, text: String, large: Bitmap) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel("messages", "الرسائل", NotificationManager.IMPORTANCE_HIGH)
+            val ch = NotificationChannel("messages2", "الرسائل", NotificationManager.IMPORTANCE_HIGH)
             ch.enableVibration(true)
+            ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             nm.createNotificationChannel(ch)
+            // القناة القديمة "messages" ممكن تكون أهميتها اتخفضت على الجهاز، فبنشيلها.
+            try { nm.deleteNotificationChannel("messages") } catch (ignored: Exception) {}
         }
 
         val intent = Intent(this, OpenActivity::class.java).apply {
@@ -156,7 +159,7 @@ class MsgService : FirebaseMessagingService() {
         val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val pi = PendingIntent.getActivity(this, chatId.hashCode(), intent, piFlags)
 
-        val builder = NotificationCompat.Builder(this, "messages")
+        val builder = NotificationCompat.Builder(this, "messages2")
             .setSmallIcon(R.drawable.ic_notif)
             .setLargeIcon(withBadge(large))
             .setContentTitle(fromName)
@@ -256,8 +259,16 @@ class MsgService : FirebaseMessagingService() {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("call_id", callId)
         }
+        // الضغط على إشعار المكالمه بيفتح شات اللي رن على طول، زي واتساب.
+        val chatIntent = Intent(this, OpenActivity::class.java).apply {
+            action = "com.mohmed.chat.OPEN_CHAT"
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("call_id", callId)
+            putExtra("peer_uid", fromName)
+            putExtra("peer_name", fromName)
+        }
         val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val pi = PendingIntent.getActivity(this, callId.hashCode(), intent, piFlags)
+        val pi = PendingIntent.getActivity(this, callId.hashCode(), chatIntent, piFlags)
         val full = PendingIntent.getActivity(this, callId.hashCode() + 3, intent, piFlags)
         val b = NotificationCompat.Builder(this, "calls")
             .setSmallIcon(R.drawable.ic_notif)
@@ -311,10 +322,11 @@ class MsgService : FirebaseMessagingService() {
             ch.enableVibration(true)
             nm.createNotificationChannel(ch)
         }
+        val peerForChat = if (fromUid.isBlank()) fromName else fromUid
         val openChat = Intent(this, OpenActivity::class.java).apply {
             action = "com.mohmed.chat.OPEN_CHAT"
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("peer_uid", fromUid)
+            putExtra("peer_uid", peerForChat)
             putExtra("peer_name", fromName)
         }
         val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

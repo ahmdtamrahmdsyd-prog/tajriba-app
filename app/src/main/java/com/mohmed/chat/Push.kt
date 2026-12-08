@@ -121,7 +121,7 @@ object Push {
                     .apply { if (avatar.isNotBlank()) put("image", avatar) }
                 val android = JSONObject()
                     .put("priority", "high")
-                    .put("notification", JSONObject().put("channel_id", "messages"))
+                    .put("notification", JSONObject().put("channel_id", "messages2"))
                 val message = JSONObject()
                     .put("token", targetToken)
                     .put("data", data)
