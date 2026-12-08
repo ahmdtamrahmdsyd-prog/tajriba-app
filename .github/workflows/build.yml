@@ -142,7 +142,8 @@ jobs:
       - name: Save build log on failure
         if: failure()
         run: |
-          grep -E "e: file|error:|What went wrong|Execution failed|Caused by|Unresolved|Type mismatch|Cannot" /tmp/build.log | head -60 > build-error.txt || true
+          echo "run ${{ github.run_number }} $(date -u)" > build-error.txt
+          grep -E "e: file|error:|What went wrong|Execution failed|Caused by|Unresolved|Type mismatch|Cannot" /tmp/build.log | head -60 >> build-error.txt || true
           if [ ! -s build-error.txt ]; then tail -60 /tmp/build.log > build-error.txt; fi
           git config user.name instinct
           git config user.email instinct@users.noreply.github.com
