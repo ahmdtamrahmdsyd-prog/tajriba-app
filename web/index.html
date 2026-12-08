@@ -791,7 +791,7 @@
                 window.__avCache = window.__avCache || {};
                 var _avKey = String(d.peer || '');
                 if (d.avatar) {
-                    if (window.__avCache[_avKey] !== d.avatar) { window.__avCache[_avKey] = d.avatar; localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); }
+                    if (window.__avCache[_avKey] !== d.avatar) { window.__avCache[_avKey] = d.avatar; try { localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); } catch (e9) { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0) localStorage.removeItem(k); }); localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); } catch (e8) {} } }
                 } else if (d.avatar !== undefined && window.__avCache[_avKey]) {
                     d.avatar = window.__avCache[_avKey];
                 }
@@ -824,7 +824,7 @@
                 var ht = document.getElementById('my-header-avatar-initial');
                 // الصوره محفوظه لوحدها كمان، فمش بتضيع لو حصل تحديث فاضي من السيرفر.
                 var cachedAv = me.avatar || '';
-                if (!cachedAv) { try { cachedAv = localStorage.getItem('me_avatar_v1') || ''; } catch (e) {} }
+                if (!cachedAv) { try { cachedAv = window.__readMeAvatar ? window.__readMeAvatar() : ''; } catch (e) {} }
                 if (cachedAv && hi && ht) {
                     hi.src = cachedAv; hi.classList.remove('hidden'); ht.classList.add('hidden');
                     var mi = document.getElementById('modal-avatar-img');
@@ -934,11 +934,33 @@
 /* رسم فوري من الكاش: بيشتغل قبل أي اتصال بالسيرفر، عشان الاسم والصوره والقائمه يظهروا من أول لحظه. */
 (function () {
     try {
+        try {
+            if (localStorage.getItem('me_av_v2') !== '1') {
+                localStorage.removeItem('me_avatar_v1');
+                var _pmc = JSON.parse(localStorage.getItem('me_cache_v1') || 'null');
+                if (_pmc && _pmc.avatar) { delete _pmc.avatar; localStorage.setItem('me_cache_v1', JSON.stringify(_pmc)); }
+                localStorage.setItem('me_av_v2', '1');
+            }
+        } catch (e) {}
         var _cu = localStorage.getItem('chat_app_user');
         var me = JSON.parse(localStorage.getItem('me_cache_v1') || 'null') || {};
         if (_cu && me.name && String(_cu).replace(/^@+/, '') !== String(me.name).replace(/^@+/, '')) { me = {}; }
         try { window.__avCache = JSON.parse(localStorage.getItem('av_cache_v1') || '{}') || {}; } catch (e) { window.__avCache = {}; }
-        var av = me.avatar || localStorage.getItem('me_avatar_v1') || '';
+        window.__readMeAvatar = function () {
+            try {
+                var cu = String(localStorage.getItem('chat_app_user') || '').replace(/^@+/, '');
+                var v = JSON.parse(localStorage.getItem('me_avatar_v1') || 'null');
+                if (v && v.d && v.n && cu && String(v.n).replace(/^@+/, '') === cu) return v.d;
+            } catch (e) {}
+            return '';
+        };
+        window.__saveMeAvatar = function (d) {
+            try {
+                var cu = String(localStorage.getItem('chat_app_user') || '').replace(/^@+/, '');
+                localStorage.setItem('me_avatar_v1', JSON.stringify({ n: cu, d: String(d || '') }));
+            } catch (e) {}
+        };
+        var av = me.avatar || window.__readMeAvatar();
         if (me.name) {
             var nm = document.getElementById('my-display-username');
             if (nm) nm.textContent = me.name;
@@ -1507,18 +1529,19 @@
                 if (!keptAvatar) {
                     try {
                         const prevMe = JSON.parse(localStorage.getItem('me_cache_v1') || 'null');
-                        keptAvatar = (prevMe && prevMe.avatar) || localStorage.getItem('me_avatar_v1') || '';
+                        const _pn = prevMe && prevMe.name ? String(prevMe.name).replace(/^@+/, '') : '';
+                        keptAvatar = (_pn && _pn === cleanName(currentUser) && prevMe.avatar) || (window.__readMeAvatar ? window.__readMeAvatar() : '');
                     } catch (e) {}
                 }
                 updateAvatarUI(keptAvatar, currentUser);
                 try {
-                    if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
+                    if (uData.avatar && window.__saveMeAvatar) window.__saveMeAvatar(uData.avatar);
                     localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: _verVal }));
                 } catch (e) {
                     // لو التخزين اتملى بكاش الرسايل القديم، نفضّيه ونحاول تاني.
                     try {
                         Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0) localStorage.removeItem(k); });
-                        if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
+                        if (uData.avatar && window.__saveMeAvatar) window.__saveMeAvatar(uData.avatar);
                         localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: _verVal }));
                     } catch (e2) {}
                 }
@@ -2374,7 +2397,7 @@
                     window.__avCache = window.__avCache || {};
                     var _hp = String(peer);
                     var _hav = data.avatar || window.__avCache[_hp] || '';
-                    if (data.avatar && window.__avCache[_hp] !== data.avatar) { window.__avCache[_hp] = data.avatar; localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); }
+                    if (data.avatar && window.__avCache[_hp] !== data.avatar) { window.__avCache[_hp] = data.avatar; try { localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); } catch (e9) { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0) localStorage.removeItem(k); }); localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); } catch (e8) {} } }
                     var _hEl = document.getElementById('chat-peer-avatar');
                     if (_hEl && !_hEl.querySelector('i') && _hav && (_hEl.getAttribute('data-av') || '') !== _hav) {
                         _hEl.setAttribute('data-av', _hav);
