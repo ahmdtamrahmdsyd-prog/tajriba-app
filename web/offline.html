@@ -1522,6 +1522,7 @@
 
         var _verifyHideTimer = null;
         var _verifiedSticky = false;
+        var _badgeBootAt = Date.now();
         function applyMyVerifyBadge(state, fromServer) {
             var el = document.getElementById('my-verify-badge-header');
             if (!el) return;
@@ -1536,6 +1537,7 @@
                 return;
             }
             if ((_verifiedSticky || window.__meVerifiedCache === true) && !fromServer) return;
+            if ((Date.now() - _badgeBootAt) < 5000) return;
             if (el.getAttribute('data-v') !== '1') { el.setAttribute('data-v', '0'); return; }
             // الإخفاء بعد مهلة قصيرة: لو الحالة رجعت "موثق" بسرعة مايحصلش رفة
             _verifyHideTimer = setTimeout(function () {
