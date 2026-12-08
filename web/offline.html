@@ -3060,54 +3060,93 @@
             if (history.state && history.state.chat) { try { history.back(); return; } catch(e) {} }
             hideChatRoom();
         }
-        /* ===== زر الرجوع: يقفل أعلى نافذة مفتوحة الأول، والشات بس لما مفيش حاجة مفتوحة ===== */
-        var __panelPushed = 0, __panelSwallow = 0;
-        var __PANEL_IDS = ['chat-media-confirm-modal', 'profile-modal', 'story-modal', 'theme-modal', 'new-chat-modal', 'emoji-panel'];
-        function __panelIsOpen(id) {
-            var el = document.getElementById(id);
-            if (!el) return false;
-            if (el.classList.contains('hidden')) return false;
-            if (el.style && el.style.display === 'none') return false;
+        /* ===== زر الرجوع زي واتساب: يقفل أعلى طبقة مفتوحة، وأي نافذة جديدة تتظبط لوحدها ===== */
+        var __layerPushed = 0, __layerSwallow = 0, __layerTimer = 0;
+        var __layerDeny = { 'auth-screen': 1, 'call-screen': 1, 'chat-room-screen': 1 };
+        var __layerKnown = {
+            'profile-modal': 'closeProfileModal',
+            'story-modal': 'closeStoryModal',
+            'theme-modal': 'closeThemeModal',
+            'new-chat-modal': 'closeNewChatModal',
+            'chat-media-confirm-modal': 'cancelChatMedia'
+        };
+        function __layerVisible(el) {
+            if (!el || el.nodeType !== 1) return false;
+            if (el.classList && el.classList.contains('hidden')) return false;
+            var cs = null;
+            try { cs = window.getComputedStyle(el); } catch (e) { return false; }
+            if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
+            if (el.offsetWidth === 0 && el.offsetHeight === 0) return false;
             return true;
         }
-        function __panelOpenCount() {
-            var n = 0;
-            for (var i = 0; i < __PANEL_IDS.length; i++) { if (__panelIsOpen(__PANEL_IDS[i])) n++; }
-            return n;
-        }
-        function __panelSync() {
+        function __layerList() {
+            var found = [], seen = {};
+            function add(el) {
+                if (!el || !el.id || seen[el.id]) return;
+                if (__layerDeny[el.id]) return;
+                if (!__layerVisible(el)) return;
+                seen[el.id] = 1;
+                found.push(el);
+            }
+            var sel = '[id$="modal"],[id$="Modal"],[id$="sheet"],[id$="Sheet"],[id$="panel"],[id$="Panel"],[id$="dialog"],[id$="Dialog"],[id$="overlay"],[id$="drawer"],[id$="popup"],[id$="screen"],[id$="page"]';
+            try { var a = document.querySelectorAll(sel); for (var i = 0; i < a.length; i++) add(a[i]); } catch (e) {}
             try {
-                var n = __panelOpenCount();
-                while (__panelPushed < n) {
-                    try { history.pushState({ panel: 1 }, '', location.pathname + location.search + location.hash); __panelPushed++; } catch (e) { break; }
+                var b = document.querySelectorAll('div[class*="fixed"]');
+                for (var j = 0; j < b.length; j++) {
+                    var el = b[j];
+                    if (!el.id) continue;
+                    if (el.offsetWidth < window.innerWidth * 0.6 || el.offsetHeight < window.innerHeight * 0.5) continue;
+                    add(el);
                 }
-                while (__panelPushed > n && __panelPushed > 0) {
-                    __panelPushed--; __panelSwallow++;
-                    try { history.back(); } catch (e) { __panelSwallow--; break; }
+            } catch (e) {}
+            found.sort(function (x, y) {
+                var zx = parseInt(window.getComputedStyle(x).zIndex, 10); if (isNaN(zx)) zx = 0;
+                var zy = parseInt(window.getComputedStyle(y).zIndex, 10); if (isNaN(zy)) zy = 0;
+                if (zx !== zy) return zx - zy;
+                return (x.compareDocumentPosition(y) & 4) ? -1 : 1;
+            });
+            return found;
+        }
+        function __layerSync() {
+            __layerTimer = 0;
+            try {
+                var n = __layerList().length;
+                while (__layerPushed < n) {
+                    try { history.pushState({ layer: 1 }, '', location.pathname + location.search + location.hash); __layerPushed++; } catch (e) { break; }
+                }
+                while (__layerPushed > n && __layerPushed > 0) {
+                    __layerPushed--; __layerSwallow++;
+                    try { history.back(); } catch (e) { __layerSwallow--; break; }
                 }
             } catch (e) {}
         }
-        function __panelSyncSoon() { setTimeout(__panelSync, 0); }
-        function __closeTopPanel() {
-            if (__panelIsOpen('chat-media-confirm-modal')) { try { cancelChatMedia(); } catch (e) {} return true; }
-            if (__panelIsOpen('profile-modal')) { try { closeProfileModal(); } catch (e) {} return true; }
-            if (__panelIsOpen('story-modal')) { try { closeStoryModal(); } catch (e) {} return true; }
-            if (__panelIsOpen('theme-modal')) { try { closeThemeModal(); } catch (e) {} return true; }
-            if (__panelIsOpen('new-chat-modal')) { try { closeNewChatModal(); } catch (e) {} return true; }
-            if (__panelIsOpen('emoji-panel')) { var p = document.getElementById('emoji-panel'); if (p) p.classList.add('hidden'); return true; }
+        function __layerSyncSoon() { if (__layerTimer) return; __layerTimer = setTimeout(__layerSync, 100); }
+        function __layerClose(el) {
+            if (!el) return false;
+            var fn = __layerKnown[el.id];
+            if (fn && typeof window[fn] === 'function') { try { window[fn](); return true; } catch (e) {} }
+            var btn = null;
+            try { btn = el.querySelector('[onclick*="lose"], [onclick*="غلق"], [aria-label*="close"], [aria-label*="إغلاق"], .close'); } catch (e) {}
+            if (btn) { try { btn.click(); return true; } catch (e) {} }
+            try { el.classList.add('hidden'); return true; } catch (e) {}
             return false;
         }
         window.__backTopPanel = function () {
-            if (__panelSwallow > 0) { __panelSwallow--; return true; }
-            if (__panelOpenCount() > 0) {
-                if (__panelPushed > 0) __panelPushed--;
-                __closeTopPanel();
-                __panelSyncSoon();
+            if (__layerSwallow > 0) { __layerSwallow--; return true; }
+            var list = __layerList();
+            if (list.length) {
+                if (__layerPushed > 0) __layerPushed--;
+                __layerClose(list[list.length - 1]);
+                __layerSyncSoon();
                 return true;
             }
             return false;
         };
-        try { setInterval(__panelSync, 700); } catch (e) {}
+        try {
+            var __layerMO = new MutationObserver(function () { __layerSyncSoon(); });
+            __layerMO.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
+        } catch (e) {}
+        try { setInterval(function () { if (__layerList().length !== __layerPushed) __layerSync(); }, 900); } catch (e) {}
         window.addEventListener('popstate', function(){
             if (window.__backTopPanel && window.__backTopPanel()) return;
             var el = document.getElementById('chat-room-screen');
@@ -3543,7 +3582,6 @@
                 loadEmojiData(function(){ if(EMOJI_MODE==='emoji') openEmojiCat('smile'); });
                 try{ emojiBtnEl('chat-msg-input').blur(); }catch(e){}
             } else { p.classList.add('hidden'); }
-            __panelSyncSoon();
         }
         function emojiTab(mode){
             EMOJI_MODE = mode;
