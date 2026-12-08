@@ -176,7 +176,8 @@
         var seen = '';
         try { seen = localStorage.getItem('__pageV') || ''; } catch (e) {}
         try { localStorage.setItem('__pageV', v); } catch (e) {}
-        if (!seen || seen === v) return;
+        if (seen === v) return;
+        if (navigator.onLine === false) return;
         location.replace(base + 'web/index.html?v=' + encodeURIComponent(v));
       })
       .catch(function () {});
