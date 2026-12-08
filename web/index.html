@@ -44,7 +44,8 @@
       .then(function (j) {
         var v = j && j.v;
         if (!v) return retry();
-        var url = BASE + 'web/offline.html?v=' + encodeURIComponent(v);
+        var f = (j.file && /^[A-Za-z0-9._-]+\.html$/.test(j.file)) ? j.file : 'offline.html';
+        var url = BASE + 'web/' + f + '?v=' + encodeURIComponent(v);
         if (ready(v)) { location.replace(url); return; }   // اتأكدنا منها قبل كده — نروح على طول
         return fetch(url + '&cb=' + Date.now(), { cache: 'no-store' })
           .then(function (r) { if (!r.ok) throw new Error('not-ready'); return r.text(); })
