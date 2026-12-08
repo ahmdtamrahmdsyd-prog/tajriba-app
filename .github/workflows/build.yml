@@ -83,6 +83,10 @@ jobs:
           tr -d ' \n\r\t' < "$f" | base64 -d | tar xzf - -C /tmp/fixp
           cp /tmp/fixp/*.kt app/src/main/java/com/mohmed/chat/
           rm -rf app/src/main/assets/web
+          sed -i 's#</application>#<service android:name=".CallService" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="call_signalling" /></service><receiver android:name=".BootReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver></application>#' app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" /><application#' app/src/main/AndroidManifest.xml
+          grep -q 'CallService' app/src/main/AndroidManifest.xml
+          test -f app/src/main/java/com/mohmed/chat/CallService.kt
           grep -q "LIVE_URL" app/src/main/java/com/mohmed/chat/WebUiActivity.kt
           sed -i 's/android:value="messages2"/android:value="chat_v3"/g' app/src/main/AndroidManifest.xml
           grep -q 'chat_v3' app/src/main/AndroidManifest.xml
