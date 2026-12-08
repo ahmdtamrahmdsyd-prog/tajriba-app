@@ -146,21 +146,18 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyA2k-wSnJ3UjSNSv1amcodfjSNJthu_P6Y",
   authDomain: "mohmed-e9bc6.firebaseapp.com",
   projectId: "mohmed-e9bc6",
   storageBucket: "mohmed-e9bc6.firebasestorage.app",
-  databaseURL: "https://mohmed-e9bc6-default-rtdb.firebaseio.com",
   messagingSenderId: "356929992041",
   appId: "1:356929992041:android:8a32a40a39e5a7b1f839f8"
 };
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-const rtdb = firebase.database();
 const DOMAIN = "chat.mohmed.app";
 
 const $ = id => document.getElementById(id);
@@ -358,26 +355,6 @@ async function userAction(act, uid, on, uname){
         try{ await db.collection("chat_user_lists").doc("@" + uname).delete(); }catch(e){}
         try{ await db.collection("chat_stories").doc("@" + uname).delete(); }catch(e){}
         try{ await db.collection("tokens").doc(uid).delete(); }catch(e){}
-      }
-      // المحادثات نفسها في قاعدة الوقت الحقيقي: صفوف الناس + الرسايل + الصورة
-      if(uname){
-        const handle = '@' + String(uname).replace(/^@/, '');
-        try{
-          const snap = await rtdb.ref('chat_user_lists').once('value');
-          const all = snap.val() || {};
-          const jobs = [];
-          Object.keys(all).forEach(function(user){
-            const list = all[user] || {};
-            if(!list[handle]) return;
-            jobs.push(rtdb.ref('chat_user_lists/' + user + '/' + handle).remove());
-            const chatId = (String(user) < handle) ? (user + '_' + handle) : (handle + '_' + user);
-            jobs.push(rtdb.ref('chat_messages/' + chatId).remove());
-            jobs.push(rtdb.ref('chat_themes/' + chatId).remove());
-          });
-          jobs.push(rtdb.ref('chat_user_lists/' + handle).remove());
-          jobs.push(rtdb.ref('chat_users/' + handle).remove());
-          await Promise.all(jobs);
-        }catch(e){ toast('محادثات قاعدة الوقت الحقيقي: ' + (e.code || e.message), false); }
       }
       try{ await ref.delete(); }catch(e){}
       // نشيل الصف من الشاشة في نفس اللحظة
