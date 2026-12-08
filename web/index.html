@@ -2451,7 +2451,7 @@
                 if (_unseenKeys.length) {
                     setTimeout(function () {
                         _unseenKeys.forEach(function (k) {
-                            try { db.ref('chat_messages/' + chatId + '/msgs/' + k).update({ seen: true, seenAt: Date.now() }); } catch (e) {}
+                            try { if (!window.__seenTried) window.__seenTried = {}; if (window.__seenTried[k]) return; window.__seenTried[k] = 1; db.ref('chat_messages/' + chatId + '/msgs/' + k).update({ seen: true }); } catch (e) {}
                         });
                     }, 350);
                 }
@@ -3458,7 +3458,7 @@
             db.ref('chat_messages/' + chatId + '/msgs').on('value', mSnap => {
                 const msgs = mSnap.val() || {};
                 let unread = 0;
-                Object.keys(msgs).forEach(k => { if(msgs[k].sender !== currentUser && !msgs[k].seen) unread++; });
+                Object.keys(msgs).forEach(k => { var _m = msgs[k]; var _s = (_m.seen === true || _m.seen === 'true' || !!_m.seenAt || !!_m.readAt); if(_m.sender !== currentUser && !_s) unread++; });
                 paintChatRow(peer, { unread: unread });
             });
         }
