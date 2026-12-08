@@ -1253,6 +1253,35 @@
         // شاشة البداية بقت في الصفحه: نفس لون التطبيق + الأيقونه المختاره.
         // بتظهر فورًا، وبتتشال أول ما القايمه تترسم.
         var boot = document.getElementById('boot-splash');
+        // حراس مستقلين: بيقفلوا شاشة البداية حتى لو كل حاجة تانية على الصفحة وقعت
+        (function bootWatchdog() {
+            function hide(tag) {
+                try { if (window.__hideBoot) window.__hideBoot(); } catch (e) {}
+                try { window.__bootWatchdog = tag; } catch (e) {}
+            }
+            setTimeout(function () { hide('5s'); bootStallCard(); }, 5000);
+            setTimeout(function () { hide('9s'); bootStallCard(); }, 9000);
+        })();
+        function bootStallCard() {
+            try {
+                if (window.__bootReadyDone) return;
+                var box = document.getElementById('chats-list');
+                if (!box) return;
+                if (box.querySelector('.chat-row-inner')) return;
+                if (box.querySelector('#boot-stall')) return;
+                box.setAttribute('data-painted', '1');
+                box.innerHTML = '<div class="empty" id="boot-stall"><div class="empty-ic"><i class="fa-solid fa-triangle-exclamation"></i></div><h3>مش قادرين نحمّل المحادثات</h3><p>النت أو السيرفر مأخر الاستجابة. جرّب تحمّل القائمة تاني.</p><button onclick="window.__retryList()"><i class="fa-solid fa-rotate-right"></i> حاول تاني</button></div>';
+            } catch (e) {}
+        }
+        window.__retryList = function () {
+            try {
+                var box = document.getElementById('chats-list');
+                if (box) { box.innerHTML = ''; box.removeAttribute('data-painted'); }
+                window.__bootReadyDone = false;
+                if (window.loadChatsList) window.loadChatsList();
+                setTimeout(function () { if (window.__bootWhenPaintReady) window.__bootWhenPaintReady(); }, 1500);
+            } catch (e) {}
+        };
         var bootImg = document.getElementById('boot-splash-icon');
         var inApp = false;
         try { inApp = !!(window.NativeChat && typeof window.NativeChat.pageReady === 'function'); } catch (e) {}
@@ -1285,6 +1314,7 @@
             function finish() {
                 if (done) return;
                 done = true;
+                try { window.__bootReadyDone = true; } catch (e) {}
                 try { if (window.NativeChat && typeof window.NativeChat.pageReady === 'function') window.NativeChat.pageReady(); } catch (e) {}
                 try { if (window.__splash) window.__splash(3, 100); } catch (e) {}
             }
@@ -3856,10 +3886,15 @@
             }
             // ٢) بعد كده بنستمع للتغييرات وبنحدّث الصف اللي اتغير بس
             loadDeletedMarks();
-            db.ref(`chat_user_lists/${currentUser}`).on('value', snap => {
-                window.__chatSnapList = snap.val() || {};
-                applyChatList(window.__chatSnapList);
-            });
+            try {
+                db.ref(`chat_user_lists/${currentUser}`).on('value', snap => {
+                    window.__chatSnapList = snap.val() || {};
+                    applyChatList(window.__chatSnapList);
+                });
+            } catch (e) {
+                try { if (window.__bootWhenPaintReady) window.__bootWhenPaintReady(); } catch (_) {}
+                try { bootStallCard(); } catch (_) {}
+            }
         }
 
         // محادثة واحدة لكل حساب: بنحوّل كل أشكال المعرّف (@name / name / uid) لصف واحد بالاسم الصح
