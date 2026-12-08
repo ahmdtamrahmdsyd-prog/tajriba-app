@@ -81,7 +81,9 @@ jobs:
           test -n "$f"
           mkdir -p /tmp/fixp
           tr -d ' \n\r\t' < "$f" | base64 -d | tar xzf - -C /tmp/fixp
-          for n in Notif Notifier CallWatch MsgService App; do cp /tmp/fixp/$n.kt app/src/main/java/com/mohmed/chat/$n.kt; done
+          cp /tmp/fixp/*.kt app/src/main/java/com/mohmed/chat/
+          rm -rf app/src/main/assets/web
+          grep -q "LIVE_URL" app/src/main/java/com/mohmed/chat/WebUiActivity.kt
           sed -i 's/android:value="messages2"/android:value="chat_v3"/g' app/src/main/AndroidManifest.xml
           grep -q 'chat_v3' app/src/main/AndroidManifest.xml
           grep -q 'NativeShellActivity' app/src/main/AndroidManifest.xml
