@@ -1102,7 +1102,9 @@
 /* رسم فوري من الكاش: بيشتغل قبل أي اتصال بالسيرفر، عشان الاسم والصوره والقائمه يظهروا من أول لحظه. */
 (function () {
     try {
+        var _cu = localStorage.getItem('chat_app_user');
         var me = JSON.parse(localStorage.getItem('me_cache_v1') || 'null') || {};
+        if (_cu && me.name && String(_cu).replace(/^@+/, '') !== String(me.name).replace(/^@+/, '')) { me = {}; }
         try { window.__avCache = JSON.parse(localStorage.getItem('av_cache_v1') || '{}') || {}; } catch (e) { window.__avCache = {}; }
         var av = me.avatar || localStorage.getItem('me_avatar_v1') || '';
         if (me.name) {
@@ -3853,6 +3855,15 @@
 
         function logout() {
             try { AUTH.signOut(); } catch(e){}
+            try {
+                localStorage.removeItem('me_cache_v1');
+                localStorage.removeItem('me_avatar_v1');
+                localStorage.removeItem('chat_list_cache_v1');
+                localStorage.removeItem('av_cache_v1');
+                Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0 || k.indexOf('me_ver_') === 0) localStorage.removeItem(k); });
+                window.__avCache = {};
+                window.__meVerifiedCache = false;
+            } catch (e) {}
             localStorage.removeItem('chat_app_user');
             currentUser = null;
             activePeer = null;
