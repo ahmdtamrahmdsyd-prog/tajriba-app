@@ -1,6 +1,4 @@
-run 175 Tue Dec  8 07:53:05 UTC 2026
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/11-ThemeScreen.kt:194:29 Unresolved reference 'pat_gold'.
-e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/11-ThemeScreen.kt:195:32 Unresolved reference 'pat_dark'.
+run 177 Tue Dec  8 07:56:02 UTC 2026
 e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/6-NativeStyle.kt:60:51 Unresolved reference 'font'.
 e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/6-NativeStyle.kt:74:32 Unresolved reference 'font'.
 e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/nativeui/6-NativeStyle.kt:75:32 Unresolved reference 'font'.
