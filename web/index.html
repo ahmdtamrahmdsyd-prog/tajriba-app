@@ -98,6 +98,65 @@
         #emoji-grid button { display:flex; align-items:center; justify-content:center; width:100%; height:38px; padding:0; border-radius:8px; background:transparent; border:0; line-height:1; }
         #emoji-grid button:active { background:#1e293b; }
         #emoji-cats button { border:0; }
+        /* ===== شكل فقاعات الرسائل ===== */
+        #chat-messages{padding:14px 12px 16px;display:flex;flex-direction:column;gap:0}
+        #chat-messages > * + *{margin-top:0}
+        .msg-row{margin-top:3px;padding:0 2px;display:flex;width:100%}
+        .msg-row.grp-start{margin-top:12px}
+        .bub{position:relative;max-width:80%;min-width:0;padding:10px 13px 7px;border-radius:20px;font-size:13.5px;line-height:1.75;font-weight:500;word-break:break-word}
+        .bub p{margin:0}
+        .bub img,.bub video{display:block;border-radius:14px}
+        .bub.me{background:linear-gradient(135deg,#9b6bfb 0%,#7c3aed 48%,#5b21b6 100%);color:#fff;border:1px solid rgba(216,180,254,.34);border-radius:20px 20px 6px 20px;box-shadow:0 10px 24px -12px rgba(124,58,237,.95),inset 0 1px 0 rgba(255,255,255,.20)}
+        .bub.peer{background:linear-gradient(180deg,#1b1e24 0%,#14171b 100%);color:#e9eef7;border:1px solid rgba(148,163,184,.16);border-radius:20px 20px 20px 6px;box-shadow:0 10px 24px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.05)}
+        .msg-row.me:not(.grp-start) .bub.me{border-top-right-radius:8px}
+        .msg-row.peer:not(.grp-start) .bub.peer{border-top-left-radius:8px}
+        .bub .meta{margin-top:5px;gap:5px;font-size:9.5px;font-weight:800;letter-spacing:.2px}
+        .bub.me .meta{color:rgba(245,243,255,.9)}
+        .bub.peer .meta{color:rgba(148,163,184,.92)}
+        .bub.me .meta .tk-seen{color:#53bdeb}
+        .bub.me .meta .fa-check{color:rgba(255,255,255,.78)}
+        .bub.peer .meta .tk-seen{color:#c4b5fd}
+        .bub.me .vn-btn{background:#fff;color:#6d28d9}
+        .bub.me .vn-bar{background:#ede9fe}
+        .bub.peer .vn-bar{background:#a78bfa}
+        /* ===== نافذة سمة الدردشة والخلفيات ===== */
+        #theme-modal .th-card{width:100%;max-width:430px;max-height:92vh;display:flex;flex-direction:column;border-radius:28px;background:linear-gradient(180deg,rgba(22,28,48,.97),rgba(9,12,24,.985));border:1px solid rgba(148,163,184,.16);box-shadow:0 40px 80px -30px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden;animation:apIn .35s cubic-bezier(.22,1,.36,1) both}
+        .th-head{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;padding:17px 56px 14px;border-bottom:1px solid rgba(148,163,184,.12);background:radial-gradient(120% 150% at 50% -50%,rgba(124,58,237,.38),transparent 62%)}
+        .th-ico{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-size:12px;box-shadow:0 8px 18px -8px rgba(124,58,237,.95);flex:0 0 auto}
+        .th-title{margin:0;font-size:14px;font-weight:900;color:#fff;white-space:nowrap}
+        .th-x{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:10px;border:1px solid rgba(148,163,184,.18);background:rgba(15,23,42,.7);color:#94a3b8;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.2s}
+        .th-x:active{transform:translateY(-50%) scale(.94)}
+        .th-scroll{padding:14px 14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+        .th-hero{position:relative;height:98px;border-radius:18px;overflow:hidden;border:1px solid rgba(148,163,184,.16);box-shadow:inset 0 0 40px rgba(0,0,0,.4)}
+        .th-hero-pat{position:absolute;inset:0;background-color:#030712;background-repeat:repeat;background-position:center;background-size:150px 150px,cover}
+        .th-hb{position:absolute;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+        .th-hb.peer{width:104px;height:26px;border-radius:12px 12px 12px 4px;background:rgba(20,24,32,.94);border:1px solid rgba(148,163,184,.2);top:14px;left:14px}
+        .th-hb.me{width:92px;height:26px;border-radius:12px 12px 4px 12px;background:linear-gradient(135deg,#9b6bfb,#6d28d9);top:50px;right:16px;box-shadow:0 8px 18px -8px rgba(124,58,237,.9)}
+        .th-hero-tag{position:absolute;top:8px;right:9px;font-size:8.5px;font-weight:800;color:#c4b5fd;background:rgba(2,6,23,.62);border:1px solid rgba(148,163,184,.2);padding:2px 8px;border-radius:999px}
+        .th-sub{margin:0;font-size:11px;font-weight:700;color:#94a3b8;text-align:center;line-height:1.9}
+        .th-upload{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:16px;border:1px dashed rgba(139,92,246,.55);background:linear-gradient(180deg,rgba(124,58,237,.16),rgba(124,58,237,.07));color:#c4b5fd;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s,border-color .2s}
+        .th-upload:active{transform:scale(.99)}
+        .th-sec{display:flex;flex-direction:column;gap:8px}
+        .th-h{font-size:10.5px;font-weight:800;color:#8b97ad;padding-right:2px}
+        .th-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+        .th-tile{position:relative;aspect-ratio:3/4;border-radius:16px;overflow:hidden;border:1px solid rgba(148,163,184,.18);cursor:pointer;padding:0;background:transparent;transition:transform .15s ease,box-shadow .2s,border-color .2s}
+        .th-tile:active{transform:scale(.965)}
+        .th-tile.on{border-color:#a78bfa;box-shadow:0 0 0 2px rgba(167,139,250,.8),0 14px 26px -14px rgba(124,58,237,.95)}
+        .th-pat{position:absolute;inset:0;background-repeat:repeat;background-position:center;background-size:150px 150px,cover}
+        .th-b1,.th-b2{position:absolute;box-shadow:0 2px 7px rgba(0,0,0,.4)}
+        .th-b1{width:48px;height:16px;border-radius:8px 8px 8px 3px;background:rgba(15,23,42,.92);border:1px solid rgba(255,255,255,.16);top:11px;left:9px}
+        .th-b2{width:42px;height:15px;border-radius:8px 8px 3px 8px;background:linear-gradient(135deg,#9b6bfb,#6d28d9);top:32px;right:9px}
+        .th-name{position:absolute;left:0;right:0;bottom:0;padding:16px 5px 6px;font-size:9.5px;font-weight:800;color:#fff;text-align:center;background:linear-gradient(180deg,rgba(2,6,23,0),rgba(2,6,23,.86))}
+        .th-check{position:absolute;top:6px;left:6px;width:18px;height:18px;border-radius:50%;background:#7c3aed;color:#fff;display:none;align-items:center;justify-content:center;font-size:9px;box-shadow:0 4px 10px rgba(0,0,0,.55)}
+        .th-tile.on .th-check{display:flex}
+        .th-reset{width:100%;padding:12px;border-radius:14px;border:1px solid rgba(148,163,184,.14);background:rgba(15,23,42,.7);color:#94a3b8;font-size:11.5px;font-weight:800;cursor:pointer;transition:.2s}
+        .th-reset:active{background:rgba(30,41,59,.9)}
+        .th-tile[data-theme="cyber"] .th-pat{background-color:#0b0f19;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%233b82f6' stroke-opacity='.16'%3E%3Cpath d='M0 30h120M0 60h120M0 90h120M30 0v120M60 0v120M90 0v120'/%3E%3C/g%3E%3Cg fill='%2360a5fa' fill-opacity='.5'%3E%3Ccircle cx='30' cy='30' r='1.8'/%3E%3Ccircle cx='90' cy='90' r='1.8'/%3E%3Ccircle cx='60' cy='0' r='1.4'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#0b1226 0%,#0a0f1d 55%,#0b0f19 100%)}
+        .th-tile[data-theme="dark"] .th-pat{background-color:#030712;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='%23ffffff' fill-opacity='.055'%3E%3Ccircle cx='16' cy='16' r='1.1'/%3E%3Ccircle cx='48' cy='48' r='1.1'/%3E%3Ccircle cx='48' cy='16' r='.9'/%3E%3Ccircle cx='16' cy='48' r='.9'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(180deg,#05070d 0%,#030712 100%)}
+        .th-tile[data-theme="matrix"] .th-pat{background-color:#022c22;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='128'%3E%3Cg stroke='%2310b981' stroke-opacity='.38' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M14 8v16M14 38v9M14 60v26'/%3E%3Cpath d='M38 4v10M38 26v28M38 68v16'/%3E%3Cpath d='M62 12v20M62 46v12M62 70v18'/%3E%3Cpath d='M86 6v14M86 32v24M86 66v22'/%3E%3C/g%3E%3Cg fill='%2334d399' fill-opacity='.5'%3E%3Ccircle cx='14' cy='96' r='1.6'/%3E%3Ccircle cx='62' cy='34' r='1.6'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#02231c 0%,#021a15 55%,#022c22 100%)}
+        .th-tile[data-theme="sunset"] .th-pat{background-color:#2c0b14;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg fill='none' stroke='%23fb7185' stroke-opacity='.22' stroke-width='9' stroke-linecap='round'%3E%3Cpath d='M-12 26q32-20 64 0t64 0'/%3E%3Cpath d='M-12 66q32-20 64 0t64 0'/%3E%3Cpath d='M-12 106q32-20 64 0t64 0'/%3E%3C/g%3E%3Cg fill='none' stroke='%23a78bfa' stroke-opacity='.16' stroke-width='9' stroke-linecap='round'%3E%3Cpath d='M-12 46q32-20 64 0t64 0'/%3E%3Cpath d='M-12 86q32-20 64 0t64 0'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#3b0d1d 0%,#2c0b14 50%,#1e0a2b 100%)}
+        .th-tile[data-theme="galaxy"] .th-pat{background-color:#2e1065;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='18' cy='24' r='1.5' fill-opacity='.85'/%3E%3Ccircle cx='72' cy='12' r='1' fill-opacity='.55'/%3E%3Ccircle cx='120' cy='40' r='1.9' fill-opacity='.9'/%3E%3Ccircle cx='44' cy='72' r='1.1' fill-opacity='.6'/%3E%3Ccircle cx='104' cy='96' r='1.4' fill-opacity='.75'/%3E%3Ccircle cx='16' cy='120' r='1' fill-opacity='.5'/%3E%3Ccircle cx='140' cy='132' r='1.2' fill-opacity='.6'/%3E%3C/g%3E%3Cg fill='%23c4b5fd'%3E%3Ccircle cx='92' cy='60' r='2.2' fill-opacity='.55'/%3E%3Ccircle cx='36' cy='140' r='1.8' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#1b1040 0%,#120a2e 55%,#2e1065 100%)}
+        .th-tile[data-theme="gold"] .th-pat{background-color:#291808;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg stroke='%23f59e0b' stroke-opacity='.18' stroke-width='1.4'%3E%3Cpath d='M-20 40L40-20M0 80L80 0M40 120L120 40M80 160L160 80'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fbbf24' stroke-opacity='.28' stroke-width='1.4'%3E%3Ccircle cx='60' cy='60' r='26'/%3E%3C/g%3E%3Cg fill='%23fbbf24' fill-opacity='.45'%3E%3Ccircle cx='60' cy='34' r='1.6'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#2b1a08 0%,#291808 55%,#1a1005 100%)}
 </style>
     <script src="./update-manager.js?v=20261016-4" defer></script>
 </head>
@@ -130,54 +189,77 @@
             <img id="boot-splash-icon" alt="" style="width:77px;height:77px;object-fit:contain;opacity:0;">
         </div>
     </div>
+    <style id="auth-pro">
+#auth-screen{background:radial-gradient(1100px 700px at 50% -12%,rgba(124,58,237,.20),transparent 62%),radial-gradient(900px 620px at 88% 112%,rgba(56,189,248,.09),transparent 58%),#05070f}
+#auth-screen .ap-wrap{min-height:100%;width:100%;display:flex;align-items:center;justify-content:center;padding:26px 18px}
+#auth-screen .ap-card{width:100%;max-width:400px;border-radius:30px;padding:30px 24px 26px;background:linear-gradient(180deg,rgba(21,28,47,.94),rgba(9,13,26,.96));border:1px solid rgba(148,163,184,.14);box-shadow:0 34px 70px -22px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(14px);animation:apIn .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes apIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+#auth-screen .ap-logo{width:88px;height:88px;margin:0 auto;border-radius:26px;overflow:hidden;background:#0b1220;border:1px solid rgba(255,255,255,.10);box-shadow:0 20px 44px -14px rgba(124,58,237,.7),0 0 0 7px rgba(124,58,237,.07);display:flex;align-items:center;justify-content:center}
+#auth-screen .ap-logo img{width:100%;height:100%;object-fit:cover;display:block}
+#auth-screen .ap-title{margin:18px 0 0;text-align:center;font-size:23px;font-weight:900;color:#fff;letter-spacing:.2px;line-height:1.35}
+#auth-screen .ap-sub{margin:7px 0 0;text-align:center;font-size:12px;font-weight:700;color:#8794ab;line-height:1.9}
+#auth-screen .ap-sub b{color:#a78bfa;font-weight:900}
+#auth-screen .ap-tabs{margin-top:22px;display:flex;gap:6px;padding:5px;border-radius:16px;background:rgba(3,7,18,.8);border:1px solid rgba(148,163,184,.12)}
+#auth-screen .ap-tab{flex:1;border:0;background:transparent;color:#93a0b8;font-family:inherit;font-size:12.5px;font-weight:800;padding:11px 8px;border-radius:12px;cursor:pointer;transition:color .2s,background .2s,box-shadow .2s}
+#auth-screen .ap-tab.on{color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 12px 24px -12px rgba(124,58,237,.95)}
+#auth-screen .ap-form{margin-top:18px;flex-direction:column;gap:12px}
+#auth-screen .ap-form:not(.hidden){display:flex}
+#auth-screen .ap-field{position:relative;display:flex;align-items:center}
+#auth-screen .ap-field input{width:100%;height:52px;border-radius:16px;border:1px solid rgba(148,163,184,.16);background:rgba(2,6,23,.72);color:#fff;font-family:inherit;font-size:12.5px;font-weight:700;padding:0 46px 0 16px;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+#auth-screen .ap-field input::placeholder{color:#5b6779;font-weight:700}
+#auth-screen .ap-field input:focus{border-color:#8b5cf6;background:rgba(9,12,26,.95);box-shadow:0 0 0 4px rgba(124,58,237,.16)}
+#auth-screen .ap-field>i{position:absolute;right:17px;font-size:12px;color:#64748b;pointer-events:none;transition:color .2s}
+#auth-screen .ap-field input:focus~i{color:#a78bfa}
+#auth-screen .ap-submit{margin-top:6px;height:52px;width:100%;border:0;border-radius:16px;cursor:pointer;color:#fff;font-family:inherit;font-size:13px;font-weight:900;letter-spacing:.2px;background:linear-gradient(135deg,#8b5cf6,#6d28d9 62%,#5b21b6);box-shadow:0 20px 36px -16px rgba(124,58,237,1),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .14s,filter .2s}
+#auth-screen .ap-submit:active{transform:scale(.985)}
+#auth-screen .ap-submit:hover{filter:brightness(1.07)}
+@media (max-height:720px){#auth-screen .ap-card{padding:22px 20px 18px}#auth-screen .ap-logo{width:70px;height:70px;border-radius:22px}#auth-screen .ap-title{font-size:20px;margin-top:14px}#auth-screen .ap-tabs{margin-top:16px}}
+</style>
     <!-- شاشة المصادقة -->
-    <div id="auth-screen" class="fixed inset-0 bg-[#030712] z-50 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="max-w-md w-full cyber-glass p-8 rounded-[2.5rem] space-y-6 border border-slate-800 animate-enter">
-            <div class="text-center space-y-3">
-                <div class="w-20 h-20 bg-gradient-to-tr from-blue-600 to-indigo-600 text-white rounded-3xl flex items-center justify-center text-3xl mx-auto shadow-2xl neon-btn rotate-3">
-                    <i class="fa-solid fa-comments"></i>
-                </div>
-                <div>
-                    <h1 class="text-2xl font-black text-white tracking-wide">المحادثات الفورية</h1>
-                    <p class="text-xs text-slate-400 mt-1 font-semibold">يجب أن يبدأ اسم المستخدم بـ <span class="text-blue-400 font-bold">@</span></p>
-                </div>
+    <div id="auth-screen" class="fixed inset-0 z-50 overflow-y-auto">
+        <div class="ap-wrap">
+        <div class="ap-card">
+            <div class="ap-logo"><img id="auth-logo" alt=""></div>
+            <h1 class="ap-title">المحادثات الفورية</h1>
+            <p class="ap-sub">اسم المستخدم لازم يبدأ بـ <b>@</b></p>
+
+            <div class="ap-tabs">
+                <button type="button" id="tab-login-btn" onclick="switchAuthTab('login')" class="ap-tab on">تسجيل الدخول</button>
+                <button type="button" id="tab-register-btn" onclick="switchAuthTab('register')" class="ap-tab">إنشاء حساب</button>
             </div>
 
-            <div class="flex bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800">
-                <button type="button" id="tab-login-btn" onclick="switchAuthTab('login')" class="flex-1 py-2.5 font-bold rounded-xl text-blue-400 bg-slate-800 shadow text-xs transition-all">تسجيل الدخول</button>
-                <button type="button" id="tab-register-btn" onclick="switchAuthTab('register')" class="flex-1 py-2.5 font-bold rounded-xl text-slate-400 text-xs transition-all hover:text-white">إنشاء حساب</button>
-            </div>
-
-            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-                <div class="relative">
-                    <i class="fa-solid fa-at absolute right-4 top-4 text-slate-500 text-xs"></i>
-                    <input type="text" id="login-user" required placeholder="اسم المستخدم (مثال: mohamed@)" class="w-full pr-11 pl-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white text-xs outline-none focus:border-blue-500 transition-all">
+            <form id="login-form" onsubmit="handleLogin(event)" class="ap-form">
+                <div class="ap-field">
+                    <input type="text" id="login-user" required placeholder="اسم المستخدم (مثال: mohamed@)" autocomplete="username">
+                    <i class="fa-solid fa-at"></i>
                 </div>
-                <div class="relative">
-                    <i class="fa-solid fa-lock absolute right-4 top-4 text-slate-500 text-xs"></i>
-                    <input type="password" id="login-pass" required placeholder="كلمة المرور" class="w-full pr-11 pl-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white text-xs outline-none focus:border-blue-500 transition-all">
+                <div class="ap-field">
+                    <input type="password" id="login-pass" required placeholder="كلمة المرور" autocomplete="current-password">
+                    <i class="fa-solid fa-lock"></i>
                 </div>
-                <button type="submit" class="w-full py-4 text-white font-black rounded-2xl neon-btn text-xs cursor-pointer">دخول المنصة</button>
+                <button type="submit" class="ap-submit">دخول المنصة</button>
             </form>
 
-            <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
-                <div class="relative">
-                    <i class="fa-solid fa-at absolute right-4 top-4 text-slate-500 text-xs"></i>
-                    <input type="text" id="reg-user" required placeholder="اسم المستخدم الجديد (يبدأ بـ @)" class="w-full pr-11 pl-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white text-xs outline-none focus:border-blue-500 transition-all">
+            <form id="register-form" onsubmit="handleRegister(event)" class="ap-form hidden">
+                <div class="ap-field">
+                    <input type="text" id="reg-user" required placeholder="اسم المستخدم الجديد (يبدأ بـ @)" autocomplete="username">
+                    <i class="fa-solid fa-at"></i>
                 </div>
-                <div class="relative">
-                    <i class="fa-solid fa-lock absolute right-4 top-4 text-slate-500 text-xs"></i>
-                    <input type="password" id="reg-pass" required placeholder="كلمة المرور" class="w-full pr-11 pl-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white text-xs outline-none focus:border-blue-500 transition-all">
+                <div class="ap-field">
+                    <input type="password" id="reg-pass" required placeholder="كلمة المرور" autocomplete="new-password">
+                    <i class="fa-solid fa-lock"></i>
                 </div>
-                <div class="relative">
-                    <i class="fa-solid fa-shield absolute right-4 top-4 text-slate-500 text-xs"></i>
-                    <input type="password" id="reg-confirm-pass" required placeholder="تأكيد كلمة المرور" class="w-full pr-11 pl-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white text-xs outline-none focus:border-blue-500 transition-all">
+                <div class="ap-field">
+                    <input type="password" id="reg-confirm-pass" required placeholder="تأكيد كلمة المرور" autocomplete="new-password">
+                    <i class="fa-solid fa-shield-halved"></i>
                 </div>
-                <button type="submit" class="w-full py-4 text-white font-black rounded-2xl neon-btn text-xs cursor-pointer">إنشاء الحساب</button>
+                <button type="submit" class="ap-submit">إنشاء الحساب</button>
             </form>
         </div>
+        </div>
+        <script>try{if(window.BOOT_ICON_DATA){var _al=document.getElementById('auth-logo');if(_al)_al.src=BOOT_ICON_DATA;}}catch(e){}</script>
     </div>
-        <!-- واجهة التطبيق الرئيسية -->
+    <!-- واجهة التطبيق الرئيسية -->
     <div id="main-chat-app" class="hidden flex-1 flex flex-col w-full max-w-lg bg-[#030712] min-h-screen relative pb-24 border-x border-slate-900 shadow-2xl mx-auto">
         <header class="hdr">
             <button class="hdr-av" onclick="openProfileModal()" aria-label="حسابي">
@@ -391,31 +473,73 @@
         </div>
     </div>
           <!-- نافذة اختيار سمة/خلفية الدردشة -->
-    <div id="theme-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xl z-50 hidden flex items-center justify-center p-4">
-        <div class="cyber-glass w-full max-w-md rounded-[2.5rem] p-6 space-y-5 border border-slate-800 shadow-2xl relative animate-enter">
-            <button onclick="closeThemeModal()" class="absolute top-5 left-5 text-slate-400 hover:text-white cursor-pointer transition-all"><i class="fa-solid fa-xmark text-base"></i></button>
-            <h2 class="text-base font-black text-white text-center border-b border-slate-800/80 pb-3">سمة الدردشة والخلفيات</h2>
-            
-            <p class="text-xs text-slate-400 text-center">اختر خلفية جاهزة بتصميم أنيق أو ارفع صورة من جهازك:</p>
-
-            <label class="flex items-center justify-center gap-2.5 w-full py-3.5 bg-blue-600/20 border border-blue-500/40 text-blue-400 font-bold rounded-2xl text-xs cursor-pointer hover:bg-blue-600/30 transition-all">
-                <i class="fa-solid fa-image text-sm"></i> رفع صورة خلفية من الجهاز
-                <input type="file" accept="image/*" onchange="uploadCustomTheme(event)" class="hidden">
-            </label>
-
-            <div class="space-y-2">
-                <span class="text-[11px] text-slate-400 font-bold">خلفيات جاهزة:</span>
-                <div class="grid grid-cols-3 gap-2.5 max-h-48 overflow-y-auto p-1">
-                    <div onclick="setPresetTheme('cyber')" class="h-20 rounded-xl bg-gradient-to-tr from-slate-900 via-blue-950 to-indigo-950 border border-blue-500/40 cursor-pointer flex items-center justify-center text-xs font-bold text-blue-300 hover:scale-105 transition-all shadow">سايبر نيون</div>
-                    <div onclick="setPresetTheme('dark')" class="h-20 rounded-xl bg-[#030712] border border-slate-800 cursor-pointer flex items-center justify-center text-xs font-bold text-slate-300 hover:scale-105 transition-all shadow">داكن أصلي</div>
-                    <div onclick="setPresetTheme('matrix')" class="h-20 rounded-xl bg-gradient-to-tr from-emerald-950 to-slate-950 border border-emerald-500/40 cursor-pointer flex items-center justify-center text-xs font-bold text-emerald-300 hover:scale-105 transition-all shadow">ماتريكس أخضر</div>
-                    <div onclick="setPresetTheme('sunset')" class="h-20 rounded-xl bg-gradient-to-tr from-rose-950 via-purple-950 to-slate-950 border border-rose-500/40 cursor-pointer flex items-center justify-center text-xs font-bold text-rose-300 hover:scale-105 transition-all shadow">غروب صاخب</div>
-                    <div onclick="setPresetTheme('galaxy')" class="h-20 rounded-xl bg-gradient-to-tr from-indigo-950 via-slate-900 to-pink-950 border border-purple-500/40 cursor-pointer flex items-center justify-center text-xs font-bold text-purple-300 hover:scale-105 transition-all shadow">مجرة فضاء</div>
-                    <div onclick="setPresetTheme('gold')" class="h-20 rounded-xl bg-gradient-to-tr from-amber-950 to-slate-950 border border-amber-500/40 cursor-pointer flex items-center justify-center text-xs font-bold text-amber-300 hover:scale-105 transition-all shadow">ذهبي ملكي</div>
-                </div>
+    <div id="theme-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xl z-50 hidden flex items-center justify-center p-3">
+        <div class="th-card">
+            <div class="th-head">
+                <button onclick="closeThemeModal()" class="th-x" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>
+                <div class="th-ico"><i class="fa-solid fa-palette"></i></div>
+                <h2 class="th-title">سمة الدردشة والخلفيات</h2>
             </div>
+            <div class="th-scroll">
+                <div class="th-hero">
+                    <div id="theme-hero-pat" class="th-hero-pat"></div>
+                    <div class="th-hb peer"></div>
+                    <div class="th-hb me"></div>
+                    <div class="th-hero-tag">معاينة</div>
+                </div>
 
-            <button onclick="resetTheme()" class="w-full py-3 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 font-bold rounded-2xl text-xs cursor-pointer transition-all">إعادة ضبط الخلفية الافتراضية</button>
+                <p class="th-sub">اختر خلفية جاهزة بتصميم أنيق أو ارفع صورة من جهازك:</p>
+
+                <label class="th-upload">
+                    <i class="fa-solid fa-image"></i>
+                    <span>رفع صورة خلفية من الجهاز</span>
+                    <input type="file" accept="image/*" onchange="uploadCustomTheme(event)" class="hidden">
+                </label>
+
+                <div class="th-sec">
+                    <div class="th-h">مميزة</div>
+                    <div class="th-grid">
+                        <button type="button" class="th-tile" data-theme="cyber" onclick="setPresetTheme('cyber')">
+                            <span class="th-pat"></span><span class="th-b1"></span><span class="th-b2"></span>
+                            <span class="th-check"><i class="fa-solid fa-check"></i></span>
+                            <span class="th-name">سايبر نيون</span>
+                        </button>
+                        <button type="button" class="th-tile" data-theme="galaxy" onclick="setPresetTheme('galaxy')">
+                            <span class="th-pat"></span><span class="th-b1"></span><span class="th-b2"></span>
+                            <span class="th-check"><i class="fa-solid fa-check"></i></span>
+                            <span class="th-name">مجرة فضاء</span>
+                        </button>
+                        <button type="button" class="th-tile" data-theme="sunset" onclick="setPresetTheme('sunset')">
+                            <span class="th-pat"></span><span class="th-b1"></span><span class="th-b2"></span>
+                            <span class="th-check"><i class="fa-solid fa-check"></i></span>
+                            <span class="th-name">غروب صاخب</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="th-sec">
+                    <div class="th-h">أنماط</div>
+                    <div class="th-grid">
+                        <button type="button" class="th-tile" data-theme="matrix" onclick="setPresetTheme('matrix')">
+                            <span class="th-pat"></span><span class="th-b1"></span><span class="th-b2"></span>
+                            <span class="th-check"><i class="fa-solid fa-check"></i></span>
+                            <span class="th-name">ماتريكس أخضر</span>
+                        </button>
+                        <button type="button" class="th-tile" data-theme="gold" onclick="setPresetTheme('gold')">
+                            <span class="th-pat"></span><span class="th-b1"></span><span class="th-b2"></span>
+                            <span class="th-check"><i class="fa-solid fa-check"></i></span>
+                            <span class="th-name">ذهبي ملكي</span>
+                        </button>
+                        <button type="button" class="th-tile" data-theme="dark" onclick="setPresetTheme('dark')">
+                            <span class="th-pat"></span><span class="th-b1"></span><span class="th-b2"></span>
+                            <span class="th-check"><i class="fa-solid fa-check"></i></span>
+                            <span class="th-name">داكن أصلي</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="resetTheme()" class="th-reset">إعادة ضبط الخلفية الافتراضية</button>
+            </div>
         </div>
     </div>
 
@@ -1252,6 +1376,7 @@
         }
         function showAuth() {
             try { if (window.__closeAllLayers) window.__closeAllLayers(); } catch (e) {}
+            try { var _al = document.getElementById('auth-logo'); if (_al && !_al.getAttribute('src') && window.BOOT_ICON_DATA) _al.src = BOOT_ICON_DATA; } catch (e) {}
             document.getElementById('main-chat-app').classList.add('hidden');
             document.getElementById('auth-screen').classList.remove('hidden');
             const lp = document.getElementById('login-pass'); if (lp) lp.value = '';
@@ -1403,8 +1528,9 @@
         function switchAuthTab(tab) {
             document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
             document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
-            document.getElementById('tab-login-btn').className = tab === 'login' ? 'flex-1 py-2.5 font-bold rounded-xl text-blue-400 bg-slate-800 shadow-md text-xs transition-all' : 'flex-1 py-2.5 font-bold rounded-xl text-slate-400 text-xs transition-all hover:text-white';
-            document.getElementById('tab-register-btn').className = tab === 'register' ? 'flex-1 py-2.5 font-bold rounded-xl text-blue-400 bg-slate-800 shadow-md text-xs transition-all' : 'flex-1 py-2.5 font-bold rounded-xl text-slate-400 text-xs transition-all hover:text-white';
+            var _lb = document.getElementById('tab-login-btn'), _rb = document.getElementById('tab-register-btn');
+            if (_lb) _lb.className = 'ap-tab' + (tab === 'login' ? ' on' : '');
+            if (_rb) _rb.className = 'ap-tab' + (tab === 'register' ? ' on' : '');
         }
 
         async function handleLogin(e) {
@@ -1505,7 +1631,7 @@
         function _presOnline(d) {
             if (!d || d.online !== true) return false;
             var t = typeof d.lastSeen === 'number' ? d.lastSeen : (d.lastSeen ? new Date(d.lastSeen).getTime() : 0);
-            return (Date.now() - t) < 55000;
+            return (Date.now() - t) < 24000;
         }
         function watchPresence(peer) {
             if (!peer || window.__presSubs[peer]) return;
@@ -1543,7 +1669,7 @@
                 });
             } catch (e) {}
         }
-        setInterval(function () { try { paintPresenceAll(); } catch (e) {} }, 8000);
+        setInterval(function () { try { paintPresenceAll(); } catch (e) {} }, 5000);
 
         function initPresence() {
             const userRef = db.ref('chat_users/' + currentUser);
@@ -1553,13 +1679,15 @@
             if (window.__presenceTimer) clearInterval(window.__presenceTimer);
             window.__presenceTimer = setInterval(() => {
                 try { if (document.visibilityState === 'visible') beat(); } catch (e) {}
-            }, 15000);
+            }, 10000);
             document.addEventListener('visibilitychange', () => {
                 try { document.visibilityState === 'visible' ? beat() : off(); } catch (e) {}
             });
             window.addEventListener('pagehide', off);
             window.addEventListener('beforeunload', off);
             window.addEventListener('blur', () => {});
+            window.addEventListener('focus', beat);
+            window.addEventListener('online', beat);
         }
 
         function initStoriesListener() {
@@ -3257,33 +3385,74 @@
                 delete CHAT_ROWS[peer];
             }
         }
-                function openThemeModal() { document.getElementById('theme-modal').classList.remove('hidden'); }
+                function openThemeModal() {
+            document.getElementById('theme-modal').classList.remove('hidden');
+            try { paintThemeHero(); markThemeTiles(); } catch (e) {}
+        }
+        function paintThemeHero() {
+            var hero = document.getElementById('theme-hero-pat');
+            if (!hero) return;
+            var cur = window.__curTheme || 'dark';
+            if (cur.indexOf('data:image') === 0 || cur.indexOf('http') === 0) {
+                hero.style.backgroundImage = "url('" + cur + "')";
+                hero.style.backgroundSize = 'cover';
+                hero.style.backgroundColor = '#030712';
+                return;
+            }
+            var src = _themePatEl(cur);
+            if (!src) return;
+            var cs = getComputedStyle(src);
+            hero.style.backgroundImage = cs.backgroundImage;
+            hero.style.backgroundSize = cs.backgroundSize;
+            hero.style.backgroundColor = cs.backgroundColor;
+        }
+        function markThemeTiles() {
+            var cur = window.__curTheme || '';
+            Array.prototype.slice.call(document.querySelectorAll('#theme-modal .th-tile')).forEach(function (t) {
+                t.classList.toggle('on', !!cur && t.getAttribute('data-theme') === cur);
+            });
+        }
         function closeThemeModal() { document.getElementById('theme-modal').classList.add('hidden'); }
 
+        function _themePatEl(key) { try { return document.querySelector('.th-tile[data-theme="' + key + '"] .th-pat'); } catch (e) { return null; } }
         function applyThemeToUI(themeValue) {
             const container = document.getElementById('chat-messages-container');
             const header = document.getElementById('chat-room-header');
-            
+            window.__curTheme = themeValue || null;
+
             header.style.backgroundImage = 'none';
             header.style.backgroundColor = 'rgba(3, 7, 18, 0.95)';
 
             if (!themeValue) {
                 container.style.backgroundImage = 'none';
+                container.style.backgroundSize = 'auto';
                 container.style.backgroundColor = '#030712';
                 return;
             }
 
             if (themeValue.startsWith('data:image') || themeValue.startsWith('http')) {
                 container.style.backgroundImage = `linear-gradient(rgba(3, 7, 18, 0.15), rgba(3, 7, 18, 0.15)), url('${themeValue}')`;
-            } else {
-                container.style.backgroundImage = 'none';
-                if (themeValue === 'cyber') container.style.backgroundColor = '#0b0f19';
-                else if (themeValue === 'dark') container.style.backgroundColor = '#030712';
-                else if (themeValue === 'matrix') container.style.backgroundColor = '#022c22';
-                else if (themeValue === 'sunset') container.style.backgroundColor = '#2c0b14';
-                else if (themeValue === 'galaxy') container.style.backgroundColor = '#2e1065';
-                else if (themeValue === 'gold') container.style.backgroundColor = '#291808';
+                container.style.backgroundSize = 'cover';
+                return;
             }
+
+            var src = _themePatEl(themeValue);
+            if (src) {
+                var cs = getComputedStyle(src);
+                container.style.backgroundImage = cs.backgroundImage;
+                container.style.backgroundSize = cs.backgroundSize;
+                container.style.backgroundColor = cs.backgroundColor;
+                return;
+            }
+
+            container.style.backgroundImage = 'none';
+            container.style.backgroundSize = 'auto';
+            if (themeValue === 'cyber') container.style.backgroundColor = '#0b0f19';
+            else if (themeValue === 'dark') container.style.backgroundColor = '#030712';
+            else if (themeValue === 'matrix') container.style.backgroundColor = '#022c22';
+            else if (themeValue === 'sunset') container.style.backgroundColor = '#2c0b14';
+            else if (themeValue === 'galaxy') container.style.backgroundColor = '#2e1065';
+            else if (themeValue === 'gold') container.style.backgroundColor = '#291808';
         }
 
         function setPresetTheme(themeName) {
