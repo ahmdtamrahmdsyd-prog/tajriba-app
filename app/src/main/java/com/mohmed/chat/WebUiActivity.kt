@@ -90,6 +90,12 @@ class WebUiActivity : Activity() {
 
         val w = WebView(this)
         web = w
+        // منع مدير كلمات المرور (Google Autofill) من عرض نافذة حفظ كلمة المرور جوه التطبيق
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                w.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+            }
+        } catch (ignored: Exception) {}
         // نخلي محرّك الويب شغّال وهو في الخلفية، فالعودة للتطبيق تبقى فورية.
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26) {
@@ -108,6 +114,7 @@ class WebUiActivity : Activity() {
             defaultTextEncodingName = "UTF-8"
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            try { saveFormData = false } catch (ignored: Exception) {}
         }
         w.layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT

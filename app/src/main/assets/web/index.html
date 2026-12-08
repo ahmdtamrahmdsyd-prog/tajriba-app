@@ -326,7 +326,8 @@
         var seen = '';
         try { seen = localStorage.getItem('__pageV') || ''; } catch (e) {}
         try { localStorage.setItem('__pageV', v); } catch (e) {}
-        if (!seen || seen === v) return;
+        if (seen === v) return;
+        if (navigator.onLine === false) return;
         location.replace(base + 'web/index.html?v=' + encodeURIComponent(v));
       })
       .catch(function () {});
@@ -378,32 +379,32 @@
                 <button type="button" id="tab-register-btn" onclick="switchAuthTab('register')" class="ap-tab">إنشاء حساب</button>
             </div>
 
-            <form id="login-form" onsubmit="handleLogin(event)" class="ap-form">
+            <form id="login-form" onsubmit="handleLogin(event)" autocomplete="off" class="ap-form">
                 <div class="ap-field">
-                    <input type="text" id="login-user" required placeholder="اسم المستخدم (مثال: mohamed@)" autocomplete="username">
+                    <input type="text" id="login-user" required placeholder="اسم المستخدم (مثال: mohamed@)" autocomplete="off" name="chat-user" onkeydown="if(event.key==='Enter'){event.preventDefault();handleLogin(event);}">
                     <i class="fa-solid fa-at"></i>
                 </div>
                 <div class="ap-field">
-                    <input type="password" id="login-pass" required placeholder="كلمة المرور" autocomplete="current-password">
+                    <input type="password" id="login-pass" required placeholder="كلمة المرور" autocomplete="off" name="chat-pass" onkeydown="if(event.key==='Enter'){event.preventDefault();handleLogin(event);}">
                     <i class="fa-solid fa-lock"></i>
                 </div>
-                <button type="submit" class="ap-submit">دخول المنصة</button>
+                <button type="button" onclick="handleLogin(event)" class="ap-submit">دخول الدردشة</button>
             </form>
 
-            <form id="register-form" onsubmit="handleRegister(event)" class="ap-form hidden">
+            <form id="register-form" onsubmit="handleRegister(event)" autocomplete="off" class="ap-form hidden">
                 <div class="ap-field">
-                    <input type="text" id="reg-user" required placeholder="اسم المستخدم الجديد (يبدأ بـ @)" autocomplete="username">
+                    <input type="text" id="reg-user" required placeholder="اسم المستخدم الجديد (يبدأ بـ @)" autocomplete="off" name="chat-newuser" onkeydown="if(event.key==='Enter'){event.preventDefault();handleRegister(event);}">
                     <i class="fa-solid fa-at"></i>
                 </div>
                 <div class="ap-field">
-                    <input type="password" id="reg-pass" required placeholder="كلمة المرور" autocomplete="new-password">
+                    <input type="password" id="reg-pass" required placeholder="كلمة المرور" autocomplete="off" name="chat-newpass" onkeydown="if(event.key==='Enter'){event.preventDefault();handleRegister(event);}">
                     <i class="fa-solid fa-lock"></i>
                 </div>
                 <div class="ap-field">
-                    <input type="password" id="reg-confirm-pass" required placeholder="تأكيد كلمة المرور" autocomplete="new-password">
+                    <input type="password" id="reg-confirm-pass" required placeholder="تأكيد كلمة المرور" autocomplete="off" name="chat-newpass2" onkeydown="if(event.key==='Enter'){event.preventDefault();handleRegister(event);}">
                     <i class="fa-solid fa-shield-halved"></i>
                 </div>
-                <button type="submit" class="ap-submit">إنشاء الحساب</button>
+                <button type="button" onclick="handleRegister(event)" class="ap-submit">إنشاء الحساب</button>
             </form>
         </div>
         </div>
@@ -973,8 +974,7 @@
                 } else if (ht) {
                     ht.textContent = String(me.name || 'U').replace('@', '').charAt(0).toUpperCase();
                 }
-                var hb = document.getElementById('my-verify-badge-header');
-                if (hb && me.verified === true) { hb.innerHTML = BADGE; hb.classList.remove('hidden'); }
+                applyMyVerifyBadge(me.verified === true);
             }
         } catch (e) {}
 
@@ -1506,6 +1506,30 @@
 
         let selectedStoryFile = null;
 
+        var _verifyHideTimer = null;
+        function applyMyVerifyBadge(state) {
+            var el = document.getElementById('my-verify-badge-header');
+            if (!el) return;
+            var v = (state === true || state === '1') ? '1' : '0';
+            if (_verifyHideTimer) { clearTimeout(_verifyHideTimer); _verifyHideTimer = null; }
+            if (v === '1') {
+                if (el.getAttribute('data-v') === '1') return;
+                el.setAttribute('data-v', '1');
+                el.innerHTML = getVerifyBadgeHTML();
+                el.classList.remove('hidden');
+                return;
+            }
+            if (el.getAttribute('data-v') !== '1') { el.setAttribute('data-v', '0'); return; }
+            // الإخفاء بعد مهلة قصيرة: لو الحالة رجعت "موثق" بسرعة مايحصلش رفة
+            _verifyHideTimer = setTimeout(function () {
+                _verifyHideTimer = null;
+                el.setAttribute('data-v', '0');
+                el.innerHTML = '';
+                el.classList.add('hidden');
+            }, 900);
+        }
+        window.applyMyVerifyBadge = applyMyVerifyBadge;
+
         function getVerifyBadgeHTML() {
             return `<span class="inline-flex items-center justify-center text-sky-400 text-xs ml-1 relative" title="حساب موثق">
                 <i class="fa-solid fa-award text-sm"></i>
@@ -1518,6 +1542,10 @@
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-chat-app').classList.remove('hidden');
             document.getElementById('my-display-username').textContent = (cleanName(currentUser) || '');
+            try {
+                const _meC = JSON.parse(localStorage.getItem('me_cache_v1') || 'null');
+                if (_meC && _meC.verified === true) applyMyVerifyBadge(true);
+            } catch (e) {}
             loadChatsList();
             loadMyUserData();
             initPresence();
@@ -1550,6 +1578,12 @@
             const lp = document.getElementById('login-pass'); if (lp) lp.value = '';
             const rp = document.getElementById('reg-pass'); if (rp) rp.value = '';
             const rc = document.getElementById('reg-confirm-pass'); if (rc) rc.value = '';
+            try {
+                var _sb1 = document.querySelector('#login-form .ap-submit');
+                if (_sb1) { _sb1.textContent = 'دخول الدردشة'; _sb1.disabled = false; _sb1.style.opacity = ''; }
+                var _sb2 = document.querySelector('#register-form .ap-submit');
+                if (_sb2) { _sb2.textContent = 'إنشاء الحساب'; _sb2.disabled = false; _sb2.style.opacity = ''; }
+            } catch (e) {}
         }
 
         /* لو الإدارة مسحت الحساب: أي جلسة مفتوحة تقفل في نفس اللحظة وترجع لشاشة الدخول */
@@ -1600,6 +1634,10 @@
         function loadMyUserData() {
             db.ref('chat_users/' + currentUser).on('value', snap => {
                 const uData = snap.val() || {};
+                let _verVal = (uData.verified === true);
+                if (!_verVal && !snap.exists()) {
+                    try { const _pm = JSON.parse(localStorage.getItem('me_cache_v1') || 'null'); _verVal = !!(_pm && _pm.verified === true); } catch (e) {}
+                }
                 // لو التحديث جه من غير صوره، منمسحش الصوره اللي معانا.
                 let keptAvatar = uData.avatar || '';
                 if (!keptAvatar) {
@@ -1611,22 +1649,17 @@
                 updateAvatarUI(keptAvatar, currentUser);
                 try {
                     if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
-                    localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: uData.verified === true }));
+                    localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: _verVal }));
                 } catch (e) {
                     // لو التخزين اتملى بكاش الرسايل القديم، نفضّيه ونحاول تاني.
                     try {
                         Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0) localStorage.removeItem(k); });
                         if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
-                        localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: uData.verified === true }));
+                        localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: _verVal }));
                     } catch (e2) {}
                 }
-                const badgeEl = document.getElementById('my-verify-badge-header');
-                if (uData.verified === true) {
-                    badgeEl.innerHTML = getVerifyBadgeHTML();
-                    badgeEl.classList.remove('hidden');
-                } else {
-                    badgeEl.classList.add('hidden');
-                }
+                if (uData.verified === true) applyMyVerifyBadge(true);
+                else if (snap.exists()) applyMyVerifyBadge(false);
             });
 
             db.ref('chat_stories/' + currentUser).on('value', snap => {
@@ -1702,7 +1735,14 @@
         }
 
         async function handleLogin(e) {
-            e.preventDefault();
+            if (e && e.preventDefault) e.preventDefault();
+            const _form = (e && e.target && e.target.closest) ? e.target.closest('form') : document.getElementById('login-form');
+            const _sb = _form ? _form.querySelector('.ap-submit') : null;
+            const _orig = _sb ? _sb.textContent : '';
+            const _reset = function () { if (_sb) { _sb.textContent = _orig; _sb.disabled = false; _sb.style.opacity = ''; } };
+            // الحقول الفاضية تتظبط الأول (الزرار مش submit خلاص)
+            if (_form && typeof _form.checkValidity === 'function' && !_form.checkValidity()) { _form.reportValidity(); return; }
+            if (_sb) { _sb.textContent = 'جاري الدخول إلى الحساب 👌'; _sb.disabled = true; _sb.style.opacity = '.85'; }
             let u = document.getElementById('login-user').value;
             u = formatUsername(u);
             const p = document.getElementById('login-pass').value;
@@ -1713,6 +1753,7 @@
                     await AUTH.signOut();
                     showAuth();
                     alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
+                    _reset();
                     return;
                 }
                 localStorage.setItem('chat_app_user', u);
@@ -1725,22 +1766,29 @@
                 else if (c === 'auth/too-many-requests') m = 'محاولات كتير، استنى شوية وجرّب تاني';
                 else if (c === 'auth/user-disabled') m = 'الحساب ده متوقف';
                 else if (c === 'auth/invalid-email') m = 'اسم المستخدم مش مقبول، استخدم حروف إنجليزي أو أرقام';
+                _reset();
                 alert(m);
             }
         }
 
         async function handleRegister(e) {
-            e.preventDefault();
+            if (e && e.preventDefault) e.preventDefault();
+            const _form = (e && e.target && e.target.closest) ? e.target.closest('form') : document.getElementById('register-form');
+            const _sb = _form ? _form.querySelector('.ap-submit') : null;
+            const _orig = _sb ? _sb.textContent : '';
+            const _reset = function () { if (_sb) { _sb.textContent = _orig; _sb.disabled = false; _sb.style.opacity = ''; } };
+            if (_form && typeof _form.checkValidity === 'function' && !_form.checkValidity()) { _form.reportValidity(); return; }
+            if (_sb) { _sb.textContent = 'جاري إنشاء الحساب 👌'; _sb.disabled = true; _sb.style.opacity = '.85'; }
             let u = document.getElementById('reg-user').value;
             u = formatUsername(u);
             const p = document.getElementById('reg-pass').value;
             const cp = document.getElementById('reg-confirm-pass').value;
-            if (p !== cp) { alert('كلمتا المرور غير متطابقتين'); return; }
+            if (p !== cp) { alert('كلمتا المرور غير متطابقتين'); _reset(); return; }
 
             const key = u.replace(/^@/, '').toLowerCase();
-            if (!/^[a-z0-9._]{3,20}$/.test(key)) { alert('الاسم بحروف إنجليزي صغيرة أو أرقام أو . أو _ (٣ لـ ٢٠)'); return; }
+            if (!/^[a-z0-9._]{3,20}$/.test(key)) { alert('الاسم بحروف إنجليزي صغيرة أو أرقام أو . أو _ (٣ لـ ٢٠)'); _reset(); return; }
             const taken = await FS.collection('usernames').doc(key).get();
-            if (taken.exists) { alert('اسم المستخدم مستخدم مسبقاً'); return; }
+            if (taken.exists) { alert('اسم المستخدم مستخدم مسبقاً'); _reset(); return; }
 
             try {
                 const email = emailForUser_sync(key);
@@ -1752,6 +1800,7 @@
                 currentUser = u;
                 showApp();
             } catch (err) {
+                _reset();
                 alert(err && err.code === 'auth/email-already-in-use' ? 'اسم المستخدم مستخدم مسبقاً' : ('مش قادر أعمل الحساب: ' + (err && err.message ? err.message : err)));
             }
         }
@@ -2481,13 +2530,13 @@
                     const tb = new Date((msgs[b] || {}).time || 0).getTime();
                     return ta - tb;
                 });
+                const _unseenKeys = [];
                 _orderedKeys.forEach(mKey => {
                     const m = msgs[mKey];
                     const isMe = m.sender === currentUser;
-                    if (!isMe && !m.seen) {
-                        db.ref(`chat_messages/${chatId}/msgs/${mKey}`).update({ seen: true });
-                    }
-                    const ticks = isMe ? (m.seen ? '<i class="fa-solid fa-check-double tk-seen" style="font-size:10px"></i>' : '<i class="fa-solid fa-check" style="font-size:10px;opacity:.75"></i>') : '';
+                    const _seenFlag = (m.seen === true || m.seen === 'true' || !!m.seenAt || !!m.readAt);
+                    if (!isMe && !_seenFlag) { _unseenKeys.push(mKey); }
+                    const ticks = isMe ? (_seenFlag ? '<i class="fa-solid fa-check-double tk-seen" style="font-size:11px;color:#53bdeb"></i>' : '<i class="fa-solid fa-check" style="font-size:10px;opacity:.75"></i>') : '';
                     
                     let contentHtml = '';
                     if (m.type === 'image' && m.mediaUrl) {
@@ -2524,7 +2573,7 @@
                                 + '</div>';
                         }
                         contentHtml = '<div class="flex items-center gap-2 text-[11px] font-bold">'
-                            + '<i class="fa-solid fa-phone ' + (cst === 'missed' ? 'text-rose-400' : 'text-emerald-400') + '"></i>'
+                            + '<i class="fa-solid fa-phone ' + (cst === 'missed' ? 'text-slate-400' : 'text-emerald-400') + '"></i>'
                             + '<span>' + lbl + dur + '</span></div>' + extra;
                     } else {
                         contentHtml = `<p class="leading-relaxed font-medium">${m.text}</p>`;
@@ -2549,6 +2598,14 @@
                 });
                 container.innerHTML = html;
                 container.scrollTop = container.scrollHeight;
+                // تعليم المقروء بعد الرسم — عشان أي كتابة تفشل ما توقفش عرض الرسائل
+                if (_unseenKeys.length) {
+                    setTimeout(function () {
+                        _unseenKeys.forEach(function (k) {
+                            try { db.ref('chat_messages/' + chatId + '/msgs/' + k).update({ seen: true, seenAt: Date.now() }); } catch (e) {}
+                        });
+                    }, 350);
+                }
                 try {
                     var _va = document.getElementById('vn-audio');
                     var _vk = _va ? _va.getAttribute('data-key') : null;
@@ -2781,6 +2838,7 @@
             nativeNotifyPeer(activePeer, text);
 
             input.value = '';
+            appendLocalEcho(text);
             handleTypingState();
         }
 
@@ -2886,11 +2944,41 @@
                 }).catch(function () {});
             } catch (e) {}
         }
+        function appendLocalEcho(text) {
+            try {
+                var box = document.getElementById('chat-messages');
+                if (!box) return;
+                var row = document.createElement('div');
+                row.className = 'msg-row me grp-start animate-enter';
+                var bub = document.createElement('div');
+                bub.className = 'bub me';
+                var p = document.createElement('p');
+                p.className = 'leading-relaxed font-medium';
+                p.textContent = text;
+                var meta = document.createElement('div');
+                meta.className = 'meta';
+                var now = new Date();
+                meta.appendChild(document.createTextNode(now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })));
+                var ic = document.createElement('i');
+                ic.className = 'fa-solid fa-check';
+                ic.style.fontSize = '10px';
+                ic.style.opacity = '.75';
+                meta.appendChild(ic);
+                bub.appendChild(p);
+                bub.appendChild(meta);
+                row.appendChild(bub);
+                box.appendChild(row);
+                box.scrollTop = box.scrollHeight;
+            } catch (e) {}
+        }
         function callLog(peer, dir, status, duration) {
             try {
                 var chatId = getChatId(currentUser, peer);
+                // صاحب المكالمة هو اللي بيتكتب كـsender: مكالمة جاية = على ناحية الطرف التاني (شمال / لون غامق)
+                var _caller = (dir === 'out') ? currentUser : peer;
+                var _other  = (dir === 'out') ? peer : currentUser;
                 db.ref('chat_messages/' + chatId + '/msgs').push({
-                    sender: currentUser, peer: peer, time: Date.now(),
+                    sender: _caller, peer: _other, time: Date.now(),
                     type: 'call', callStatus: status, dir: dir, duration: duration || 0, text: ''
                 });
             } catch (e) {}

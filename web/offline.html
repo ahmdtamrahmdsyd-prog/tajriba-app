@@ -1520,6 +1520,7 @@
                 return;
             }
             if (el.getAttribute('data-v') !== '1') { el.setAttribute('data-v', '0'); return; }
+            // الإخفاء بعد مهلة قصيرة: لو الحالة رجعت "موثق" بسرعة مايحصلش رفة
             _verifyHideTimer = setTimeout(function () {
                 _verifyHideTimer = null;
                 el.setAttribute('data-v', '0');
@@ -1739,6 +1740,7 @@
             const _sb = _form ? _form.querySelector('.ap-submit') : null;
             const _orig = _sb ? _sb.textContent : '';
             const _reset = function () { if (_sb) { _sb.textContent = _orig; _sb.disabled = false; _sb.style.opacity = ''; } };
+            // الحقول الفاضية تتظبط الأول (الزرار مش submit خلاص)
             if (_form && typeof _form.checkValidity === 'function' && !_form.checkValidity()) { _form.reportValidity(); return; }
             if (_sb) { _sb.textContent = 'جاري الدخول إلى الحساب 👌'; _sb.disabled = true; _sb.style.opacity = '.85'; }
             let u = document.getElementById('login-user').value;
@@ -2523,12 +2525,12 @@
                 const container = document.getElementById('chat-messages');
                 let html = '';
                 let _lastDay = null, _prevSender = null;
-                const _unseenKeys = [];
                 const _orderedKeys = Object.keys(msgs).sort((a, b) => {
                     const ta = new Date((msgs[a] || {}).time || 0).getTime();
                     const tb = new Date((msgs[b] || {}).time || 0).getTime();
                     return ta - tb;
                 });
+                const _unseenKeys = [];
                 _orderedKeys.forEach(mKey => {
                     const m = msgs[mKey];
                     const isMe = m.sender === currentUser;
@@ -2596,6 +2598,7 @@
                 });
                 container.innerHTML = html;
                 container.scrollTop = container.scrollHeight;
+                // تعليم المقروء بعد الرسم — عشان أي كتابة تفشل ما توقفش عرض الرسائل
                 if (_unseenKeys.length) {
                     setTimeout(function () {
                         _unseenKeys.forEach(function (k) {
@@ -2971,6 +2974,7 @@
         function callLog(peer, dir, status, duration) {
             try {
                 var chatId = getChatId(currentUser, peer);
+                // صاحب المكالمة هو اللي بيتكتب كـsender: مكالمة جاية = على ناحية الطرف التاني (شمال / لون غامق)
                 var _caller = (dir === 'out') ? currentUser : peer;
                 var _other  = (dir === 'out') ? peer : currentUser;
                 db.ref('chat_messages/' + chatId + '/msgs').push({
