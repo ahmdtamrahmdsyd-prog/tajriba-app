@@ -1507,22 +1507,26 @@
         let selectedStoryFile = null;
 
         var _verifyHideTimer = null;
-        function applyMyVerifyBadge(state) {
+        var _verifiedSticky = false;
+        function applyMyVerifyBadge(state, fromServer) {
             var el = document.getElementById('my-verify-badge-header');
             if (!el) return;
             var v = (state === true || state === '1') ? '1' : '0';
             if (_verifyHideTimer) { clearTimeout(_verifyHideTimer); _verifyHideTimer = null; }
             if (v === '1') {
+                _verifiedSticky = true;
                 if (el.getAttribute('data-v') === '1') return;
                 el.setAttribute('data-v', '1');
                 el.innerHTML = getVerifyBadgeHTML();
                 el.classList.remove('hidden');
                 return;
             }
+            if (_verifiedSticky && !fromServer) return;
             if (el.getAttribute('data-v') !== '1') { el.setAttribute('data-v', '0'); return; }
             // الإخفاء بعد مهلة قصيرة: لو الحالة رجعت "موثق" بسرعة مايحصلش رفة
             _verifyHideTimer = setTimeout(function () {
                 _verifyHideTimer = null;
+                _verifiedSticky = false;
                 el.setAttribute('data-v', '0');
                 el.innerHTML = '';
                 el.classList.add('hidden');
@@ -1658,8 +1662,9 @@
                         localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: _verVal }));
                     } catch (e2) {}
                 }
-                if (uData.verified === true) applyMyVerifyBadge(true);
-                else if (snap.exists()) applyMyVerifyBadge(false);
+                var _fromSrv = !(snap.metadata && snap.metadata.fromCache);
+                if (uData.verified === true) applyMyVerifyBadge(true, _fromSrv);
+                else if (snap.exists()) applyMyVerifyBadge(false, _fromSrv);
             });
 
             db.ref('chat_stories/' + currentUser).on('value', snap => {
