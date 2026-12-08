@@ -787,15 +787,6 @@
                 var t = pTime ? new Date(pTime).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
                 if (timeEl.textContent !== t) timeEl.textContent = t;
             }
-            try {
-                window.__avCache = window.__avCache || {};
-                var _avKey = String(d.peer || '');
-                if (d.avatar) {
-                    if (window.__avCache[_avKey] !== d.avatar) { window.__avCache[_avKey] = d.avatar; try { localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); } catch (e9) { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0) localStorage.removeItem(k); }); localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); } catch (e8) {} } }
-                } else if (d.avatar !== undefined && window.__avCache[_avKey]) {
-                    d.avatar = window.__avCache[_avKey];
-                }
-            } catch (e) {}
             if (avEl && d.avatar === undefined && !avEl.getAttribute('data-av')) d.avatar = '';
             if (d.avatar !== undefined && avEl && avEl.getAttribute('data-av') !== String(d.avatar || '')) {
                 avEl.setAttribute('data-av', String(d.avatar || ''));
@@ -824,7 +815,7 @@
                 var ht = document.getElementById('my-header-avatar-initial');
                 // الصوره محفوظه لوحدها كمان، فمش بتضيع لو حصل تحديث فاضي من السيرفر.
                 var cachedAv = me.avatar || '';
-                if (!cachedAv) { try { cachedAv = window.__readMeAvatar ? window.__readMeAvatar() : ''; } catch (e) {} }
+                if (!cachedAv) { try { cachedAv = localStorage.getItem('me_avatar_v1') || ''; } catch (e) {} }
                 if (cachedAv && hi && ht) {
                     hi.src = cachedAv; hi.classList.remove('hidden'); ht.classList.add('hidden');
                     var mi = document.getElementById('modal-avatar-img');
@@ -934,33 +925,8 @@
 /* رسم فوري من الكاش: بيشتغل قبل أي اتصال بالسيرفر، عشان الاسم والصوره والقائمه يظهروا من أول لحظه. */
 (function () {
     try {
-        try {
-            if (localStorage.getItem('me_av_v2') !== '1') {
-                localStorage.removeItem('me_avatar_v1');
-                var _pmc = JSON.parse(localStorage.getItem('me_cache_v1') || 'null');
-                if (_pmc && _pmc.avatar) { delete _pmc.avatar; localStorage.setItem('me_cache_v1', JSON.stringify(_pmc)); }
-                localStorage.setItem('me_av_v2', '1');
-            }
-        } catch (e) {}
-        var _cu = localStorage.getItem('chat_app_user');
         var me = JSON.parse(localStorage.getItem('me_cache_v1') || 'null') || {};
-        if (_cu && me.name && String(_cu).replace(/^@+/, '') !== String(me.name).replace(/^@+/, '')) { me = {}; }
-        try { window.__avCache = JSON.parse(localStorage.getItem('av_cache_v1') || '{}') || {}; } catch (e) { window.__avCache = {}; }
-        window.__readMeAvatar = function () {
-            try {
-                var cu = String(localStorage.getItem('chat_app_user') || '').replace(/^@+/, '');
-                var v = JSON.parse(localStorage.getItem('me_avatar_v1') || 'null');
-                if (v && v.d && v.n && cu && String(v.n).replace(/^@+/, '') === cu) return v.d;
-            } catch (e) {}
-            return '';
-        };
-        window.__saveMeAvatar = function (d) {
-            try {
-                var cu = String(localStorage.getItem('chat_app_user') || '').replace(/^@+/, '');
-                localStorage.setItem('me_avatar_v1', JSON.stringify({ n: cu, d: String(d || '') }));
-            } catch (e) {}
-        };
-        var av = me.avatar || window.__readMeAvatar();
+        var av = me.avatar || localStorage.getItem('me_avatar_v1') || '';
         if (me.name) {
             var nm = document.getElementById('my-display-username');
             if (nm) nm.textContent = me.name;
@@ -976,20 +942,6 @@
             var ht2 = document.getElementById('my-header-avatar-initial');
             if (ht2) ht2.textContent = String(me.name).replace('@', '').charAt(0).toUpperCase();
         }
-        // verified badge painted from cache before any network call
-        try {
-            var _mvk = 'me_ver_' + (me.name || '');
-            var _mv = (localStorage.getItem(_mvk) === '1') || (me.verified === true && localStorage.getItem(_mvk) !== '0');
-            if (_mv) {
-                var _vb = document.getElementById('my-verify-badge-header');
-                if (_vb) {
-                    _vb.setAttribute('data-v', '1');
-                    _vb.innerHTML = '<span class="inline-flex items-center justify-center text-sky-400 text-xs ml-1 relative" title="حساب موثق"><i class="fa-solid fa-award text-sm"></i><i class="fa-solid fa-check text-[8px] text-white absolute"></i></span>';
-                    _vb.classList.remove('hidden');
-                }
-                window.__meVerifiedCache = true;
-            }
-        } catch (e) {}
         var list = [];
         try { list = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || []; } catch (e) { list = []; }
         var box = document.getElementById('chats-list');
@@ -1387,28 +1339,22 @@
         let selectedStoryFile = null;
 
         var _verifyHideTimer = null;
-        var _verifiedSticky = false;
-        var _badgeBootAt = Date.now();
-        function applyMyVerifyBadge(state, fromServer) {
+        function applyMyVerifyBadge(state) {
             var el = document.getElementById('my-verify-badge-header');
             if (!el) return;
             var v = (state === true || state === '1') ? '1' : '0';
             if (_verifyHideTimer) { clearTimeout(_verifyHideTimer); _verifyHideTimer = null; }
             if (v === '1') {
-                _verifiedSticky = true;
                 if (el.getAttribute('data-v') === '1') return;
                 el.setAttribute('data-v', '1');
                 el.innerHTML = getVerifyBadgeHTML();
                 el.classList.remove('hidden');
                 return;
             }
-            if ((_verifiedSticky || window.__meVerifiedCache === true) && !fromServer) return;
-            if ((Date.now() - _badgeBootAt) < 5000) return;
             if (el.getAttribute('data-v') !== '1') { el.setAttribute('data-v', '0'); return; }
             // الإخفاء بعد مهلة قصيرة: لو الحالة رجعت "موثق" بسرعة مايحصلش رفة
             _verifyHideTimer = setTimeout(function () {
                 _verifyHideTimer = null;
-                _verifiedSticky = false;
                 el.setAttribute('data-v', '0');
                 el.innerHTML = '';
                 el.classList.add('hidden');
@@ -1529,29 +1475,23 @@
                 if (!keptAvatar) {
                     try {
                         const prevMe = JSON.parse(localStorage.getItem('me_cache_v1') || 'null');
-                        const _pn = prevMe && prevMe.name ? String(prevMe.name).replace(/^@+/, '') : '';
-                        keptAvatar = (_pn && _pn === cleanName(currentUser) && prevMe.avatar) || (window.__readMeAvatar ? window.__readMeAvatar() : '');
+                        keptAvatar = (prevMe && prevMe.avatar) || localStorage.getItem('me_avatar_v1') || '';
                     } catch (e) {}
                 }
                 updateAvatarUI(keptAvatar, currentUser);
                 try {
-                    if (uData.avatar && window.__saveMeAvatar) window.__saveMeAvatar(uData.avatar);
+                    if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
                     localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: _verVal }));
                 } catch (e) {
                     // لو التخزين اتملى بكاش الرسايل القديم، نفضّيه ونحاول تاني.
                     try {
                         Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0) localStorage.removeItem(k); });
-                        if (uData.avatar && window.__saveMeAvatar) window.__saveMeAvatar(uData.avatar);
+                        if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
                         localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: _verVal }));
                     } catch (e2) {}
                 }
-                var _fromSrv = !(snap.metadata && snap.metadata.fromCache);
-                try {
-                    if (uData.verified === true) localStorage.setItem('me_ver_' + cleanName(currentUser), '1');
-                    else if (snap.exists() && _fromSrv) { localStorage.setItem('me_ver_' + cleanName(currentUser), '0'); window.__meVerifiedCache = false; }
-                } catch (e) {}
-                if (uData.verified === true) applyMyVerifyBadge(true, _fromSrv);
-                else if (snap.exists()) applyMyVerifyBadge(false, _fromSrv);
+                if (uData.verified === true) applyMyVerifyBadge(true);
+                else if (snap.exists()) applyMyVerifyBadge(false);
             });
 
             db.ref('chat_stories/' + currentUser).on('value', snap => {
@@ -2333,7 +2273,7 @@
             // رسم فوري لآخر نسخة من الرسائل من الكاش، واللي جاي من الشبكة بيحدّثها بعد كده
             try{
                 const c = localStorage.getItem('msgs_cache_' + getChatId(currentUser, peer));
-                if(c){ var _cm = document.getElementById('chat-messages'); _cm.innerHTML = c; _cm.scrollTop = _cm.scrollHeight; }
+                if(c){ document.getElementById('chat-messages').innerHTML = c; }
             }catch(e){}
             setupChat(peer);
         }
@@ -2351,15 +2291,6 @@
             if (_chatSetupPeer === peer) return;
             _chatSetupPeer = peer;
             const _tok = ++_chatToken;
-
-            function _chatVisible() {
-                try {
-                    if (document.hidden) return false;
-                    var room = document.getElementById('chat-room-screen');
-                    if (!room || room.classList.contains('hidden')) return false;
-                    return canonPeer(activePeer) === canonPeer(peer);
-                } catch (e) { return false; }
-            }
 
             db.ref(`chat_themes/${chatId}`).on('value', snap => {
                 applyThemeToUI(snap.val());
@@ -2393,17 +2324,6 @@
                     badgeEl.classList.add('hidden');
                 }
 
-                try {
-                    window.__avCache = window.__avCache || {};
-                    var _hp = String(peer);
-                    var _hav = data.avatar || window.__avCache[_hp] || '';
-                    if (data.avatar && window.__avCache[_hp] !== data.avatar) { window.__avCache[_hp] = data.avatar; try { localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); } catch (e9) { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0) localStorage.removeItem(k); }); localStorage.setItem('av_cache_v1', JSON.stringify(window.__avCache)); } catch (e8) {} } }
-                    var _hEl = document.getElementById('chat-peer-avatar');
-                    if (_hEl && !_hEl.querySelector('i') && _hav && (_hEl.getAttribute('data-av') || '') !== _hav) {
-                        _hEl.setAttribute('data-av', _hav);
-                        _hEl.innerHTML = '<img src="' + _hav + '" class="w-full h-full object-cover">';
-                    }
-                } catch (e) {}
                 window.__peerPresence = window.__peerPresence || {};
                 window.__peerPresence[peer] = data;
                 window.__openPeer = peer;
@@ -2443,15 +2363,11 @@
                     return ta - tb;
                 });
                 const _unseenKeys = [];
-                const _seenMsgKeys = (window.__seenMsgKeys = window.__seenMsgKeys || {});
-                const _firstPaint = (window.__paintedChatId !== chatId);
-                window.__paintedChatId = chatId;
-                let _hadNewMsg = false;
                 _orderedKeys.forEach(mKey => {
                     const m = msgs[mKey];
                     const isMe = m.sender === currentUser;
                     const _seenFlag = (m.seen === true || m.seen === 'true' || !!m.seenAt || !!m.readAt);
-                    if (!isMe && !_seenFlag && _chatVisible()) { _unseenKeys.push(mKey); }
+                    if (!isMe && !_seenFlag) { _unseenKeys.push(mKey); }
                     const ticks = isMe ? (_seenFlag ? '<i class="fa-solid fa-check-double tk-seen" style="font-size:11px;color:#53bdeb"></i>' : '<i class="fa-solid fa-check" style="font-size:10px;opacity:.75"></i>') : '';
                     
                     let contentHtml = '';
@@ -2506,23 +2422,19 @@
                     const _grp = (_prevSender === m.sender) ? '' : ' grp-start';
                     _prevSender = m.sender;
                     const _timeStr = _dd ? _dd.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'}) : '';
-                    const _isNewRow = !_seenMsgKeys[mKey];
-                    _seenMsgKeys[mKey] = 1;
-                    if (_isNewRow && !_firstPaint) _hadNewMsg = true;
-                    html += '<div class="msg-row ' + (isMe ? 'me' : 'peer') + _grp + ((_isNewRow && !_firstPaint) ? ' animate-enter' : '') + '">'
+                    html += '<div class="msg-row ' + (isMe ? 'me' : 'peer') + _grp + ' animate-enter">'
                         + '<div class="bub ' + (isMe ? 'me' : 'peer') + '">'
                         + contentHtml
                         + '<div class="meta">' + _timeStr + ticks + '</div>'
                         + '</div></div>';
                 });
-                const _nearBottom = (container.scrollHeight - container.scrollTop - container.clientHeight) < 160;
                 container.innerHTML = html;
-                if (_firstPaint || _nearBottom || _hadNewMsg) container.scrollTop = container.scrollHeight;
+                container.scrollTop = container.scrollHeight;
                 // تعليم المقروء بعد الرسم — عشان أي كتابة تفشل ما توقفش عرض الرسائل
                 if (_unseenKeys.length) {
                     setTimeout(function () {
                         _unseenKeys.forEach(function (k) {
-                            try { if (!window.__seenTried) window.__seenTried = {}; if (window.__seenTried[k]) return; window.__seenTried[k] = 1; db.ref('chat_messages/' + chatId + '/msgs/' + k).update({ seen: true }); } catch (e) {}
+                            try { db.ref('chat_messages/' + chatId + '/msgs/' + k).update({ seen: true, seenAt: Date.now() }); } catch (e) {}
                         });
                     }, 350);
                 }
@@ -3529,7 +3441,7 @@
             db.ref('chat_messages/' + chatId + '/msgs').on('value', mSnap => {
                 const msgs = mSnap.val() || {};
                 let unread = 0;
-                Object.keys(msgs).forEach(k => { var _m = msgs[k]; var _s = (_m.seen === true || _m.seen === 'true' || !!_m.seenAt || !!_m.readAt); if(_m.sender !== currentUser && !_s) unread++; });
+                Object.keys(msgs).forEach(k => { if(msgs[k].sender !== currentUser && !msgs[k].seen) unread++; });
                 paintChatRow(peer, { unread: unread });
             });
         }
@@ -3710,15 +3622,6 @@
 
         function logout() {
             try { AUTH.signOut(); } catch(e){}
-            try {
-                localStorage.removeItem('me_cache_v1');
-                localStorage.removeItem('me_avatar_v1');
-                localStorage.removeItem('chat_list_cache_v1');
-                localStorage.removeItem('av_cache_v1');
-                Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0 || k.indexOf('me_ver_') === 0) localStorage.removeItem(k); });
-                window.__avCache = {};
-                window.__meVerifiedCache = false;
-            } catch (e) {}
             localStorage.removeItem('chat_app_user');
             currentUser = null;
             activePeer = null;
