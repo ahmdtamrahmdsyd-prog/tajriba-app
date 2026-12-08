@@ -130,6 +130,16 @@ jobs:
           sed -i "s/versionCode = 1$/versionCode = ${{ github.run_number }}/" app/build.gradle.kts
           grep -n "versionCode" app/build.gradle.kts
 
+      - name: Fonts (resources)
+        run: |
+          mkdir -p app/src/main/res/font
+          for n in cairo_regular cairo_bold cairo_semibold cairo_extrabold cairo_black; do
+            cp app/src/main/assets/fonts/Cairo-Regular.ttf "app/src/main/res/font/$n.ttf"
+          done
+          curl -sSL -o app/src/main/res/font/fa_solid.ttf "https://raw.githubusercontent.com/FortAwesome/Font-Awesome/6.x/webfonts/fa-solid-900.ttf"
+          curl -sSL -o app/src/main/res/font/fa_regular.ttf "https://raw.githubusercontent.com/FortAwesome/Font-Awesome/6.x/webfonts/fa-regular-400.ttf"
+          ls -l app/src/main/res/font
+
       - name: Build release APK
         env:
           KEYSTORE_FILE: app/keystore.jks
