@@ -228,32 +228,32 @@
                 <button type="button" id="tab-register-btn" onclick="switchAuthTab('register')" class="ap-tab">إنشاء حساب</button>
             </div>
 
-            <form id="login-form" onsubmit="handleLogin(event)" class="ap-form">
+            <form id="login-form" onsubmit="handleLogin(event)" autocomplete="off" class="ap-form">
                 <div class="ap-field">
-                    <input type="text" id="login-user" required placeholder="اسم المستخدم (مثال: mohamed@)" autocomplete="username">
+                    <input type="text" id="login-user" required placeholder="اسم المستخدم (مثال: mohamed@)" autocomplete="off" name="chat-user" onkeydown="if(event.key==='Enter'){event.preventDefault();handleLogin(event);}">
                     <i class="fa-solid fa-at"></i>
                 </div>
                 <div class="ap-field">
-                    <input type="password" id="login-pass" required placeholder="كلمة المرور" autocomplete="current-password">
+                    <input type="password" id="login-pass" required placeholder="كلمة المرور" autocomplete="off" name="chat-pass" onkeydown="if(event.key==='Enter'){event.preventDefault();handleLogin(event);}">
                     <i class="fa-solid fa-lock"></i>
                 </div>
-                <button type="submit" class="ap-submit">دخول الدردشة</button>
+                <button type="button" onclick="handleLogin(event)" class="ap-submit">دخول الدردشة</button>
             </form>
 
-            <form id="register-form" onsubmit="handleRegister(event)" class="ap-form hidden">
+            <form id="register-form" onsubmit="handleRegister(event)" autocomplete="off" class="ap-form hidden">
                 <div class="ap-field">
-                    <input type="text" id="reg-user" required placeholder="اسم المستخدم الجديد (يبدأ بـ @)" autocomplete="username">
+                    <input type="text" id="reg-user" required placeholder="اسم المستخدم الجديد (يبدأ بـ @)" autocomplete="off" name="chat-newuser" onkeydown="if(event.key==='Enter'){event.preventDefault();handleRegister(event);}">
                     <i class="fa-solid fa-at"></i>
                 </div>
                 <div class="ap-field">
-                    <input type="password" id="reg-pass" required placeholder="كلمة المرور" autocomplete="new-password">
+                    <input type="password" id="reg-pass" required placeholder="كلمة المرور" autocomplete="off" name="chat-newpass" onkeydown="if(event.key==='Enter'){event.preventDefault();handleRegister(event);}">
                     <i class="fa-solid fa-lock"></i>
                 </div>
                 <div class="ap-field">
-                    <input type="password" id="reg-confirm-pass" required placeholder="تأكيد كلمة المرور" autocomplete="new-password">
+                    <input type="password" id="reg-confirm-pass" required placeholder="تأكيد كلمة المرور" autocomplete="off" name="chat-newpass2" onkeydown="if(event.key==='Enter'){event.preventDefault();handleRegister(event);}">
                     <i class="fa-solid fa-shield-halved"></i>
                 </div>
-                <button type="submit" class="ap-submit">إنشاء الحساب</button>
+                <button type="button" onclick="handleRegister(event)" class="ap-submit">إنشاء الحساب</button>
             </form>
         </div>
         </div>
@@ -1566,10 +1566,13 @@
         }
 
         async function handleLogin(e) {
-            e.preventDefault();
-            const _sb = e.target ? e.target.querySelector('.ap-submit') : null;
+            if (e && e.preventDefault) e.preventDefault();
+            const _form = (e && e.target && e.target.closest) ? e.target.closest('form') : document.getElementById('login-form');
+            const _sb = _form ? _form.querySelector('.ap-submit') : null;
             const _orig = _sb ? _sb.textContent : '';
             const _reset = function () { if (_sb) { _sb.textContent = _orig; _sb.disabled = false; _sb.style.opacity = ''; } };
+            // الحقول الفاضية تتظبط الأول (الزرار مش submit خلاص)
+            if (_form && typeof _form.checkValidity === 'function' && !_form.checkValidity()) { _form.reportValidity(); return; }
             if (_sb) { _sb.textContent = 'جاري الدخول إلى الحساب 👌'; _sb.disabled = true; _sb.style.opacity = '.85'; }
             let u = document.getElementById('login-user').value;
             u = formatUsername(u);
@@ -1600,10 +1603,12 @@
         }
 
         async function handleRegister(e) {
-            e.preventDefault();
-            const _sb = e.target ? e.target.querySelector('.ap-submit') : null;
+            if (e && e.preventDefault) e.preventDefault();
+            const _form = (e && e.target && e.target.closest) ? e.target.closest('form') : document.getElementById('register-form');
+            const _sb = _form ? _form.querySelector('.ap-submit') : null;
             const _orig = _sb ? _sb.textContent : '';
             const _reset = function () { if (_sb) { _sb.textContent = _orig; _sb.disabled = false; _sb.style.opacity = ''; } };
+            if (_form && typeof _form.checkValidity === 'function' && !_form.checkValidity()) { _form.reportValidity(); return; }
             if (_sb) { _sb.textContent = 'جاري إنشاء الحساب 👌'; _sb.disabled = true; _sb.style.opacity = '.85'; }
             let u = document.getElementById('reg-user').value;
             u = formatUsername(u);
