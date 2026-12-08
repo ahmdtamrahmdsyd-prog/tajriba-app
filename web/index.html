@@ -823,8 +823,7 @@
                 } else if (ht) {
                     ht.textContent = String(me.name || 'U').replace('@', '').charAt(0).toUpperCase();
                 }
-                var hb = document.getElementById('my-verify-badge-header');
-                if (hb && me.verified === true) { hb.innerHTML = BADGE; hb.classList.remove('hidden'); }
+                applyMyVerifyBadge(me.verified === true);
             }
         } catch (e) {}
 
@@ -1338,6 +1337,30 @@
 
         let selectedStoryFile = null;
 
+        var _verifyHideTimer = null;
+        function applyMyVerifyBadge(state) {
+            var el = document.getElementById('my-verify-badge-header');
+            if (!el) return;
+            var v = (state === true || state === '1') ? '1' : '0';
+            if (_verifyHideTimer) { clearTimeout(_verifyHideTimer); _verifyHideTimer = null; }
+            if (v === '1') {
+                if (el.getAttribute('data-v') === '1') return;
+                el.setAttribute('data-v', '1');
+                el.innerHTML = getVerifyBadgeHTML();
+                el.classList.remove('hidden');
+                return;
+            }
+            if (el.getAttribute('data-v') !== '1') { el.setAttribute('data-v', '0'); return; }
+            // الإخفاء بعد مهلة قصيرة: لو الحالة رجعت "موثق" بسرعة مايحصلش رفة
+            _verifyHideTimer = setTimeout(function () {
+                _verifyHideTimer = null;
+                el.setAttribute('data-v', '0');
+                el.innerHTML = '';
+                el.classList.add('hidden');
+            }, 900);
+        }
+        window.applyMyVerifyBadge = applyMyVerifyBadge;
+
         function getVerifyBadgeHTML() {
             return `<span class="inline-flex items-center justify-center text-sky-400 text-xs ml-1 relative" title="حساب موثق">
                 <i class="fa-solid fa-award text-sm"></i>
@@ -1350,6 +1373,10 @@
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-chat-app').classList.remove('hidden');
             document.getElementById('my-display-username').textContent = (cleanName(currentUser) || '');
+            try {
+                const _meC = JSON.parse(localStorage.getItem('me_cache_v1') || 'null');
+                if (_meC && _meC.verified === true) applyMyVerifyBadge(true);
+            } catch (e) {}
             loadChatsList();
             loadMyUserData();
             initPresence();
@@ -1438,6 +1465,10 @@
         function loadMyUserData() {
             db.ref('chat_users/' + currentUser).on('value', snap => {
                 const uData = snap.val() || {};
+                let _verVal = (uData.verified === true);
+                if (!_verVal && !snap.exists()) {
+                    try { const _pm = JSON.parse(localStorage.getItem('me_cache_v1') || 'null'); _verVal = !!(_pm && _pm.verified === true); } catch (e) {}
+                }
                 // لو التحديث جه من غير صوره، منمسحش الصوره اللي معانا.
                 let keptAvatar = uData.avatar || '';
                 if (!keptAvatar) {
@@ -1449,22 +1480,17 @@
                 updateAvatarUI(keptAvatar, currentUser);
                 try {
                     if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
-                    localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: uData.verified === true }));
+                    localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: _verVal }));
                 } catch (e) {
                     // لو التخزين اتملى بكاش الرسايل القديم، نفضّيه ونحاول تاني.
                     try {
                         Object.keys(localStorage).forEach(function (k) { if (k.indexOf('msgs_cache_') === 0) localStorage.removeItem(k); });
                         if (uData.avatar) localStorage.setItem('me_avatar_v1', uData.avatar);
-                        localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: uData.verified === true }));
+                        localStorage.setItem('me_cache_v1', JSON.stringify({ name: cleanName(currentUser), avatar: keptAvatar, verified: _verVal }));
                     } catch (e2) {}
                 }
-                const badgeEl = document.getElementById('my-verify-badge-header');
-                if (uData.verified === true) {
-                    badgeEl.innerHTML = getVerifyBadgeHTML();
-                    badgeEl.classList.remove('hidden');
-                } else {
-                    badgeEl.classList.add('hidden');
-                }
+                if (uData.verified === true) applyMyVerifyBadge(true);
+                else if (snap.exists()) applyMyVerifyBadge(false);
             });
 
             db.ref('chat_stories/' + currentUser).on('value', snap => {
