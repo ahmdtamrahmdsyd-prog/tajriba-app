@@ -317,7 +317,17 @@
         #chat-messages-container.no-doodle::before{display:none}
     </style>
 </head>
-<body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start"><script>window.__bootShownAt = Date.now();</script>
+<body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start"><script>window.__bootShownAt = Date.now();
+(function () {
+  var t0 = window.__bootShownAt;
+  setTimeout(function () {
+    try {
+      if (window.__hideBoot) { window.__hideBoot(); return; }
+      var b = document.getElementById("boot-splash");
+      if (b) { b.style.display = "none"; }
+    } catch (e) {}
+  }, Math.max(0, 4000 - (Date.now() - t0)));
+})();</script>
 <script>/* التحديث بقى بيتظبط في البوتستراب (web/index.html) — الصفحة دي مش بتحوّل لوحدها */</script>
     <!-- شاشة البداية: بتفضل ظاهرة لحد ما صورة الحساب والقايمة يجهزوا فعلاً (بحد أقصى ٣ ثواني) -->
     <style id="boot-splash-css">
@@ -1278,6 +1288,12 @@
                 try { if (window.NativeChat && typeof window.NativeChat.pageReady === 'function') window.NativeChat.pageReady(); } catch (e) {}
                 try { if (window.__splash) window.__splash(3, 100); } catch (e) {}
             }
+            var t0 = window.__bootShownAt || Date.now();
+            var left = Math.max(0, 4000 - (Date.now() - t0));      // ما يعديش أربع ثواني من أول فتحة مهما حصل
+            var floorLeft = Math.max(0, 3600 - (Date.now() - t0));  // أقل مدة تفضل فيها الشاشة
+            function lift() {
+                setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(finish); }); }, floorLeft);
+            }
             try {
                 var box = document.getElementById('chats-list');
                 var imgs = box ? Array.prototype.slice.call(box.querySelectorAll('img')) : [];
@@ -1286,16 +1302,10 @@
                     if (im.decode) return im.decode().catch(function () {});
                     return new Promise(function (res) { im.onload = im.onerror = res; });
                 });
-                var cap = new Promise(function (res) { setTimeout(res, 4600); });   // سقف أمان
-                var minHold = new Promise(function (res) {
-                    var t0 = window.__bootShownAt || 0;
-                    var left = t0 ? (4000 - (Date.now() - t0)) : 4000;
-                    setTimeout(res, Math.max(0, left));                               // أربع ثواني كاملة قبل الرفع
-                });
-                Promise.all([Promise.race([Promise.all(waits), cap]), minHold]).then(function () {
-                    requestAnimationFrame(function () { requestAnimationFrame(finish); });
-                }).catch(finish);
-            } catch (e) { finish(); }
+                var cap = new Promise(function (res) { setTimeout(res, left); });
+                Promise.race([Promise.all(waits), cap]).then(lift).catch(lift);
+                setTimeout(function () { try { finish(); } catch (e) {} }, left + 80);   // ضمانة تانية مستقلة
+            } catch (e) { lift(); }
         };
         window.__hideBoot = function () {
             try {
@@ -4871,7 +4881,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v198</div>
+<div id="build-tag">v199</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
