@@ -2441,7 +2441,7 @@
             // رسم فوري لآخر نسخة من الرسائل من الكاش، واللي جاي من الشبكة بيحدّثها بعد كده
             try{
                 const c = localStorage.getItem('msgs_cache_' + getChatId(currentUser, peer));
-                if(c){ document.getElementById('chat-messages').innerHTML = c; }
+                if(c){ var _cm = document.getElementById('chat-messages'); _cm.innerHTML = c; _cm.scrollTop = _cm.scrollHeight; }
             }catch(e){}
             setupChat(peer);
         }
@@ -2459,6 +2459,15 @@
             if (_chatSetupPeer === peer) return;
             _chatSetupPeer = peer;
             const _tok = ++_chatToken;
+
+            function _chatVisible() {
+                try {
+                    if (document.hidden) return false;
+                    var room = document.getElementById('chat-room-screen');
+                    if (!room || room.classList.contains('hidden')) return false;
+                    return canonPeer(activePeer) === canonPeer(peer);
+                } catch (e) { return false; }
+            }
 
             db.ref(`chat_themes/${chatId}`).on('value', snap => {
                 applyThemeToUI(snap.val());
@@ -2531,11 +2540,15 @@
                     return ta - tb;
                 });
                 const _unseenKeys = [];
+                const _seenMsgKeys = (window.__seenMsgKeys = window.__seenMsgKeys || {});
+                const _firstPaint = (window.__paintedChatId !== chatId);
+                window.__paintedChatId = chatId;
+                let _hadNewMsg = false;
                 _orderedKeys.forEach(mKey => {
                     const m = msgs[mKey];
                     const isMe = m.sender === currentUser;
                     const _seenFlag = (m.seen === true || m.seen === 'true' || !!m.seenAt || !!m.readAt);
-                    if (!isMe && !_seenFlag) { _unseenKeys.push(mKey); }
+                    if (!isMe && !_seenFlag && _chatVisible()) { _unseenKeys.push(mKey); }
                     const ticks = isMe ? (_seenFlag ? '<i class="fa-solid fa-check-double tk-seen" style="font-size:11px;color:#53bdeb"></i>' : '<i class="fa-solid fa-check" style="font-size:10px;opacity:.75"></i>') : '';
                     
                     let contentHtml = '';
@@ -2590,14 +2603,18 @@
                     const _grp = (_prevSender === m.sender) ? '' : ' grp-start';
                     _prevSender = m.sender;
                     const _timeStr = _dd ? _dd.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'}) : '';
-                    html += '<div class="msg-row ' + (isMe ? 'me' : 'peer') + _grp + ' animate-enter">'
+                    const _isNewRow = !_seenMsgKeys[mKey];
+                    _seenMsgKeys[mKey] = 1;
+                    if (_isNewRow && !_firstPaint) _hadNewMsg = true;
+                    html += '<div class="msg-row ' + (isMe ? 'me' : 'peer') + _grp + ((_isNewRow && !_firstPaint) ? ' animate-enter' : '') + '">'
                         + '<div class="bub ' + (isMe ? 'me' : 'peer') + '">'
                         + contentHtml
                         + '<div class="meta">' + _timeStr + ticks + '</div>'
                         + '</div></div>';
                 });
+                const _nearBottom = (container.scrollHeight - container.scrollTop - container.clientHeight) < 160;
                 container.innerHTML = html;
-                container.scrollTop = container.scrollHeight;
+                if (_firstPaint || _nearBottom || _hadNewMsg) container.scrollTop = container.scrollHeight;
                 // تعليم المقروء بعد الرسم — عشان أي كتابة تفشل ما توقفش عرض الرسائل
                 if (_unseenKeys.length) {
                     setTimeout(function () {
