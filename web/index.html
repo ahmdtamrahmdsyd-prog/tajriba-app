@@ -130,54 +130,77 @@
             <img id="boot-splash-icon" alt="" style="width:77px;height:77px;object-fit:contain;opacity:0;">
         </div>
     </div>
+    <style id="auth-pro">
+#auth-screen{background:radial-gradient(1100px 700px at 50% -12%,rgba(124,58,237,.20),transparent 62%),radial-gradient(900px 620px at 88% 112%,rgba(56,189,248,.09),transparent 58%),#05070f}
+#auth-screen .ap-wrap{min-height:100%;width:100%;display:flex;align-items:center;justify-content:center;padding:26px 18px}
+#auth-screen .ap-card{width:100%;max-width:400px;border-radius:30px;padding:30px 24px 26px;background:linear-gradient(180deg,rgba(21,28,47,.94),rgba(9,13,26,.96));border:1px solid rgba(148,163,184,.14);box-shadow:0 34px 70px -22px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(14px);animation:apIn .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes apIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+#auth-screen .ap-logo{width:88px;height:88px;margin:0 auto;border-radius:26px;overflow:hidden;background:#0b1220;border:1px solid rgba(255,255,255,.10);box-shadow:0 20px 44px -14px rgba(124,58,237,.7),0 0 0 7px rgba(124,58,237,.07);display:flex;align-items:center;justify-content:center}
+#auth-screen .ap-logo img{width:100%;height:100%;object-fit:cover;display:block}
+#auth-screen .ap-title{margin:18px 0 0;text-align:center;font-size:23px;font-weight:900;color:#fff;letter-spacing:.2px;line-height:1.35}
+#auth-screen .ap-sub{margin:7px 0 0;text-align:center;font-size:12px;font-weight:700;color:#8794ab;line-height:1.9}
+#auth-screen .ap-sub b{color:#a78bfa;font-weight:900}
+#auth-screen .ap-tabs{margin-top:22px;display:flex;gap:6px;padding:5px;border-radius:16px;background:rgba(3,7,18,.8);border:1px solid rgba(148,163,184,.12)}
+#auth-screen .ap-tab{flex:1;border:0;background:transparent;color:#93a0b8;font-family:inherit;font-size:12.5px;font-weight:800;padding:11px 8px;border-radius:12px;cursor:pointer;transition:color .2s,background .2s,box-shadow .2s}
+#auth-screen .ap-tab.on{color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 12px 24px -12px rgba(124,58,237,.95)}
+#auth-screen .ap-form{margin-top:18px;flex-direction:column;gap:12px}
+#auth-screen .ap-form:not(.hidden){display:flex}
+#auth-screen .ap-field{position:relative;display:flex;align-items:center}
+#auth-screen .ap-field input{width:100%;height:52px;border-radius:16px;border:1px solid rgba(148,163,184,.16);background:rgba(2,6,23,.72);color:#fff;font-family:inherit;font-size:12.5px;font-weight:700;padding:0 46px 0 16px;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+#auth-screen .ap-field input::placeholder{color:#5b6779;font-weight:700}
+#auth-screen .ap-field input:focus{border-color:#8b5cf6;background:rgba(9,12,26,.95);box-shadow:0 0 0 4px rgba(124,58,237,.16)}
+#auth-screen .ap-field>i{position:absolute;right:17px;font-size:12px;color:#64748b;pointer-events:none;transition:color .2s}
+#auth-screen .ap-field input:focus~i{color:#a78bfa}
+#auth-screen .ap-submit{margin-top:6px;height:52px;width:100%;border:0;border-radius:16px;cursor:pointer;color:#fff;font-family:inherit;font-size:13px;font-weight:900;letter-spacing:.2px;background:linear-gradient(135deg,#8b5cf6,#6d28d9 62%,#5b21b6);box-shadow:0 20px 36px -16px rgba(124,58,237,1),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .14s,filter .2s}
+#auth-screen .ap-submit:active{transform:scale(.985)}
+#auth-screen .ap-submit:hover{filter:brightness(1.07)}
+@media (max-height:720px){#auth-screen .ap-card{padding:22px 20px 18px}#auth-screen .ap-logo{width:70px;height:70px;border-radius:22px}#auth-screen .ap-title{font-size:20px;margin-top:14px}#auth-screen .ap-tabs{margin-top:16px}}
+</style>
     <!-- شاشة المصادقة -->
-    <div id="auth-screen" class="fixed inset-0 bg-[#030712] z-50 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="max-w-md w-full cyber-glass p-8 rounded-[2.5rem] space-y-6 border border-slate-800 animate-enter">
-            <div class="text-center space-y-3">
-                <div class="w-20 h-20 bg-gradient-to-tr from-blue-600 to-indigo-600 text-white rounded-3xl flex items-center justify-center text-3xl mx-auto shadow-2xl neon-btn rotate-3">
-                    <i class="fa-solid fa-comments"></i>
-                </div>
-                <div>
-                    <h1 class="text-2xl font-black text-white tracking-wide">المحادثات الفورية</h1>
-                    <p class="text-xs text-slate-400 mt-1 font-semibold">يجب أن يبدأ اسم المستخدم بـ <span class="text-blue-400 font-bold">@</span></p>
-                </div>
+    <div id="auth-screen" class="fixed inset-0 z-50 overflow-y-auto">
+        <div class="ap-wrap">
+        <div class="ap-card">
+            <div class="ap-logo"><img id="auth-logo" alt=""></div>
+            <h1 class="ap-title">المحادثات الفورية</h1>
+            <p class="ap-sub">اسم المستخدم لازم يبدأ بـ <b>@</b></p>
+
+            <div class="ap-tabs">
+                <button type="button" id="tab-login-btn" onclick="switchAuthTab('login')" class="ap-tab on">تسجيل الدخول</button>
+                <button type="button" id="tab-register-btn" onclick="switchAuthTab('register')" class="ap-tab">إنشاء حساب</button>
             </div>
 
-            <div class="flex bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800">
-                <button type="button" id="tab-login-btn" onclick="switchAuthTab('login')" class="flex-1 py-2.5 font-bold rounded-xl text-blue-400 bg-slate-800 shadow text-xs transition-all">تسجيل الدخول</button>
-                <button type="button" id="tab-register-btn" onclick="switchAuthTab('register')" class="flex-1 py-2.5 font-bold rounded-xl text-slate-400 text-xs transition-all hover:text-white">إنشاء حساب</button>
-            </div>
-
-            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-                <div class="relative">
-                    <i class="fa-solid fa-at absolute right-4 top-4 text-slate-500 text-xs"></i>
-                    <input type="text" id="login-user" required placeholder="اسم المستخدم (مثال: mohamed@)" class="w-full pr-11 pl-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white text-xs outline-none focus:border-blue-500 transition-all">
+            <form id="login-form" onsubmit="handleLogin(event)" class="ap-form">
+                <div class="ap-field">
+                    <input type="text" id="login-user" required placeholder="اسم المستخدم (مثال: mohamed@)" autocomplete="username">
+                    <i class="fa-solid fa-at"></i>
                 </div>
-                <div class="relative">
-                    <i class="fa-solid fa-lock absolute right-4 top-4 text-slate-500 text-xs"></i>
-                    <input type="password" id="login-pass" required placeholder="كلمة المرور" class="w-full pr-11 pl-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white text-xs outline-none focus:border-blue-500 transition-all">
+                <div class="ap-field">
+                    <input type="password" id="login-pass" required placeholder="كلمة المرور" autocomplete="current-password">
+                    <i class="fa-solid fa-lock"></i>
                 </div>
-                <button type="submit" class="w-full py-4 text-white font-black rounded-2xl neon-btn text-xs cursor-pointer">دخول المنصة</button>
+                <button type="submit" class="ap-submit">دخول المنصة</button>
             </form>
 
-            <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
-                <div class="relative">
-                    <i class="fa-solid fa-at absolute right-4 top-4 text-slate-500 text-xs"></i>
-                    <input type="text" id="reg-user" required placeholder="اسم المستخدم الجديد (يبدأ بـ @)" class="w-full pr-11 pl-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white text-xs outline-none focus:border-blue-500 transition-all">
+            <form id="register-form" onsubmit="handleRegister(event)" class="ap-form hidden">
+                <div class="ap-field">
+                    <input type="text" id="reg-user" required placeholder="اسم المستخدم الجديد (يبدأ بـ @)" autocomplete="username">
+                    <i class="fa-solid fa-at"></i>
                 </div>
-                <div class="relative">
-                    <i class="fa-solid fa-lock absolute right-4 top-4 text-slate-500 text-xs"></i>
-                    <input type="password" id="reg-pass" required placeholder="كلمة المرور" class="w-full pr-11 pl-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white text-xs outline-none focus:border-blue-500 transition-all">
+                <div class="ap-field">
+                    <input type="password" id="reg-pass" required placeholder="كلمة المرور" autocomplete="new-password">
+                    <i class="fa-solid fa-lock"></i>
                 </div>
-                <div class="relative">
-                    <i class="fa-solid fa-shield absolute right-4 top-4 text-slate-500 text-xs"></i>
-                    <input type="password" id="reg-confirm-pass" required placeholder="تأكيد كلمة المرور" class="w-full pr-11 pl-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white text-xs outline-none focus:border-blue-500 transition-all">
+                <div class="ap-field">
+                    <input type="password" id="reg-confirm-pass" required placeholder="تأكيد كلمة المرور" autocomplete="new-password">
+                    <i class="fa-solid fa-shield-halved"></i>
                 </div>
-                <button type="submit" class="w-full py-4 text-white font-black rounded-2xl neon-btn text-xs cursor-pointer">إنشاء الحساب</button>
+                <button type="submit" class="ap-submit">إنشاء الحساب</button>
             </form>
         </div>
+        </div>
+        <script>try{if(window.BOOT_ICON_DATA){var _al=document.getElementById('auth-logo');if(_al)_al.src=BOOT_ICON_DATA;}}catch(e){}</script>
     </div>
-        <!-- واجهة التطبيق الرئيسية -->
+    <!-- واجهة التطبيق الرئيسية -->
     <div id="main-chat-app" class="hidden flex-1 flex flex-col w-full max-w-lg bg-[#030712] min-h-screen relative pb-24 border-x border-slate-900 shadow-2xl mx-auto">
         <header class="hdr">
             <button class="hdr-av" onclick="openProfileModal()" aria-label="حسابي">
@@ -1252,6 +1275,7 @@
         }
         function showAuth() {
             try { if (window.__closeAllLayers) window.__closeAllLayers(); } catch (e) {}
+            try { var _al = document.getElementById('auth-logo'); if (_al && !_al.getAttribute('src') && window.BOOT_ICON_DATA) _al.src = BOOT_ICON_DATA; } catch (e) {}
             document.getElementById('main-chat-app').classList.add('hidden');
             document.getElementById('auth-screen').classList.remove('hidden');
             const lp = document.getElementById('login-pass'); if (lp) lp.value = '';
@@ -1403,8 +1427,9 @@
         function switchAuthTab(tab) {
             document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
             document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
-            document.getElementById('tab-login-btn').className = tab === 'login' ? 'flex-1 py-2.5 font-bold rounded-xl text-blue-400 bg-slate-800 shadow-md text-xs transition-all' : 'flex-1 py-2.5 font-bold rounded-xl text-slate-400 text-xs transition-all hover:text-white';
-            document.getElementById('tab-register-btn').className = tab === 'register' ? 'flex-1 py-2.5 font-bold rounded-xl text-blue-400 bg-slate-800 shadow-md text-xs transition-all' : 'flex-1 py-2.5 font-bold rounded-xl text-slate-400 text-xs transition-all hover:text-white';
+            var _lb = document.getElementById('tab-login-btn'), _rb = document.getElementById('tab-register-btn');
+            if (_lb) _lb.className = 'ap-tab' + (tab === 'login' ? ' on' : '');
+            if (_rb) _rb.className = 'ap-tab' + (tab === 'register' ? ' on' : '');
         }
 
         async function handleLogin(e) {
