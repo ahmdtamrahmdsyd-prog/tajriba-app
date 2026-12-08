@@ -1,0 +1,222 @@
+package com.mohmed.chat.nativeui
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/**
+ * شاشه الملف الشخصي native — منقوله من #profile-modal في الصفحه القديمه.
+ * كل مقاس من الـgetBoundingClientRect على الصفحه الحقيقيه عند 390×844:
+ * الكارت 358×449 (max-w-sm ناقص p-4) وr40، والحشو 28، والعناصر بالظبط زي الصفحه.
+ */
+object ProfileScreen {
+
+    const val SCRIM = 0xCC020617.toInt()        // bg-slate-950/80
+    const val CARD_TOP = 0xBF111827.toInt()     // rgba(17,24,39,.75)
+    const val CARD_BOT = 0xD90F172A.toInt()     // rgba(15,23,42,.85)
+    const val CARD_LINE = 0x14FFFFFF.toInt()    // border rgba(255,255,255,.08)
+    const val CARD_SHADOW = 0xCC000000.toInt()  // shadow 0 20px 50px -10px rgba(0,0,0,.8)
+    const val TITLE_LINE = 0xCC1E293B.toInt()   // slate-800/80
+    const val WHITE = 0xFFFFFFFF.toInt()
+    const val AV_BG = 0xFF7C3AED.toInt()        // bg-blue-600 → brand #7c3aed
+    const val AV_LINE = 0x808B5CF6.toInt()      // border-blue-400/50 → #8b5cf6
+    const val CAM_TOP = 0xFF8B5CF6.toInt()      // neon-btn 135deg
+    const val CAM_BOT = 0xFF7C3AED.toInt()
+    const val CAM_GLOW = 0x1A3B82F6.toInt()     // shadow rgba(59,130,246,.35)
+    const val FIELD_BG = 0xFF0F172A.toInt()     // bg-slate-900
+    const val FIELD_LINE = 0xFF1E293B.toInt()   // border-slate-800
+    const val HINT = 0xFF64748B.toInt()         // placeholder
+    const val SAVE_TOP = 0xFF8B5CF6.toInt()
+    const val SAVE_BOT = 0xFF7C3AED.toInt()
+    const val LOGOUT_BG = 0x664C0519.toInt()    // bg-rose-950/40
+    const val LOGOUT_LINE = 0x80881337.toInt()  // border-rose-900/50
+    const val LOGOUT_TXT = 0xFFFB7185.toInt()   // text-rose-400
+    const val CLOSE_TXT = 0xFF94A3B8.toInt()    // text-slate-400
+    const val LOCK_BG = 0xFF1E293B.toInt()      // #1e293b (مقفول)
+    const val LOCK_LINE = 0xFF334155.toInt()    // #334155
+    const val LOCK_ON_BG = 0xFF3B0764.toInt()   // #3b0764 (مفعّل)
+    const val LOCK_ON_LINE = 0xFF7C3AED.toInt()
+    const val LOCK_ON_TXT = 0xFFE9D5FF.toInt()
+
+    const val ICON_XMARK = "\uF00D"
+    const val ICON_CAMERA = "\uF030"
+
+    const val CARD_W = 358f
+    const val CARD_H = 525f
+
+    data class Model(
+        val title: String = "الملف الشخصي",
+        val username: String = "",
+        val passHint: String = "كلمة مرور جديدة (اتركها فاضية لو مش عايز تغيّر)",
+        val initial: String = "Z",
+        val avatar: Bitmap? = null,
+        val saveLabel: String = "حفظ التغييرات",
+        val logoutLabel: String = "تسجيل الخروج",
+        /** قفل البصمه: الصفحه بتخفي الصف لو الجهاز مفيهوش قفل (appLockAvailable) */
+        val appLockAvailable: Boolean = true,
+        val appLockOn: Boolean = false,
+        /** رسالة مؤقته لو مفيش بصمه مسجّله على الجهاز */
+        val appLockNotice: String? = null
+    )
+
+    private fun dp(ctx: Context, v: Float): Int = NativeStyle.dpi(ctx, v)
+
+    private fun place(v: View, w: Float, h: Float, x: Float, y: Float): FrameLayout.LayoutParams =
+        FrameLayout.LayoutParams(w.toInt(), h.toInt()).apply {
+            leftMargin = x.toInt()
+            topMargin = y.toInt()
+        }
+
+    private fun label(
+        ctx: Context,
+        s: CharSequence,
+        size: Float,
+        color: Int,
+        weight: Int,
+        gravity: Int = Gravity.CENTER
+    ): TextView {
+        val t = TextView(ctx)
+        t.typeface = NativeStyle.cairo(ctx, weight)
+        t.text = s
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, size)
+        t.setTextColor(color)
+        t.includeFontPadding = false
+        t.isSingleLine = true
+        t.gravity = gravity
+        return t
+    }
+
+    fun build(ctx: Context, m: Model): View {
+        val root = FrameLayout(ctx)
+        // bg-slate-950/80 فوق الصفحه اللي ورا (الصفحه بتعمل backdrop-blur-xl)
+        root.background = NativeStyle.Box(ctx, 0f, fillSolid = SCRIM)
+
+        val card = FrameLayout(ctx)
+        card.background = NativeStyle.Box(
+            ctx,
+            NativeStyle.dp(ctx, 40f),
+            fillTop = CARD_TOP,
+            fillBottom = CARD_BOT,
+            strokeColor = CARD_LINE,
+            strokeWidthPx = NativeStyle.dp(ctx, 1f),
+            glowColor = CARD_SHADOW,
+            glowDy = NativeStyle.dp(ctx, 20f),
+            glowBlur = NativeStyle.dp(ctx, 50f),
+            glowSpread = NativeStyle.dp(ctx, -10f)
+        )
+        card.clipChildren = false
+        card.clipToPadding = false
+        root.addView(card, FrameLayout.LayoutParams(dp(ctx, CARD_W), dp(ctx, CARD_H), Gravity.CENTER))
+
+        // زر الإغلاق: absolute top-5 left-5
+        val close = NativeStyle.iconView(ctx, ICON_XMARK, 16f, CLOSE_TXT)
+        card.addView(close, place(close, 12f, 24f, 20f, 20f))
+
+        // العنوان + خط تحتيه
+        val title = label(ctx, m.title, 16f, WHITE, 900)
+        card.addView(title, place(title, 300f, 24f, 29f, 29f))
+        val line = View(ctx)
+        line.setBackgroundColor(TITLE_LINE)
+        card.addView(line, place(line, 300f, 1f, 29f, 65f))
+
+        // الأفاتار 96×96 r24 + زر الكاميرا 32×32
+        val avFrame = FrameLayout(ctx)
+        avFrame.background = NativeStyle.Box(
+            ctx,
+            NativeStyle.dp(ctx, 24f),
+            fillSolid = AV_BG,
+            strokeColor = AV_LINE,
+            strokeWidthPx = NativeStyle.dp(ctx, 2f)
+        )
+        avFrame.clipChildren = true
+        avFrame.clipToPadding = true
+        if (m.avatar != null) {
+            val iv = ImageView(ctx)
+            iv.scaleType = ImageView.ScaleType.CENTER_CROP
+            iv.setImageBitmap(m.avatar)
+            avFrame.addView(iv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        } else {
+            val ini = label(ctx, m.initial.uppercase(), 30f, WHITE, 900)
+            avFrame.addView(ini, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        card.addView(avFrame, place(avFrame, 96f, 96f, 131f, 86f))
+
+        val cam = NativeStyle.iconView(ctx, ICON_CAMERA, 12f, WHITE)
+        cam.background = NativeStyle.Box(
+            ctx,
+            NativeStyle.dp(ctx, 16f),
+            fillTop = CAM_TOP,
+            fillBottom = CAM_BOT,
+            glowColor = CAM_GLOW,
+            glowDy = 0f,
+            glowBlur = NativeStyle.dp(ctx, 20f),
+            glowSpread = 0f
+        )
+        card.addView(cam, place(cam, 32f, 32f, 127f, 154f))
+
+        // حقول الاسم وكلمة المرور: px-4.5 py-3 rounded-2xl
+        fun field(y: Float, text: CharSequence, color: Int): TextView {
+            val t = label(ctx, text, 12f, color, 400, Gravity.CENTER_VERTICAL or Gravity.RIGHT)
+            t.setPadding(dp(ctx, 18f), 0, dp(ctx, 18f), 0)
+            t.background = NativeStyle.Box(
+                ctx,
+                NativeStyle.dp(ctx, 16f),
+                fillSolid = FIELD_BG,
+                strokeColor = FIELD_LINE,
+                strokeWidthPx = NativeStyle.dp(ctx, 1f)
+            )
+            card.addView(t, place(t, 300f, 42f, 29f, y))
+            return t
+        }
+        field(202f, m.username, WHITE)
+        field(258f, m.passHint, HINT)
+
+        // حفظ التغييرات: neon-btn py-3.5
+        val save = label(ctx, m.saveLabel, 12f, WHITE, 900)
+        save.background = NativeStyle.Box(
+            ctx,
+            NativeStyle.dp(ctx, 16f),
+            fillTop = SAVE_TOP,
+            fillBottom = SAVE_BOT,
+            glowColor = CAM_GLOW,
+            glowDy = 0f,
+            glowBlur = NativeStyle.dp(ctx, 20f),
+            glowSpread = 0f
+        )
+        card.addView(save, place(save, 300f, 44f, 29f, 314f))
+
+        // صف قفل البصمه: py-3 rounded-2xl text-xs font-bold، بيتحط قبل تسجيل الخروج
+        if (m.appLockAvailable) {
+            val lockText = m.appLockNotice
+                ?: if (m.appLockOn) "إلغاء قفل البصمة" else "تفعيل قفل البصمة"
+            val lock = label(ctx, lockText, 12f, if (m.appLockOn) LOCK_ON_TXT else WHITE, 700)
+            lock.background = NativeStyle.Box(
+                ctx,
+                NativeStyle.dp(ctx, 16f),
+                fillSolid = if (m.appLockOn) LOCK_ON_BG else LOCK_BG,
+                strokeColor = if (m.appLockOn) LOCK_ON_LINE else LOCK_LINE,
+                strokeWidthPx = NativeStyle.dp(ctx, 1f)
+            )
+            card.addView(lock, place(lock, 300f, 42f, 29f, 392f))
+        }
+
+        // تسجيل الخروج: bg-rose-950/40 border-rose-900/50 py-3
+        val logout = label(ctx, m.logoutLabel, 12f, LOGOUT_TXT, 700)
+        logout.background = NativeStyle.Box(
+            ctx,
+            NativeStyle.dp(ctx, 16f),
+            fillSolid = LOGOUT_BG,
+            strokeColor = LOGOUT_LINE,
+            strokeWidthPx = NativeStyle.dp(ctx, 1f)
+        )
+        card.addView(logout, place(logout, 300f, 42f, 29f, 454f))
+
+        return root
+    }
+}

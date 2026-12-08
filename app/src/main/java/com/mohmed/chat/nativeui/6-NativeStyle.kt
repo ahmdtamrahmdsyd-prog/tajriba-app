@@ -1,0 +1,356 @@
+package com.mohmed.chat.nativeui
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
+import com.mohmed.chat.R
+
+/**
+ * أدوات الرسم للشاشات native: كل قيمة هنا منقولة حرفياً من CSS الصفحه القديمه،
+ * عشان الشكل يطلع هو هو بالظبط. كل المقاسات بالـdp (نفس الـCSS px).
+ */
+object NativeStyle {
+
+    // ===== الألوان =====
+    const val AUTH_BG = 0xFF05070F.toInt()
+    const val CARD_TOP = 0xF0151C2F.toInt()
+    const val CARD_BOTTOM = 0xF5090D1A.toInt()
+    const val CARD_STROKE = 0x2494A3B8.toInt()      // rgba(148,163,184,.14)
+    const val LOGO_BG = 0xFF0B1220.toInt()
+    const val LOGO_STROKE = 0x1AFFFFFF.toInt()      // rgba(255,255,255,.10)
+    const val TITLE = 0xFFFFFFFF.toInt()
+    const val SUB = 0xFF8794AB.toInt()
+    const val SUB_AT = 0xFFA78BFA.toInt()
+    const val TAB_BG = 0xCC030712.toInt()           // rgba(3,7,18,.8)
+    const val TAB_STROKE = 0x1F94A3B8.toInt()       // rgba(148,163,184,.12)
+    const val TAB_OFF = 0xFF93A0B8.toInt()
+    const val FIELD_BG = 0xB8020617.toInt()         // rgba(2,6,23,.72)
+    const val FIELD_STROKE = 0x2994A3B8.toInt()     // rgba(148,163,184,.16)
+    const val FIELD_TEXT = 0xFFFFFFFF.toInt()
+    const val FIELD_HINT = 0xFF5B6779.toInt()
+    const val FIELD_ICON = 0xFF64748B.toInt()
+    const val PURPLE = 0xFF8B5CF6.toInt()
+    const val PURPLE_D = 0xFF6D28D9.toInt()
+    const val PURPLE_DD = 0xFF5B21B6.toInt()
+
+    fun dp(ctx: Context, v: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics)
+
+    fun dpi(ctx: Context, v: Float): Int = Math.round(dp(ctx, v))
+
+    // ===== الخطوط =====
+    private var cairo: Typeface? = null
+    private var faSolid: Typeface? = null
+
+    fun cairo(ctx: Context): Typeface {
+        cairo?.let { return it }
+        val base = ResourcesCompat.getFont(ctx, R.font.cairo_regular) ?: Typeface.DEFAULT
+        cairo = base
+        return base
+    }
+
+    private val weightCache = HashMap<Int, Typeface>()
+
+    /**
+     * Cairo بالأوزان اللي الصفحه بتستخدمها. الملف الأصلي متغيّر (variable)،
+     * فبنستخدم نسخه ثابته لكل وزن — كده العرض والمسافات زي الصفحه بالحرف.
+     */
+    fun cairo(ctx: Context, weight: Int): Typeface {
+        weightCache[weight]?.let { return it }
+        val res = when {
+            weight >= 900 -> R.font.cairo_black
+            weight >= 800 -> R.font.cairo_extrabold
+            weight >= 700 -> R.font.cairo_bold
+            weight >= 600 -> R.font.cairo_semibold
+            else -> R.font.cairo_regular
+        }
+        val t = ResourcesCompat.getFont(ctx, res) ?: Typeface.DEFAULT
+        weightCache[weight] = t
+        return t
+    }
+
+    fun fa(ctx: Context): Typeface {
+        faSolid?.let { return it }
+        val f = ResourcesCompat.getFont(ctx, R.font.fa_solid) ?: Typeface.DEFAULT
+        faSolid = f
+        return f
+    }
+
+    private var faReg: Typeface? = null
+
+    /** نسخة regular من Font Awesome (زي fa-regular في الصفحه). */
+    fun faRegular(ctx: Context): Typeface {
+        faReg?.let { return it }
+        val f = ResourcesCompat.getFont(ctx, R.font.fa_regular) ?: Typeface.DEFAULT
+        faReg = f
+        return f
+    }
+
+    /** أيقونه Font Awesome بنفس الشكل اللي في الصفحه. */
+    fun iconView(ctx: Context, codePoint: String, sizePx: Float, color: Int): TextView {
+        val t = TextView(ctx)
+        t.typeface = fa(ctx)
+        t.text = codePoint
+        t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, sizePx)
+        t.setTextColor(color)
+        t.includeFontPadding = false
+        t.gravity = Gravity.CENTER
+        return t
+    }
+
+    fun text(
+        ctx: Context,
+        s: CharSequence,
+        sizePx: Float,
+        color: Int,
+        weight: Int = 400,
+        lineHeightPx: Float? = null
+    ): TextView {
+        val t = TextView(ctx)
+        t.typeface = cairo(ctx, weight)
+        t.text = s
+        t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, sizePx)
+        t.setTextColor(color)
+        t.includeFontPadding = false
+        t.gravity = Gravity.CENTER
+        if (lineHeightPx != null) {
+            // نثبّت ارتفاع السطر على قد الـCSS بالظبط
+            t.height = dpi(ctx, lineHeightPx)
+            t.gravity = Gravity.CENTER
+        }
+        return t
+    }
+
+    // ===== خلفيات =====
+    /** خلفية شاشة الدخول: radial-gradient ×2 فوق لون غامق. */
+    class AuthBackground(private val ctx: Context) : Drawable() {
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val g1 = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val g2 = Paint(Paint.ANTI_ALIAS_FLAG)
+        private var built = false
+        private var w = 0
+        private var h = 0
+
+        override fun onBoundsChange(bounds: android.graphics.Rect) {
+            w = bounds.width()
+            h = bounds.height()
+            fill.shader = null
+            fill.color = AUTH_BG
+            // 1100x700 at 50% -12%
+            g1.shader = RadialGradient(
+                0f, 0f, 1f,
+                intArrayOf(0x337C3AED, 0x007C3AED),
+                floatArrayOf(0f, 0.62f),
+                Shader.TileMode.CLAMP
+            )
+            val m1 = android.graphics.Matrix()
+            m1.setScale(dp(ctx, 1100f), dp(ctx, 700f))
+            m1.postTranslate(w * 0.5f, -h * 0.12f)
+            g1.shader.setLocalMatrix(m1)
+            // 900x620 at 88% 112%
+            g2.shader = RadialGradient(
+                0f, 0f, 1f,
+                intArrayOf(0x1738BDF8, 0x0038BDF8),
+                floatArrayOf(0f, 0.58f),
+                Shader.TileMode.CLAMP
+            )
+            val m2 = android.graphics.Matrix()
+            m2.setScale(dp(ctx, 900f), dp(ctx, 620f))
+            m2.postTranslate(w * 0.88f, h * 1.12f)
+            g2.shader.setLocalMatrix(m2)
+            built = true
+        }
+
+        override fun draw(canvas: Canvas) {
+            if (!built) return
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), fill)
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), g1)
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), g2)
+        }
+
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
+    }
+
+    /**
+     * صندوق بحدود مدوّره + تعبئة (لون أو تدرّج) + stroke + توهّج خارجي اختياري.
+     * بيحاكي border-radius / linear-gradient / box-shadow بتاع الـCSS.
+     */
+    class Box(
+        private val ctx: Context,
+        private val radiusPx: Float,
+        private val fillTop: Int? = null,
+        private val fillBottom: Int? = null,
+        private val fillSolid: Int? = null,
+        private val strokeColor: Int? = null,
+        private val strokeWidthPx: Float = 1f,
+        /** border: dashed — طول الشرطه والفراغ بالـpx (0 = خط متصل) */
+        private val dashOnPx: Float = 0f,
+        private val dashOffPx: Float = 0f,
+        /** توهّج: لون، إزاحه رأسيه، مدى الانتشار */
+        private val glowColor: Int? = null,
+        private val glowDy: Float = 0f,
+        private val glowBlur: Float = 0f,
+        private val glowSpread: Float = 0f
+    ) : Drawable() {
+
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val s = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        private val g = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val r = RectF()
+        private val gr = RectF()
+
+        override fun onBoundsChange(bounds: android.graphics.Rect) {
+            r.set(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
+        }
+
+        override fun draw(canvas: Canvas) {
+            val b = r
+            if (b.isEmpty) return
+            glowColor?.let { color -> drawShadow(canvas, b, radiusPx, color, glowDy, glowBlur, glowSpread) }
+            if (fillSolid != null) {
+                p.shader = null
+                p.color = fillSolid
+            } else if (fillTop != null && fillBottom != null) {
+                p.shader = LinearGradient(
+                    b.left, b.top, b.left, b.bottom,
+                    fillTop, fillBottom, Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawRoundRect(b, radiusPx, radiusPx, p)
+            strokeColor?.let {
+                s.color = it
+                s.strokeWidth = strokeWidthPx
+                s.pathEffect = if (dashOnPx > 0f) {
+                    android.graphics.DashPathEffect(floatArrayOf(dashOnPx, Math.max(1f, dashOffPx)), 0f)
+                } else null
+                canvas.drawRoundRect(
+                    b.left + strokeWidthPx / 2, b.top + strokeWidthPx / 2,
+                    b.right - strokeWidthPx / 2, b.bottom - strokeWidthPx / 2,
+                    radiusPx, radiusPx, s
+                )
+            }
+        }
+
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    /** تدرّج 135deg (من أعلى اليسار لأسفل اليمين) زي linear-gradient(135deg,..). */
+    private fun drawShadow(canvas: Canvas, r: RectF, radius: Float, color: Int, dy: Float, blur: Float, spread: Float) {
+        if (blur <= 0f) return
+        // box-shadow بـ blur: بنحاكيه بطبقات (BlurMaskFilter مش بيشتغل على الهاردوير ولا في الـpreview)
+        val sp = Paint(Paint.ANTI_ALIAS_FLAG)
+        val steps = 14
+        val alpha0 = android.graphics.Color.alpha(color)
+        for (i in 0 until steps) {
+            val t0 = i.toFloat() / steps
+            val t1 = (i + 1).toFloat() / steps
+            val a = (alpha0 * (Math.pow((1 - t0).toDouble(), 1.6) - Math.pow((1 - t1).toDouble(), 1.6))).toInt()
+            if (a <= 0) continue
+            sp.color = (color and 0x00FFFFFF) or (a shl 24)
+            val grow = spread + blur * 0.5f * t1
+            val rr = RectF(r.left - grow, r.top - grow + dy, r.right + grow, r.bottom + grow + dy)
+            canvas.drawRoundRect(rr, Math.max(0f, radius + grow), Math.max(0f, radius + grow), sp)
+        }
+    }
+
+
+    class DiagGradient(
+        private val colors: IntArray,
+        private val radiusPx: Float,
+        private val positions: FloatArray? = null,
+        private val glowColor: Int? = null,
+        private val glowDy: Float = 0f,
+        private val glowBlur: Float = 0f,
+        private val glowSpread: Float = 0f
+    ) : Drawable() {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val g = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val r = RectF()
+        private val gr = RectF()
+
+        override fun onBoundsChange(bounds: android.graphics.Rect) {
+            r.set(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
+            if (bounds.width() > 0 && bounds.height() > 0) {
+                p.shader = LinearGradient(
+                    r.left, r.top, r.right, r.bottom,
+                    colors, positions, Shader.TileMode.CLAMP
+                )
+            }
+        }
+
+        override fun draw(canvas: Canvas) {
+            if (r.isEmpty) return
+            glowColor?.let { color -> drawShadow(canvas, r, radiusPx, color, glowDy, glowBlur, glowSpread) }
+            canvas.drawRoundRect(r, radiusPx, radiusPx, p)
+        }
+
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    /** صوره مقصوصه بحواف مدوّره (object-fit: cover + border-radius + overflow hidden). */
+    class RoundImage(
+        private val bitmap: android.graphics.Bitmap,
+        private val radiusPx: Float
+    ) : Drawable() {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val path = Path()
+        private val r = RectF()
+        private var shader: android.graphics.BitmapShader? = null
+
+        override fun onBoundsChange(bounds: android.graphics.Rect) {
+            r.set(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
+            if (bounds.width() <= 0 || bounds.height() <= 0) return
+            val bw = bitmap.width.toFloat()
+            val bh = bitmap.height.toFloat()
+            val scale = Math.max(r.width() / bw, r.height() / bh)
+            val m = android.graphics.Matrix()
+            m.setScale(scale, scale)
+            m.postTranslate(
+                r.left + (r.width() - bw * scale) / 2f,
+                r.top + (r.height() - bh * scale) / 2f
+            )
+            val bs = android.graphics.BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            bs.setLocalMatrix(m)
+            shader = bs
+            p.shader = bs
+        }
+
+        override fun draw(canvas: Canvas) {
+            if (r.isEmpty || shader == null) return
+            path.reset()
+            path.addRoundRect(r, radiusPx, radiusPx, Path.Direction.CW)
+            canvas.drawPath(path, p)
+        }
+
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    /** إطار متدرّج (border-image) للخطوط الرفيعه — مش مستخدم دلوقتي، محفوظ للشاشات الجايه. */
+    fun verticalGradient(ctx: Context, top: Int, bottom: Int, radius: Float, stroke: Int?): Drawable =
+        Box(ctx, radius, top, bottom, null, stroke)
+}
