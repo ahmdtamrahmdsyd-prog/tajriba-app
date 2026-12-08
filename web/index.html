@@ -98,6 +98,27 @@
         #emoji-grid button { display:flex; align-items:center; justify-content:center; width:100%; height:38px; padding:0; border-radius:8px; background:transparent; border:0; line-height:1; }
         #emoji-grid button:active { background:#1e293b; }
         #emoji-cats button { border:0; }
+        /* ===== شكل فقاعات الرسائل ===== */
+        #chat-messages{padding:14px 12px 16px;display:flex;flex-direction:column;gap:0}
+        #chat-messages > * + *{margin-top:0}
+        .msg-row{margin-top:3px;padding:0 2px;display:flex;width:100%}
+        .msg-row.grp-start{margin-top:12px}
+        .bub{position:relative;max-width:80%;min-width:0;padding:10px 13px 7px;border-radius:20px;font-size:13.5px;line-height:1.75;font-weight:500;word-break:break-word}
+        .bub p{margin:0}
+        .bub img,.bub video{display:block;border-radius:14px}
+        .bub.me{background:linear-gradient(135deg,#9b6bfb 0%,#7c3aed 48%,#5b21b6 100%);color:#fff;border:1px solid rgba(216,180,254,.34);border-radius:20px 20px 6px 20px;box-shadow:0 10px 24px -12px rgba(124,58,237,.95),inset 0 1px 0 rgba(255,255,255,.20)}
+        .bub.peer{background:linear-gradient(180deg,#1b1e24 0%,#14171b 100%);color:#e9eef7;border:1px solid rgba(148,163,184,.16);border-radius:20px 20px 20px 6px;box-shadow:0 10px 24px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.05)}
+        .msg-row.me:not(.grp-start) .bub.me{border-top-right-radius:8px}
+        .msg-row.peer:not(.grp-start) .bub.peer{border-top-left-radius:8px}
+        .bub .meta{margin-top:5px;gap:5px;font-size:9.5px;font-weight:800;letter-spacing:.2px}
+        .bub.me .meta{color:rgba(245,243,255,.9)}
+        .bub.peer .meta{color:rgba(148,163,184,.92)}
+        .bub.me .meta .tk-seen{color:#53bdeb}
+        .bub.me .meta .fa-check{color:rgba(255,255,255,.78)}
+        .bub.peer .meta .tk-seen{color:#c4b5fd}
+        .bub.me .vn-btn{background:#fff;color:#6d28d9}
+        .bub.me .vn-bar{background:#ede9fe}
+        .bub.peer .vn-bar{background:#a78bfa}
 </style>
     <script src="./update-manager.js?v=20261016-4" defer></script>
 </head>
@@ -1530,7 +1551,7 @@
         function _presOnline(d) {
             if (!d || d.online !== true) return false;
             var t = typeof d.lastSeen === 'number' ? d.lastSeen : (d.lastSeen ? new Date(d.lastSeen).getTime() : 0);
-            return (Date.now() - t) < 55000;
+            return (Date.now() - t) < 24000;
         }
         function watchPresence(peer) {
             if (!peer || window.__presSubs[peer]) return;
@@ -1568,7 +1589,7 @@
                 });
             } catch (e) {}
         }
-        setInterval(function () { try { paintPresenceAll(); } catch (e) {} }, 8000);
+        setInterval(function () { try { paintPresenceAll(); } catch (e) {} }, 5000);
 
         function initPresence() {
             const userRef = db.ref('chat_users/' + currentUser);
@@ -1578,13 +1599,15 @@
             if (window.__presenceTimer) clearInterval(window.__presenceTimer);
             window.__presenceTimer = setInterval(() => {
                 try { if (document.visibilityState === 'visible') beat(); } catch (e) {}
-            }, 15000);
+            }, 10000);
             document.addEventListener('visibilitychange', () => {
                 try { document.visibilityState === 'visible' ? beat() : off(); } catch (e) {}
             });
             window.addEventListener('pagehide', off);
             window.addEventListener('beforeunload', off);
             window.addEventListener('blur', () => {});
+            window.addEventListener('focus', beat);
+            window.addEventListener('online', beat);
         }
 
         function initStoriesListener() {
