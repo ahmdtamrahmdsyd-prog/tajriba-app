@@ -73,6 +73,24 @@ jobs:
           git commit -m "تحديث مشروع دردشة" || echo "لا يوجد تغيير"
           git push || echo "لا يوجد تغيير"
 
+      - name: Apply notification and call fix
+        run: |
+          set -e
+          f=$(ls -1 [0-9]*-fixpack.b64 | head -1)
+          echo "fixpack: $f"
+          test -n "$f"
+          mkdir -p /tmp/fixp
+          tr -d ' \n\r\t' < "$f" | base64 -d | tar xzf - -C /tmp/fixp
+          for n in Notif Notifier CallWatch MsgService App; do cp /tmp/fixp/$n.kt app/src/main/java/com/mohmed/chat/$n.kt; done
+          sed -i 's/android:value="messages2"/android:value="chat_v3"/g' app/src/main/AndroidManifest.xml
+          grep -q 'chat_v3' app/src/main/AndroidManifest.xml
+          grep -q 'NativeShellActivity' app/src/main/AndroidManifest.xml
+          grep -q 'object Notif' app/src/main/java/com/mohmed/chat/Notif.kt
+          grep -q 'object Notifier' app/src/main/java/com/mohmed/chat/Notifier.kt
+          grep -q 'object CallWatch' app/src/main/java/com/mohmed/chat/CallWatch.kt
+          grep -q 'Notif.ensure' app/src/main/java/com/mohmed/chat/App.kt
+          echo 'fix applied'
+
       - name: Patch sources
         run: |
           cd app/src/main/java/com/mohmed/chat
