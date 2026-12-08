@@ -2313,13 +2313,13 @@
                     const tb = new Date((msgs[b] || {}).time || 0).getTime();
                     return ta - tb;
                 });
+                const _unseenKeys = [];
                 _orderedKeys.forEach(mKey => {
                     const m = msgs[mKey];
                     const isMe = m.sender === currentUser;
-                    if (!isMe && !m.seen) {
-                        db.ref(`chat_messages/${chatId}/msgs/${mKey}`).update({ seen: true });
-                    }
-                    const ticks = isMe ? (m.seen ? '<i class="fa-solid fa-check-double tk-seen" style="font-size:10px"></i>' : '<i class="fa-solid fa-check" style="font-size:10px;opacity:.75"></i>') : '';
+                    const _seenFlag = (m.seen === true || m.seen === 'true' || !!m.seenAt || !!m.readAt);
+                    if (!isMe && !_seenFlag) { _unseenKeys.push(mKey); }
+                    const ticks = isMe ? (_seenFlag ? '<i class="fa-solid fa-check-double tk-seen" style="font-size:11px;color:#53bdeb"></i>' : '<i class="fa-solid fa-check" style="font-size:10px;opacity:.75"></i>') : '';
                     
                     let contentHtml = '';
                     if (m.type === 'image' && m.mediaUrl) {
@@ -2356,7 +2356,7 @@
                                 + '</div>';
                         }
                         contentHtml = '<div class="flex items-center gap-2 text-[11px] font-bold">'
-                            + '<i class="fa-solid fa-phone ' + (cst === 'missed' ? 'text-rose-400' : 'text-emerald-400') + '"></i>'
+                            + '<i class="fa-solid fa-phone ' + (cst === 'missed' ? 'text-slate-400' : 'text-emerald-400') + '"></i>'
                             + '<span>' + lbl + dur + '</span></div>' + extra;
                     } else {
                         contentHtml = `<p class="leading-relaxed font-medium">${m.text}</p>`;
@@ -2381,6 +2381,14 @@
                 });
                 container.innerHTML = html;
                 container.scrollTop = container.scrollHeight;
+                // تعليم المقروء بعد الرسم — عشان أي كتابة تفشل ما توقفش عرض الرسائل
+                if (_unseenKeys.length) {
+                    setTimeout(function () {
+                        _unseenKeys.forEach(function (k) {
+                            try { db.ref('chat_messages/' + chatId + '/msgs/' + k).update({ seen: true, seenAt: Date.now() }); } catch (e) {}
+                        });
+                    }, 350);
+                }
                 try {
                     var _va = document.getElementById('vn-audio');
                     var _vk = _va ? _va.getAttribute('data-key') : null;
@@ -2613,6 +2621,7 @@
             nativeNotifyPeer(activePeer, text);
 
             input.value = '';
+            appendLocalEcho(text);
             handleTypingState();
         }
 
@@ -2718,11 +2727,41 @@
                 }).catch(function () {});
             } catch (e) {}
         }
+        function appendLocalEcho(text) {
+            try {
+                var box = document.getElementById('chat-messages');
+                if (!box) return;
+                var row = document.createElement('div');
+                row.className = 'msg-row me grp-start animate-enter';
+                var bub = document.createElement('div');
+                bub.className = 'bub me';
+                var p = document.createElement('p');
+                p.className = 'leading-relaxed font-medium';
+                p.textContent = text;
+                var meta = document.createElement('div');
+                meta.className = 'meta';
+                var now = new Date();
+                meta.appendChild(document.createTextNode(now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })));
+                var ic = document.createElement('i');
+                ic.className = 'fa-solid fa-check';
+                ic.style.fontSize = '10px';
+                ic.style.opacity = '.75';
+                meta.appendChild(ic);
+                bub.appendChild(p);
+                bub.appendChild(meta);
+                row.appendChild(bub);
+                box.appendChild(row);
+                box.scrollTop = box.scrollHeight;
+            } catch (e) {}
+        }
         function callLog(peer, dir, status, duration) {
             try {
                 var chatId = getChatId(currentUser, peer);
+                // صاحب المكالمة هو اللي بيتكتب كـsender: مكالمة جاية = على ناحية الطرف التاني (شمال / لون غامق)
+                var _caller = (dir === 'out') ? currentUser : peer;
+                var _other  = (dir === 'out') ? peer : currentUser;
                 db.ref('chat_messages/' + chatId + '/msgs').push({
-                    sender: currentUser, peer: peer, time: Date.now(),
+                    sender: _caller, peer: _other, time: Date.now(),
                     type: 'call', callStatus: status, dir: dir, duration: duration || 0, text: ''
                 });
             } catch (e) {}
