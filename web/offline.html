@@ -3060,7 +3060,56 @@
             if (history.state && history.state.chat) { try { history.back(); return; } catch(e) {} }
             hideChatRoom();
         }
+        /* ===== زر الرجوع: يقفل أعلى نافذة مفتوحة الأول، والشات بس لما مفيش حاجة مفتوحة ===== */
+        var __panelPushed = 0, __panelSwallow = 0;
+        var __PANEL_IDS = ['chat-media-confirm-modal', 'profile-modal', 'story-modal', 'theme-modal', 'new-chat-modal', 'emoji-panel'];
+        function __panelIsOpen(id) {
+            var el = document.getElementById(id);
+            if (!el) return false;
+            if (el.classList.contains('hidden')) return false;
+            if (el.style && el.style.display === 'none') return false;
+            return true;
+        }
+        function __panelOpenCount() {
+            var n = 0;
+            for (var i = 0; i < __PANEL_IDS.length; i++) { if (__panelIsOpen(__PANEL_IDS[i])) n++; }
+            return n;
+        }
+        function __panelSync() {
+            try {
+                var n = __panelOpenCount();
+                while (__panelPushed < n) {
+                    try { history.pushState({ panel: 1 }, '', location.pathname + location.search + location.hash); __panelPushed++; } catch (e) { break; }
+                }
+                while (__panelPushed > n && __panelPushed > 0) {
+                    __panelPushed--; __panelSwallow++;
+                    try { history.back(); } catch (e) { __panelSwallow--; break; }
+                }
+            } catch (e) {}
+        }
+        function __panelSyncSoon() { setTimeout(__panelSync, 0); }
+        function __closeTopPanel() {
+            if (__panelIsOpen('chat-media-confirm-modal')) { try { cancelChatMedia(); } catch (e) {} return true; }
+            if (__panelIsOpen('profile-modal')) { try { closeProfileModal(); } catch (e) {} return true; }
+            if (__panelIsOpen('story-modal')) { try { closeStoryModal(); } catch (e) {} return true; }
+            if (__panelIsOpen('theme-modal')) { try { closeThemeModal(); } catch (e) {} return true; }
+            if (__panelIsOpen('new-chat-modal')) { try { closeNewChatModal(); } catch (e) {} return true; }
+            if (__panelIsOpen('emoji-panel')) { var p = document.getElementById('emoji-panel'); if (p) p.classList.add('hidden'); return true; }
+            return false;
+        }
+        window.__backTopPanel = function () {
+            if (__panelSwallow > 0) { __panelSwallow--; return true; }
+            if (__panelOpenCount() > 0) {
+                if (__panelPushed > 0) __panelPushed--;
+                __closeTopPanel();
+                __panelSyncSoon();
+                return true;
+            }
+            return false;
+        };
+        try { setInterval(__panelSync, 700); } catch (e) {}
         window.addEventListener('popstate', function(){
+            if (window.__backTopPanel && window.__backTopPanel()) return;
             var el = document.getElementById('chat-room-screen');
             if (el && !el.classList.contains('hidden')) { hideChatRoom(); }
         });
@@ -3494,6 +3543,7 @@
                 loadEmojiData(function(){ if(EMOJI_MODE==='emoji') openEmojiCat('smile'); });
                 try{ emojiBtnEl('chat-msg-input').blur(); }catch(e){}
             } else { p.classList.add('hidden'); }
+            __panelSyncSoon();
         }
         function emojiTab(mode){
             EMOJI_MODE = mode;
