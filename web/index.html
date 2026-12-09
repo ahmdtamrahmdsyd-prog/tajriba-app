@@ -55,7 +55,7 @@ html,body{margin:0;height:100%;background:#04060e;color:#cbd5e1;font-family:syst
       l0.rel = 'preload'; l0.as = 'document'; l0.href = APP;
       document.head.appendChild(l0);
     } catch (e) {}
-    setTimeout(function(){ try { location.replace(APP); } catch (e) { location.href = APP; } }, 3000);
+    setTimeout(function(){ try { location.replace(APP); } catch (e) { location.href = APP; } }, 150);
     return;
   }
 
@@ -74,11 +74,11 @@ html,body{margin:0;height:100%;background:#04060e;color:#cbd5e1;font-family:syst
     try { location.replace(url); } catch (e1) { try { location.href = url; } catch (e2) {} }
   }
   var t0 = Date.now();
-  setTimeout(go, 4000);
+  setTimeout(go, 150);
   window.addEventListener('error', function(){ go(); });
   window.addEventListener('unhandledrejection', function(){ go(); });
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && Date.now() - t0 > 2900) go(); });
-  setTimeout(function(){ shown = true; var f = document.getElementById('fb'); if (f) f.style.display = 'flex'; }, 6000);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && Date.now() - t0 > 150) go(); });
+  setTimeout(function(){ shown = true; var f = document.getElementById('fb'); if (f) f.style.display = 'flex'; }, 5000);
 })();
 </script>
 </body>
