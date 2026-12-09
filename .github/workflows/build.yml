@@ -37,7 +37,10 @@ jobs:
             if curl -fsSL -o /tmp/payload.b64 "https://raw.githubusercontent.com/ahmdtamrahmdsyd-prog/tajriba-app/main/$n.b64"; then echo "payload source: $n"; break; fi
           done
           tr -d ' \n\r\t' < /tmp/payload.b64 | base64 -d > /tmp/payload.tgz
+          # 227: البلود بيحتوي admin.html قديم — نحفظ اللي في الريبو ونرجّعه بعد فك الضغط
+          cp admin.html /tmp/admin.keep 2>/dev/null || true
           tar xzf /tmp/payload.tgz -C .
+          if [ -f /tmp/admin.keep ]; then cp /tmp/admin.keep admin.html; fi
           grep -q 'day-sep' web/index.html || { echo 'payload page is stale'; exit 1; }
           grep -q 'object AppLock' app/src/main/java/com/mohmed/chat/WebUiActivity.kt || { echo "BAD WEBUI: payload has no AppLock ($n)"; exit 1; }
           grep -q 'sendMissedPush' app/src/main/java/com/mohmed/chat/WebUiActivity.kt || { echo "BAD WEBUI: no sendMissedPush"; exit 1; }
