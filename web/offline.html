@@ -2515,7 +2515,7 @@ window.__nativeReady = function () {
             const watchedPeers = {};
             db.ref('chat_user_lists/' + currentUser).on('value', snap => {
                 const chats = snap.val() || {};
-                const peers = Object.keys(chats);
+                const peers = Object.keys(chats).filter(function(p){ return String(p).replace(/^@/,'').toLowerCase() !== String(currentUser||'').replace(/^@/,'').toLowerCase(); });
                 // v259: الحالة تظهر بس لو فيه محادثة موجودة — والمحادثة اللي اتمسحت حالتها تختفي
                 try {
                     Object.keys(watchedPeers).forEach(function(p){
@@ -5470,7 +5470,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v267</div>
+<div id="build-tag" class="boot-tag">v271</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
