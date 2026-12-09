@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="206">
+    <meta name="app-v" content="207">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -2947,6 +2947,7 @@ window.__nativeReady = function () {
             }
             peer = p;
             activePeer = peer;
+            try { localStorage.setItem('chat_last_peer', peer); } catch (e) {}
             db.ref(`chat_user_lists/${currentUser}/${peer}`).update({
                 peer: peer,
                 time: Date.now()
@@ -3370,6 +3371,7 @@ window.__nativeReady = function () {
             input.value = '';
             appendLocalEcho(text);
             handleTypingState();
+            try { requestAnimationFrame(function () { var _ci = document.getElementById('chat-msg-input'); if (_ci) { try { _ci.focus({ preventScroll: true }); } catch (e) { _ci.focus(); } } }); } catch (e) {}
         }
 
         function toggleBlock() {
@@ -4996,7 +4998,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v206</div>
+<div id="build-tag">v207</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -5462,6 +5464,26 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
   };
 })();
 
+</script>
+<script id="resume-last-chat">
+(function () {
+  try {
+    var m = (location.hash || '').match(/chat=([^&]+)/) || (location.search || '').match(/chat=([^&]+)/);
+    var target = m ? decodeURIComponent(m[1]) : null;
+    if (!target) { try { target = localStorage.getItem('chat_last_peer'); } catch (e) { target = null; } }
+    if (!target) return;
+    var tries = 0;
+    var t = setInterval(function () {
+      tries++;
+      var u = null;
+      try { u = currentUser; } catch (e) { u = null; }
+      if (typeof openChat === 'function' && u) {
+        clearInterval(t);
+        try { openChat(target); } catch (e) {}
+      } else if (tries > 40) { clearInterval(t); }
+    }, 250);
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>
