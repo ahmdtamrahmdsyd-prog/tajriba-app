@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="205">
+    <meta name="app-v" content="206">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -1280,6 +1280,10 @@ window.__nativeReady = function () {
         // بتظهر فورًا، وبتتشال أول ما القايمه تترسم.
         var boot = document.getElementById('boot-splash');
         // حراس مستقلين: بيقفلوا شاشة البداية حتى لو كل حاجة تانية على الصفحة وقعت
+        window.__nativeReady = function () {
+            try { if (window.NativeChat && typeof window.NativeChat.pageReady === 'function') window.NativeChat.pageReady(); } catch (e) {}
+            try { window.__nativeReadyDone = true; } catch (e) {}
+        };
         (function bootWatchdog() {
             function hide(tag) {
                 try { if (window.__hideBoot) window.__hideBoot(); } catch (e) {}
@@ -1770,13 +1774,21 @@ window.__nativeReady = function () {
         }
 
         AUTH.onAuthStateChanged(function (u) {
-            if (!u && localStorage.getItem('chat_app_user')) {
-                localStorage.removeItem('chat_app_user');
+            if (!u) {
+                try { localStorage.removeItem('chat_app_user'); } catch (e) {}
                 currentUser = null;
-                showAuth();
+                try { showAuth(); } catch (e) {}
                 return;
             }
-            if (u) { _refuseDeleted(u); setTimeout(nativeBind, 300); }
+            _refuseDeleted(u);
+            setTimeout(nativeBind, 300);
+            try {
+                if (!currentUser) { var _storedH = localStorage.getItem('chat_app_user'); if (_storedH) currentUser = _storedH; }
+                if (currentUser && !window.__listLoadedOnce) {
+                    window.__listLoadedOnce = true;
+                    try { loadChatsList(); } catch (e) {}
+                }
+            } catch (e) {}
         });
 
         const db = makeDb();
@@ -4984,7 +4996,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v205</div>
+<div id="build-tag">v206</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
