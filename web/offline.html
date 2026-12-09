@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="221">
+    <meta name="app-v" content="222">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -2117,12 +2117,19 @@ window.__nativeReady = function () {
             db.ref('chat_stories/' + currentUser).on('value', snap => {
                 const story = snap.val();
                 window.__storyMap = window.__storyMap || {};
-                window.__storyMap[currentUser] = (story && story.mediaUrl) ? story : null;
+                const _stale = !!(story && story.time && (Date.now() - Number(story.time) > 86400000));
+                const _live = !!(story && story.mediaUrl && !_stale);
+                window.__storyMap[currentUser] = _live ? story : null;
+                try {
+                    const _mr = document.getElementById('my-story-ring');
+                    if (_mr) { if (_live) _mr.classList.add('has'); else _mr.classList.remove('has'); }
+                    if (window.__syncStoriesStrip) window.__syncStoriesStrip();
+                } catch (e) {}
                 const initEl = document.getElementById('my-story-avatar-initial');
                 const imgEl = document.getElementById('my-story-avatar-img');
                 const container = document.getElementById('my-story-avatar-initial').parentElement;
 
-                if (story && story.mediaUrl) {
+                if (_live) {
                     container.classList.remove('border-dashed', 'border-blue-500');
                     container.classList.add('border-solid', 'border-pink-500');
                     imgEl.src = story.mediaUrl;
@@ -2416,7 +2423,9 @@ window.__nativeReady = function () {
                 var list = document.getElementById('other-stories-list');
                 var mine = document.getElementById('my-story-ring');
                 var myOn = !!(mine && mine.classList.contains('has'));
-                var any = (list && list.children.length > 0) || myOn;
+                var signedIn = false;
+                try { signedIn = (typeof currentUser === 'string') && !!currentUser; } catch (e) { signedIn = false; }
+                var any = signedIn || (list && list.children.length > 0) || myOn;
                 if (strip) strip.classList.toggle('has-any', !!any);
             } catch (e) {}
         }
@@ -2442,9 +2451,11 @@ window.__nativeReady = function () {
                     if (watchedPeers[peer]) return;
                     watchedPeers[peer] = true;
                     db.ref('chat_stories/' + peer).on('value', sSnap => {
-                        const story = sSnap.val();
+                        const _s0 = sSnap.val();
+                        const _stale0 = !!(_s0 && _s0.time && (Date.now() - Number(_s0.time) > 86400000));
+                        const story = (_s0 && _s0.mediaUrl && !_stale0) ? _s0 : null;
                         window.__storyMap = window.__storyMap || {};
-                        window.__storyMap[peer] = (story && story.mediaUrl) ? story : null;
+                        window.__storyMap[peer] = story;
                         let peerCard = document.getElementById(`story-peer-${peer.replace(/[^a-zA-Z0-9]/g, '_')}`);
                         if (!story || !story.mediaUrl) {
                             if (peerCard) peerCard.remove();
@@ -5268,7 +5279,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v221</div>
+<div id="build-tag" class="boot-tag">v222</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
