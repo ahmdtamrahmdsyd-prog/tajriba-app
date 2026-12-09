@@ -94,6 +94,10 @@ jobs:
           grep -q "LIVE_URL" app/src/main/java/com/mohmed/chat/WebUiActivity.kt
           sed -i 's/android:value="messages2"/android:value="chat_v3"/g' app/src/main/AndroidManifest.xml
           grep -q 'chat_v3' app/src/main/AndroidManifest.xml
+          # 7: purple accent for every notification + make sure the logo silhouette exists
+          sed -i 's/#E11D48/#7C3AED/I' app/src/main/res/values/colors.xml
+          grep -qi '7C3AED' app/src/main/res/values/colors.xml
+          test -f app/src/main/res/drawable/ic_notif.xml
           grep -q 'NativeShellActivity' app/src/main/AndroidManifest.xml
           grep -q 'object Notif' app/src/main/java/com/mohmed/chat/Notif.kt
           grep -q 'object Notifier' app/src/main/java/com/mohmed/chat/Notifier.kt
