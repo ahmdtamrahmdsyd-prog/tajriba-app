@@ -729,9 +729,13 @@ $("styleSave").onclick = async () => {
     db.collection('chat_messages').doc(chatId(m, current)).collection('msgs')
       .add({ sender: '@' + m, type: 'text', text: text, time: new Date().toISOString(), seen: false })
       .then(function(){
+        // الرد نفسه اتبعت. تحديث قائمة العميل خطوة تانية مستقلة — لو اترفضت مالهاش لازمة
+        // نعرض للمستخدم رسالة فشل والرسالة وصلت فعلًا.
         return db.collection('chat_user_lists').doc(current).collection('items').doc('@' + m)
-          .set({ peer: '@' + m, lastMsg: text, time: Date.now() });
+          .set({ peer: '@' + m, lastMsg: text, time: Date.now() })
+          .catch(function(){});
       })
+      .then(function(){ $('csMsg').textContent = 'تم الإرسال'; })
       .catch(function(e){ $('csMsg').textContent = 'فشل الإرسال: ' + (e && e.code || e); });
   }
 
