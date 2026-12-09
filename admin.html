@@ -550,7 +550,8 @@ $("styleSave").onclick = async () => {
 <script id="cs-admin-module">
 (function(){
   if (window.__csAdmin) return; window.__csAdmin = 1;
-  var CS_PEER = '@admin';
+  var CS_PEER = '@dardasha_cs';
+  var CS_RESERVED = 'dardasha_cs';
   var adminUser = null;
 
   // capture the username used at login (the page's own login form)
@@ -621,11 +622,25 @@ $("styleSave").onclick = async () => {
 
   function saveSettings(){
     var name = $('csName').value.trim();
-    var patch = { csName: name };
-    if (avBuf) patch.csAvatar = avBuf;
-    db.collection('chat_users').doc(CS_PEER).set(patch, { merge: true })
-      .then(function(){ $('csMsg').textContent = 'تم الحفظ'; })
-      .catch(function(e){ $('csMsg').textContent = 'فشل الحفظ: ' + (e && e.code || e); });
+    var au = $('csAdminUser');
+    var wanted = au ? String(au.value || '').trim().replace(/^@/,'').toLowerCase() : '';
+    if (!wanted) wanted = CS_RESERVED;
+    if (!/^[a-z0-9._]{3,20}$/.test(wanted)) { $('csMsg').textContent = 'اسم حساب خدمة العملاء غير صالح'; return; }
+    // اسم خدمة العملاء مايتساويش مع اسم أي حساب حقيقي
+    db.collection('usernames').doc(wanted).get().then(function(d){
+      if (d.exists) {
+        $('csMsg').textContent = 'الاسم "' + wanted + '" مستخدم لحساب حقيقي، اختار اسم محجوز زي ' + CS_RESERVED;
+        return;
+      }
+      var patch = { csName: name, csUser: wanted };
+      if (avBuf) patch.csAvatar = avBuf;
+      try { localStorage.setItem('cs_admin_user', wanted); } catch(e) {}
+      if (au) au.value = wanted;
+      adminUser = wanted;
+      db.collection('chat_users').doc(CS_PEER).set(patch, { merge: true })
+        .then(function(){ $('csMsg').textContent = 'تم الحفظ'; renderInbox(); })
+        .catch(function(e){ $('csMsg').textContent = 'فشل الحفظ: ' + (e && e.code || e); });
+    }).catch(function(e){ $('csMsg').textContent = 'تعذر التحقق من الاسم: ' + (e && e.code || e); });
   }
 
   function renderInbox(){
@@ -727,7 +742,7 @@ $("styleSave").onclick = async () => {
     try {
       var au = document.getElementById('csAdminUser');
       if (au) {
-        au.value = localStorage.getItem('cs_admin_user') || '';
+        au.value = localStorage.getItem('cs_admin_user') || CS_RESERVED;
         au.addEventListener('change', function(){
           var v = au.value.trim().replace(/^@/,'').toLowerCase();
           if (v) { try { localStorage.setItem('cs_admin_user', v); } catch(e){} adminUser = v; renderInbox(); }

@@ -2253,6 +2253,7 @@ window.__nativeReady = function () {
 
             const key = u.replace(/^@/, '').toLowerCase();
             if (!/^[a-z0-9._]{3,20}$/.test(key)) { alert('الاسم بحروف إنجليزي صغيرة أو أرقام أو . أو _ (٣ لـ ٢٠)'); _reset(); return; }
+            if (key === 'dardasha_cs') { alert('الاسم ده محجوز لخدمة العملاء، اختار اسم تاني'); _reset(); return; }
             const taken = await FS.collection('usernames').doc(key).get();
             if (taken.exists) { alert('اسم المستخدم مستخدم مسبقاً'); _reset(); return; }
 
@@ -4870,6 +4871,7 @@ window.__nativeReady = function () {
                 if (newPass && newPass.length >= 6) await AUTH.currentUser.updatePassword(newPass);
                 if (newUser !== currentUser) {
                     const nk = newUser.replace(/^@/, '').toLowerCase();
+                    if (nk === 'dardasha_cs') { alert('الاسم ده محجوز لخدمة العملاء، اختار اسم تاني'); return; }
                     const check = await FS.collection('usernames').doc(nk).get();
                     if (check.exists) { alert('اسم المستخدم مستخدم مسبقاً'); return; }
                     const snap = await db.ref('chat_users/' + currentUser).once('value');
@@ -5311,7 +5313,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v242</div>
+<div id="build-tag" class="boot-tag">v243</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -6063,7 +6065,7 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
 <script id="cs-module">
 (function(){
   if (window.__csInstalled) return; window.__csInstalled = 1;
-  var CS = '@admin';
+  var CS = '@dardasha_cs';
   var CS_NAME = 'خدمة العملاء';
   var CS_AV = 'cs-logo.jpg';
   window.__CS_PEER = CS;
