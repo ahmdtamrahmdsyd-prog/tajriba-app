@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="214">
+    <meta name="app-v" content="215">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -4127,12 +4127,21 @@ window.__nativeReady = function () {
             });
             // تنضيف الداتا: أي مفتاح مش موحّد بيتشال، ومفتاح الـuid بيتحوّل للاسم الصح قبل الحذف
             const finishJunk = function (k, item, peer) {
+                // 215: ما نمسحش الصف القديم غير لما الصف المظبوط يتكتب فعلاً — وإلا الشات يختفي للأبد
                 try {
                     if (!peer) return;    // معرّف لسه مش معروف: نسيب المستند مخفي لحد ما يتحل
-                    if (!list[peer]) {
-                        db.ref(`chat_user_lists/${currentUser}/${peer}`).set({ peer: peer, lastMsg: item.lastMsg || '', time: safeTime(item.time) });
+                    var _lm = item.lastMsg || '';
+                    var _tm = safeTime(item.time);
+                    if (list[peer] || !_lm) {
+                        // مفيش رسالة نخليها معاها: نسيب الصف القديم مكانه لحد ما تيجي رسالة
+                        if (list[peer]) { try { db.ref(`chat_user_lists/${currentUser}/${k}`).remove(); } catch (e) {} }
+                        return;
                     }
-                    db.ref(`chat_user_lists/${currentUser}/${k}`).remove();
+                    db.ref(`chat_user_lists/${currentUser}/${peer}`).set({ peer: peer, lastMsg: _lm, time: _tm }).then(function () {
+                        try { db.ref(`chat_user_lists/${currentUser}/${k}`).remove(); } catch (e) {}
+                    }).catch(function () {
+                        // الكتابة فشلت: نسيب القديم زي ما هو، الشات ما يختفيش
+                    });
                 } catch (e) {}
             };
             Object.keys(junk).forEach(k => {
@@ -5123,7 +5132,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v214</div>
+<div id="build-tag">v215</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
