@@ -547,5 +547,179 @@ $("styleSave").onclick = async () => {
   }catch(e){ toast("فشل الحفظ: " + (e.code||e.message), false); }
 };
 </script>
+<script id="cs-admin-module">
+(function(){
+  if (window.__csAdmin) return; window.__csAdmin = 1;
+  var CS_PEER = '@admin';
+  var adminUser = null;
+
+  // capture the username used at login (the page's own login form)
+  try {
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      if (t && t.id === 'lgBtn') {
+        var u = document.getElementById('lgUser');
+        if (u && u.value) adminUser = u.value.trim().replace(/^@/, '').toLowerCase();
+      }
+    }, true);
+  } catch(e) {}
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function chatId(a, b){ a = '@' + String(a).replace(/^@/,''); b = '@' + String(b).replace(/^@/,''); return a < b ? a + '_' + b : b + '_' + a; }
+  function fmt(ts){ try { return new Date(ts).toLocaleString('ar-EG', {hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}); } catch(e){ return ''; } }
+
+  var card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'csCard';
+  card.style.cssText = 'margin-top:18px';
+  card.innerHTML = ''
+    + '<h3 style="margin:0 0 10px">خدمة العملاء</h3>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
+    +   '<input id="csName" placeholder="اسم خدمة العملاء" style="flex:1;min-width:160px;padding:9px 11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e2e8f0">'
+    +   '<input id="csAvatarFile" type="file" accept="image/*" style="font-size:12px">'
+    +   '<button id="csSave" class="btn" style="padding:9px 14px;border-radius:10px">حفظ</button>'
+    + '</div>'
+    + '<div id="csMsg" style="font-size:12px;color:#94a3b8;margin-bottom:12px"></div>'
+    + '<h4 style="margin:6px 0 8px">صندوق رسائل العملاء</h4>'
+    + '<div id="csInbox" style="display:flex;flex-direction:column;gap:8px"></div>'
+    + '<div id="csThread" style="display:none;margin-top:14px;border-top:1px solid #1e293b;padding-top:12px">'
+    +   '<div id="csThreadHead" style="font-weight:700;margin-bottom:8px"></div>'
+    +   '<div id="csThreadBody" style="max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>'
+    +   '<div style="display:flex;gap:8px">'
+    +     '<input id="csReply" placeholder="اكتب الرد..." style="flex:1;padding:9px 11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e2e8f0">'
+    +     '<button id="csSend" class="btn" style="padding:9px 14px;border-radius:10px">إرسال</button>'
+    +   '</div>'
+    + '</div>';
+
+  var current = null;
+  var avBuf = '';
+
+  function me(){ return adminUser || (function(){ try { return document.getElementById('lgUser').value.trim().replace(/^@/,'').toLowerCase(); } catch(e){ return null; } })(); }
+
+  function loadSettings(){
+    try {
+      db.collection('chat_users').doc(CS_PEER).get().then(function(d){
+        var v = d.exists ? d.data() : {};
+        if ($('csName') && v.csName) $('csName').value = v.csName;
+        $('csMsg').textContent = v.csAvatar ? 'الصورة الحالية محفوظة' : 'الصورة الافتراضية: شعار دردشة';
+      }).catch(function(e){ $('csMsg').textContent = 'تعذر قراءة الإعدادات: ' + (e && e.code || ''); });
+    } catch(e) {}
+  }
+
+  function saveSettings(){
+    var name = $('csName').value.trim();
+    var patch = { csName: name };
+    if (avBuf) patch.csAvatar = avBuf;
+    db.collection('chat_users').doc(CS_PEER).set(patch, { merge: true })
+      .then(function(){ $('csMsg').textContent = 'تم الحفظ'; })
+      .catch(function(e){ $('csMsg').textContent = 'فشل الحفظ: ' + (e && e.code || e); });
+  }
+
+  function renderInbox(){
+    var box = $('csInbox');
+    if (!box) return;
+    var m = me();
+    if (!m) { box.innerHTML = '<div style="color:#94a3b8;font-size:12px">سجل الدخول الأول</div>'; return; }
+    db.collection('chat_user_lists').doc(m).collection('items').get().then(function(snap){
+      var rows = [];
+      snap.forEach(function(d){ var v = d.data() || {}; rows.push({ peer: d.id, lastMsg: v.lastMsg || '', time: v.time || 0 }); });
+      rows.sort(function(a,b){ return (b.time||0) - (a.time||0); });
+      if (!rows.length) { box.innerHTML = '<div style="color:#94a3b8;font-size:12px">مفيش رسائل لسه</div>'; return; }
+      box.innerHTML = '';
+      rows.forEach(function(r){
+        var el = document.createElement('div');
+        el.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:#0b1220;border:1px solid #1e293b;cursor:pointer';
+        el.innerHTML = '<div style="width:34px;height:34px;border-radius:999px;background:#1e293b;overflow:hidden;flex:0 0 34px"><img id="csav_' + esc(r.peer) + '" style="width:100%;height:100%;object-fit:cover;display:none"></div>'
+          + '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">' + esc(r.peer.replace(/^@/,'')) + '</div>'
+          + '<div style="font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.lastMsg) + '</div></div>'
+          + '<div style="font-size:11px;color:#64748b">' + esc(fmt(r.time)) + '</div>'
+          + '<div id="csu_' + esc(r.peer) + '" style="min-width:20px;height:20px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center">0</div>';
+        el.onclick = function(){ openThread(r.peer); };
+        box.appendChild(el);
+        db.collection('chat_users').doc(r.peer).get().then(function(d){
+          var v = d.exists ? d.data() : {};
+          if (v.avatar) { var im = document.getElementById('csav_' + r.peer); if (im) { im.src = v.avatar; im.style.display = 'block'; } }
+        }).catch(function(){});
+        db.collection('chat_messages').doc(chatId(m, r.peer)).collection('msgs').get().then(function(ms){
+          var seenKey = 'cs_admin_seen_' + r.peer;
+          var seen = Number(localStorage.getItem(seenKey) || 0) || 0;
+          var n = 0;
+          ms.forEach(function(x){ var v = x.data() || {}; var t = Date.parse(v.time || 0) || 0; if (String(v.sender||'').replace(/^@/,'') === r.peer.replace(/^@/,'') && t > seen) n++; });
+          var b = document.getElementById('csu_' + r.peer);
+          if (b && n > 0) { b.style.display = 'flex'; b.textContent = n > 9 ? '9+' : String(n); }
+        }).catch(function(){});
+      });
+    }).catch(function(e){ box.innerHTML = '<div style="color:#f87171;font-size:12px">تعذر قراءة القائمة: ' + esc(e && e.code || '') + '</div>'; });
+  }
+
+  function openThread(peer){
+    current = peer;
+    var m = me();
+    $('csThread').style.display = 'block';
+    $('csThreadHead').textContent = 'محادثة مع ' + peer.replace(/^@/,'');
+    try { localStorage.setItem('cs_admin_seen_' + peer, String(Date.now())); } catch(e) {}
+    db.collection('chat_messages').doc(chatId(m, peer)).collection('msgs').orderBy('time').onSnapshot(function(snap){
+      var body = $('csThreadBody');
+      body.innerHTML = '';
+      snap.forEach(function(d){
+        var v = d.data() || {};
+        var mine = String(v.sender||'').replace(/^@/,'') === m;
+        var row = document.createElement('div');
+        row.style.cssText = 'align-self:' + (mine ? 'flex-end' : 'flex-start') + ';max-width:80%;padding:8px 11px;border-radius:14px;font-size:12.5px;line-height:1.5;'
+          + (mine ? 'background:#6d28d9;color:#fff' : 'background:#1e293b;color:#e2e8f0');
+        row.textContent = v.type === 'audio' ? 'رسالة صوتية' : (v.text || '');
+        body.appendChild(row);
+      });
+      body.scrollTop = body.scrollHeight;
+    }, function(err){ $('csThreadBody').innerHTML = '<div style="color:#f87171;font-size:12px">تعذر قراءة المحادثة: ' + esc(err && err.code || '') + '</div>'; });
+  }
+
+  function sendReply(){
+    var m = me(), text = ($('csReply').value || '').trim();
+    if (!m || !current || !text) return;
+    $('csReply').value = '';
+    db.collection('chat_messages').doc(chatId(m, current)).collection('msgs')
+      .add({ sender: '@' + m, type: 'text', text: text, time: new Date().toISOString(), seen: false })
+      .then(function(){
+        return db.collection('chat_user_lists').doc(current).collection('items').doc('@' + m)
+          .set({ peer: '@' + m, lastMsg: text, time: Date.now() });
+      })
+      .catch(function(e){ $('csMsg').textContent = 'فشل الإرسال: ' + (e && e.code || e); });
+  }
+
+  function mount(){
+    var panel = document.getElementById('panel');
+    if (!panel || document.getElementById('csCard')) { return !!document.getElementById('csCard'); }
+    if (panel.classList.contains('hidden')) return false;
+    panel.appendChild(card);
+    loadSettings();
+    renderInbox();
+    return true;
+  }
+
+  try {
+    var lg = document.getElementById('lgUser');
+    if (lg) lg.addEventListener('change', function(){ adminUser = lg.value.trim().replace(/^@/,'').toLowerCase(); });
+    document.addEventListener('change', function(e){
+      if (e.target && e.target.id === 'csAvatarFile') {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var fr = new FileReader();
+        fr.onload = function(){ avBuf = String(fr.result || ''); $('csMsg').textContent = 'صورة جديدة جاهزة للحفظ'; };
+        fr.readAsDataURL(f);
+      }
+      if (e.target && e.target.id === 'csName') { /* noop */ }
+    });
+    document.addEventListener('click', function(e){
+      if (e.target && e.target.id === 'csSave') saveSettings();
+      if (e.target && e.target.id === 'csSend') sendReply();
+    });
+    setInterval(mount, 1200);
+    setTimeout(mount, 400);
+  } catch(e) {}
+})();
+</script>
+
 </body>
 </html>
