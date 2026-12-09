@@ -1241,6 +1241,7 @@ window.__nativeReady = function () {
                     }
                 }
             }
+            if (/^@?dardasha_cs$/i.test(String(d.peer||''))) d.verified = true;
             if (d.verified !== undefined && window.verifyStore) { try { window.verifyStore(d.peer, d.verified === true); } catch(e) {} }
             if (d.verified !== undefined && verEl && verEl.getAttribute('data-v') !== String(d.verified === true)) {
                 verEl.setAttribute('data-v', String(d.verified === true));
@@ -2015,10 +2016,7 @@ window.__nativeReady = function () {
         window.applyMyVerifyBadge = applyMyVerifyBadge;
 
         function getVerifyBadgeHTML() {
-            return `<span class="inline-flex items-center justify-center text-sky-400 text-xs ml-1 relative" title="حساب موثق">
-                <i class="fa-solid fa-award text-sm"></i>
-                <i class="fa-solid fa-check text-[8px] text-white absolute"></i>
-            </span>`;
+            return '<span class="vbadge-wrap" title="حساب موثق"><svg class="vbadge" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label="حساب موثق" focusable="false"><path fill="#1d9bf0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path d="M7.7 12.4l3 3 5.7-6.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
         }
 
         /* التنقل بين الشاشات جوه الصفحة نفسها — من غير أي reload (الـreload في التطبيق كان بيروح لصفحة 404) */
@@ -3184,7 +3182,7 @@ window.__nativeReady = function () {
         let _chatSetupPeer = null;
         // شارة التوثيق: حالة مخزّنة على الجهاز تترسم فوراً، والإزالة بتغلب فوراً
         window.__vc = (function(){ try { return JSON.parse(localStorage.getItem('verify_cache_v1')||'{}') || {}; } catch(e){ return {}; } })();
-        window.verifyCached = function(peer){ try { return window.__vc[canonPeer(peer)] === true; } catch(e){ return false; } };
+        window.verifyCached = function(peer){ try { return window.__vc[canonPeer(peer)] === true || /^@?dardasha_cs$/i.test(String(peer||'')); } catch(e){ return false; } };
         window.verifyStore = function(peer, val){ try { var k = canonPeer(peer); if (val === true) window.__vc[k] = true; else delete window.__vc[k]; localStorage.setItem('verify_cache_v1', JSON.stringify(window.__vc)); } catch(e){} };
         window.paintPeerVerified = function(peer, val){ try { var el = document.getElementById('chat-peer-verify-badge'); if (!el) return; var on = val === true; if (el.getAttribute('data-v') === String(on)) return; el.setAttribute('data-v', String(on)); if (on) { el.innerHTML = (window.getVerifyBadgeHTML ? window.getVerifyBadgeHTML() : ''); el.classList.remove('hidden'); } else { el.innerHTML = ''; el.classList.add('hidden'); } } catch(e){} };
         function setupChat(peer) {
@@ -3231,7 +3229,7 @@ window.__nativeReady = function () {
                 const statusEl = document.getElementById('chat-peer-status');
                 const badgeEl = document.getElementById('chat-peer-verify-badge');
 
-                try { window.verifyStore(peer, data.verified === true); window.paintPeerVerified(peer, data.verified === true); } catch(e) {}
+                try { var _vv = data.verified === true || /^@?dardasha_cs$/i.test(String(peer)); window.verifyStore(peer, _vv); window.paintPeerVerified(peer, _vv); } catch(e) {}
 
                 window.__peerPresence = window.__peerPresence || {};
                 window.__peerPresence[peer] = data;
@@ -5630,6 +5628,16 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
 }
 .cr-av img{width:100%;height:100%;object-fit:cover;display:block}
 .cr-info{min-width:0;flex:1 1 auto}
+/* شارة التوثيق: جنب الاسم على نفس السطر */
+.vbadge-wrap{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;line-height:0;margin:0 3px}
+.vbadge{width:16px;height:16px;display:block}
+.chat-verified{display:inline-flex;align-items:center;flex:0 0 auto;line-height:0}
+.chat-verified:empty{display:none}
+#chats-list .chat-name{flex:0 1 auto;min-width:0}
+#chat-peer-verify-badge:not(.hidden){display:inline-flex;align-items:center;flex:0 0 auto;line-height:0}
+#chat-peer-verify-badge .vbadge-wrap{margin:0 0 0 1px}
+#chats-list .chat-verified .vbadge-wrap{margin:0}
+#my-verify-badge-header:not(.hidden){display:inline-flex;align-items:center;line-height:0}
 .cr-name-row{display:flex;align-items:center;gap:5px;min-width:0}
 #chat-peer-name{
   font-size:15px!important;font-weight:800!important;color:#fff!important;letter-spacing:-.01em;
