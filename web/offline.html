@@ -1347,7 +1347,7 @@ window.__nativeReady = function () {
         var inApp = false;
         try { inApp = !!(window.NativeChat && typeof window.NativeChat.pageReady === 'function'); } catch (e) {}
         // ===== شاشة البداية: مراحل حقيقية (صورة الحساب ← الدخول ← القايمة) =====
-        var __storedSess=false; try { __storedSess = document.documentElement.classList.contains("auth-stored"); } catch(e) {} var BOOT_MIN = __storedSess ? 3000 : 0, BOOT_MAX = BOOT_MIN, BOOT_RESUME_MIN = 420, bootMin = BOOT_MIN;
+        var __storedSess=false; try { __storedSess = document.documentElement.classList.contains("auth-stored"); } catch(e) {} var BOOT_MIN = 2000, BOOT_MAX = BOOT_MIN, BOOT_RESUME_MIN = 420, bootMin = BOOT_MIN;
         var bootStage = 0, bootGone = false, bootTimer = null;
         var bootT0 = (window.performance && performance.now) ? performance.now() : Date.now();
         window.__splash = function (stage, pct) {
@@ -1376,28 +1376,44 @@ window.__nativeReady = function () {
                 if (done) return;
                 done = true;
                 try { window.__bootReadyDone = true; } catch (e) {}
-                try { if (window.NativeChat && typeof window.NativeChat.pageReady === 'function') window.NativeChat.pageReady(); } catch (e) {}
+                try { if (window.NativeChat && typeof window.NativeChat.pageReady === "function") window.NativeChat.pageReady(); } catch (e) {}
                 try { if (window.__splash) window.__splash(3, 100); } catch (e) {}
             }
             var t0 = window.__bootShownAt || Date.now();
-            var left = Math.max(0, 5400 - (Date.now() - t0));      // ما يعديش أربع ثواني من أول فتحة مهما حصل
-            var floorLeft = Math.max(0, 5200 - (Date.now() - t0));  // أقل مدة تفضل فيها الشاشة
-            function lift() {
-                setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(finish); }); }, floorLeft);
+            var MIN = 2000, HARD = 2800;
+            function listReady() {
+                try {
+                    var list = document.getElementById("chats-list");
+                    if (!list) return false;
+                    var rows = list.querySelectorAll(".chat-open,[data-peer],.chat-row").length;
+                    var empty = !!list.querySelector(".empty");
+                    return rows > 0 || empty;
+                } catch (e) { return true; }
             }
-            try {
-                var box = document.getElementById('chats-list');
-                var imgs = box ? Array.prototype.slice.call(box.querySelectorAll('img')) : [];
-                var waits = imgs.map(function (im) {
-                    if (im.complete && im.naturalWidth) return Promise.resolve();
-                    if (im.decode) return im.decode().catch(function () {});
-                    return new Promise(function (res) { im.onload = im.onerror = res; });
-                });
-                var cap = new Promise(function (res) { setTimeout(res, left); });
-                Promise.race([Promise.all(waits), cap]).then(lift).catch(lift);
-                setTimeout(function () { try { finish(); } catch (e) {} }, left + 80);   // ضمانة تانية مستقلة
-            } catch (e) { lift(); }
-        };
+            function imgsReady() {
+                try {
+                    var list = document.getElementById("chats-list");
+                    if (!list) return true;
+                    var ims = list.querySelectorAll("img");
+                    for (var i = 0; i < ims.length; i++) { if (!(ims[i].complete && ims[i].naturalWidth)) return false; }
+                    return true;
+                } catch (e) { return true; }
+            }
+            function nameReady() {
+                try {
+                    var n = document.getElementById("user-name") || document.getElementById("profile-name") || document.getElementById("my-name");
+                    if (!n) return true;
+                    return (n.textContent || "").trim().length > 0;
+                } catch (e) { return true; }
+            }
+            function tick() {
+                var el = Date.now() - t0;
+                if (el >= MIN && listReady() && imgsReady() && nameReady()) return finish();
+                if (el >= HARD) return finish();
+                setTimeout(tick, 50);
+            }
+            tick();
+        };;
         window.__hideBoot = function () {
             try { if (window.__nativeReady) window.__nativeReady(); } catch (e) {}
             try {
@@ -5313,7 +5329,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v248</div>
+<div id="build-tag" class="boot-tag">v249</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
