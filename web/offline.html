@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="207">
+    <meta name="app-v" content="208">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -4469,23 +4469,36 @@ window.__nativeReady = function () {
         function applyThemeToUI(themeValue) {
             const container = document.getElementById('chat-messages-container');
             const header = document.getElementById('chat-room-header');
+            // #chat-messages بترسم فوق الحاوية، فأي خلفية على الحاوية لوحدها مش بتوصل للشاشة.
+            // فبنحط نفس السمة على الطبقتين مع بعض، وكل المسارات بتعدي على _paintTheme.
+            const layer = document.getElementById('chat-messages');
             window.__curTheme = themeValue || null;
             try { container.classList.remove('no-doodle'); } catch (e) {}
 
             header.style.backgroundImage = 'none';
             header.style.backgroundColor = 'rgba(3, 7, 18, 0.95)';
 
+            function _paintTheme(bgImage, bgSize, bgColor, layerColor) {
+                container.style.backgroundImage = bgImage;
+                container.style.backgroundSize = bgSize;
+                container.style.backgroundColor = bgColor;
+                if (!layer) return;
+                layer.style.setProperty('background-image', bgImage, 'important');
+                layer.style.setProperty('background-size', bgSize, 'important');
+                layer.style.setProperty('background-color', layerColor, 'important');
+                layer.style.setProperty('background-repeat', 'repeat', 'important');
+                layer.style.setProperty('background-position', 'center', 'important');
+            }
+
             if (!themeValue) {
-                container.style.backgroundImage = 'none';
-                container.style.backgroundSize = 'auto';
-                container.style.backgroundColor = '#030712';
+                // مفيش سمة: الطبقة تفضل شفافة عشان خلفية الحاوية الافتراضية تبان زي ما هي.
+                _paintTheme('none', 'auto', '#030712', 'transparent');
                 return;
             }
 
             if (themeValue.startsWith('data:image') || themeValue.startsWith('http')) {
                 container.classList.add('no-doodle');
-                container.style.backgroundImage = `linear-gradient(rgba(3, 7, 18, 0.15), rgba(3, 7, 18, 0.15)), url('${themeValue}')`;
-                container.style.backgroundSize = 'cover';
+                _paintTheme(`linear-gradient(rgba(3, 7, 18, 0.15), rgba(3, 7, 18, 0.15)), url('${themeValue}')`, 'cover', '#030712', 'transparent');
                 return;
             }
 
@@ -4493,20 +4506,18 @@ window.__nativeReady = function () {
             if (src) {
                 container.classList.add('no-doodle');
                 var cs = getComputedStyle(src);
-                container.style.backgroundImage = cs.backgroundImage;
-                container.style.backgroundSize = cs.backgroundSize;
-                container.style.backgroundColor = cs.backgroundColor;
+                _paintTheme(cs.backgroundImage, cs.backgroundSize, cs.backgroundColor, cs.backgroundColor);
                 return;
             }
 
-            container.style.backgroundImage = 'none';
-            container.style.backgroundSize = 'auto';
-            if (themeValue === 'cyber') container.style.backgroundColor = '#0b0f19';
-            else if (themeValue === 'dark') container.style.backgroundColor = '#030712';
-            else if (themeValue === 'matrix') container.style.backgroundColor = '#022c22';
-            else if (themeValue === 'sunset') container.style.backgroundColor = '#2c0b14';
-            else if (themeValue === 'galaxy') container.style.backgroundColor = '#2e1065';
-            else if (themeValue === 'gold') container.style.backgroundColor = '#291808';
+            var presetBg = '#030712';
+            if (themeValue === 'cyber') presetBg = '#0b0f19';
+            else if (themeValue === 'dark') presetBg = '#030712';
+            else if (themeValue === 'matrix') presetBg = '#022c22';
+            else if (themeValue === 'sunset') presetBg = '#2c0b14';
+            else if (themeValue === 'galaxy') presetBg = '#2e1065';
+            else if (themeValue === 'gold') presetBg = '#291808';
+            _paintTheme('none', 'auto', presetBg, presetBg);
         }
 
         function setPresetTheme(themeName) {
@@ -4998,7 +5009,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v207</div>
+<div id="build-tag">v208</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
