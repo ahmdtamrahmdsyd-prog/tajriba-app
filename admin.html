@@ -633,36 +633,55 @@ $("styleSave").onclick = async () => {
     if (!box) return;
     var m = me();
     if (!m) { box.innerHTML = '<div style="color:#94a3b8;font-size:12px">سجل الدخول الأول</div>'; return; }
-    db.collection('chat_user_lists').doc(m).collection('items').get().then(function(snap){
-      var rows = [];
-      snap.forEach(function(d){ var v = d.data() || {}; rows.push({ peer: d.id, lastMsg: v.lastMsg || '', time: v.time || 0 }); });
-      rows.sort(function(a,b){ return (b.time||0) - (a.time||0); });
-      if (!rows.length) { box.innerHTML = '<div style="color:#94a3b8;font-size:12px">مفيش رسائل لسه</div>'; return; }
-      box.innerHTML = '';
-      rows.forEach(function(r){
-        var el = document.createElement('div');
-        el.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:#0b1220;border:1px solid #1e293b;cursor:pointer';
-        el.innerHTML = '<div style="width:34px;height:34px;border-radius:999px;background:#1e293b;overflow:hidden;flex:0 0 34px"><img id="csav_' + esc(r.peer) + '" style="width:100%;height:100%;object-fit:cover;display:none"></div>'
-          + '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">' + esc(r.peer.replace(/^@/,'')) + '</div>'
-          + '<div style="font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.lastMsg) + '</div></div>'
-          + '<div style="font-size:11px;color:#64748b">' + esc(fmt(r.time)) + '</div>'
-          + '<div id="csu_' + esc(r.peer) + '" style="min-width:20px;height:20px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center">0</div>';
-        el.onclick = function(){ openThread(r.peer); };
-        box.appendChild(el);
-        db.collection('chat_users').doc(r.peer).get().then(function(d){
-          var v = d.exists ? d.data() : {};
-          if (v.avatar) { var im = document.getElementById('csav_' + r.peer); if (im) { im.src = v.avatar; im.style.display = 'block'; } }
-        }).catch(function(){});
-        db.collection('chat_messages').doc(chatId(m, r.peer)).collection('msgs').get().then(function(ms){
-          var seenKey = 'cs_admin_seen_' + r.peer;
-          var seen = Number(localStorage.getItem(seenKey) || 0) || 0;
+    box.innerHTML = '<div style="color:#94a3b8;font-size:12px">جاري التحميل…</div>';
+    db.collection('chat_users').get().then(function(us){
+      var peers = [];
+      us.forEach(function(d){ if (d.id !== CS_PEER) peers.push(d.id); });
+      if (!peers.length) { box.innerHTML = '<div style="color:#94a3b8;font-size:12px">مفيش رسائل لسه</div>'; return; }
+      var rows = [], pending = peers.length;
+      function done(){
+        if (--pending > 0) return;
+        rows.sort(function(a,b){ return (b.time||0) - (a.time||0); });
+        paint(rows);
+      }
+      function paint(list){
+        if (!list.length) { box.innerHTML = '<div style="color:#94a3b8;font-size:12px">مفيش رسائل لسه</div>'; return; }
+        box.innerHTML = '';
+        list.forEach(function(r){
+          var el = document.createElement('div');
+          el.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:#0b1220;border:1px solid #1e293b;cursor:pointer';
+          el.innerHTML = '<div style="width:34px;height:34px;border-radius:999px;background:#1e293b;overflow:hidden;flex:0 0 34px"><img id="csav_' + esc(r.peer) + '" style="width:100%;height:100%;object-fit:cover;display:none"></div>'
+            + '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">' + esc(r.peer.replace(/^@/,'')) + '</div>'
+            + '<div style="font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.lastMsg) + '</div></div>'
+            + '<div style="font-size:11px;color:#64748b">' + esc(fmt(r.time)) + '</div>'
+            + '<div id="csu_' + esc(r.peer) + '" style="min-width:20px;height:20px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;' + (r.unread > 0 ? 'display:flex' : 'display:none') + ';align-items:center;justify-content:center">' + (r.unread > 9 ? '9+' : String(r.unread||0)) + '</div>';
+          el.onclick = function(){ openThread(r.peer); };
+          box.appendChild(el);
+          db.collection('chat_users').doc(r.peer).get().then(function(d){
+            var v = d.exists ? d.data() : {};
+            if (v.avatar) { var im = document.getElementById('csav_' + r.peer); if (im) { im.src = v.avatar; im.style.display = 'block'; } }
+          }).catch(function(){});
+        });
+      }
+      peers.forEach(function(peer){
+        db.collection('chat_messages').doc(chatId(m, peer)).collection('msgs').get().then(function(s){
+          var msgs = [];
+          s.forEach(function(d){
+            var v = d.data() || {};
+            var txt = v.text || (v.type === 'audio' ? 'رسالة صوتية' : '');
+            msgs.push({ sender: String(v.sender||'').replace(/^@/,'').toLowerCase(), text: txt, time: Date.parse(v.time || 0) || 0 });
+          });
+          if (!msgs.length) return done();
+          msgs.sort(function(a,b){ return a.time - b.time; });
+          var last = msgs[msgs.length-1];
+          var seen = Number(localStorage.getItem('cs_admin_seen_' + peer) || 0) || 0;
           var n = 0;
-          ms.forEach(function(x){ var v = x.data() || {}; var t = Date.parse(v.time || 0) || 0; if (String(v.sender||'').replace(/^@/,'') === r.peer.replace(/^@/,'') && t > seen) n++; });
-          var b = document.getElementById('csu_' + r.peer);
-          if (b && n > 0) { b.style.display = 'flex'; b.textContent = n > 9 ? '9+' : String(n); }
-        }).catch(function(){});
+          msgs.forEach(function(x){ if (x.sender === String(m).replace(/^@/,'').toLowerCase()) return; if (x.time > seen) n++; });
+          rows.push({ peer: peer, lastMsg: last.text, time: last.time, unread: n });
+          done();
+        }).catch(function(){ done(); });
       });
-    }).catch(function(e){ box.innerHTML = '<div style="color:#f87171;font-size:12px">تعذر قراءة القائمة: ' + esc(e && e.code || '') + '</div>'; });
+    }).catch(function(e){ box.innerHTML = '<div style="color:#f87171;font-size:12px">تعذر قراءة الصندوق: ' + esc(e && e.code || '') + '</div>'; });
   }
 
   function openThread(peer){
