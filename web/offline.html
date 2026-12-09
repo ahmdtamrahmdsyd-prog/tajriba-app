@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="222">
+    <meta name="app-v" content="223">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -5279,7 +5279,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v222</div>
+<div id="build-tag" class="boot-tag">v223</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -6015,7 +6015,7 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
 <button id="ann-open" type="button" onclick="annOpen()" style="display:none;position:fixed;left:16px;bottom:88px;z-index:60;align-items:center;gap:8px;padding:10px 14px;border:0;border-radius:999px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-family:inherit;font-size:12px;font-weight:800;box-shadow:0 10px 24px -10px rgba(124,58,237,.9);cursor:pointer">
   <i class="fa-solid fa-bullhorn"></i><span>إعلان</span>
 </button>
-<div id="ann-modal" class="hidden" style="position:fixed;inset:0;z-index:80;background:rgba(3,7,18,.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px">
+<div id="ann-modal" style="position:fixed;inset:0;z-index:80;background:rgba(3,7,18,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px">
   <div style="width:100%;max-width:420px;background:#0b1220;border:1px solid rgba(148,163,184,.18);border-radius:22px;padding:18px;color:#e2e8f0">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
       <h3 style="margin:0;font-size:15px;font-weight:900">إعلان لكل المستخدمين</h3>
@@ -6047,10 +6047,10 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
     } catch (e) {}
   };
   window.annOpen = function () {
-    try { document.getElementById('ann-modal').classList.remove('hidden'); } catch (e) {}
+    try { document.getElementById('ann-modal').style.display = 'flex'; } catch (e) {}
   };
   window.annClose = function () {
-    try { document.getElementById('ann-modal').classList.add('hidden'); } catch (e) {}
+    try { document.getElementById('ann-modal').style.display = 'none'; } catch (e) {}
   };
   window.__annBuildPayload = function (title, body) {
     var t = String(title || '').trim().slice(0, 60);
