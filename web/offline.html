@@ -1249,7 +1249,7 @@ window.__nativeReady = function () {
             }
             if (d.unread !== undefined && unEl) {
                 var html = d.unread > 0
-                    ? '<span class="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-lg">' + d.unread + '</span>'
+                    ? '<span class="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-lg">' + (d.unread > 99 ? '99+' : d.unread) + '</span>'
                     : '';
                 if (unEl.innerHTML !== html) unEl.innerHTML = html;
             }
@@ -2477,109 +2477,7 @@ window.__nativeReady = function () {
         }
         setInterval(function () { try { paintPresenceAll(); } catch (e) {} }, 5000);
 
-        /* 271: receipts as per-recipient watermarks in the recipient's own chat_users doc (rules allow only the owner to write it) */
-        window.__rcptKey = function (u) { return String(u || '').replace(/^@/, '').toLowerCase().replace(/[^a-z0-9_\u0600-\u06FF]/g, '_'); };
-        window.__rcptLevel = function (peer, m) {
-            try {
-                var pd = (window.__peerPresence || {})[peer] || {};
-                var k = window.__rcptKey(currentUser);
-                var t = new Date(m.time).getTime(); if (!t) return 0;
-                var rd = (pd.rd || {})[k] || 0, dl = (pd.dlv || {})[k] || 0;
-                return t <= rd ? 2 : (t <= dl ? 1 : 0);
-            } catch (e) { return 0; }
-        };
-        window.__tkMs = function (h, m) {
-            try { var t = new Date(m.time).getTime(); return t ? String(h).replace('data-tk=', 'data-ms="' + t + '" data-tk=') : h; } catch (e) { return h; }
-        };
-        window.__applyTicks = function () {
-            var peer = (typeof activePeer !== 'undefined') ? activePeer : null; if (!peer) return;
-            Array.prototype.slice.call(document.querySelectorAll('#chat-messages [data-ms]')).forEach(function (el) {
-                var tk = el.getAttribute('data-tk'); if (tk === 'pending' || tk === 'seen') return;
-                var lvl = window.__rcptLevel(peer, { time: Number(el.getAttribute('data-ms')) });
-                if (lvl >= 2) { el.className = 'fa-solid fa-check-double tk-seen'; el.setAttribute('data-tk', 'seen'); el.style.cssText = 'font-size:11px;color:#53bdeb'; }
-                else if (lvl === 1 && tk !== 'dlv') { el.className = 'fa-solid fa-check-double tk-dlv'; el.setAttribute('data-tk', 'dlv'); el.style.cssText = 'font-size:11px;color:rgba(255,255,255,.8)'; }
-            });
-        };
-        window.__rcptSentW = {};
-        window.__rcptWrite = function (peer, kind, ms) {
-            try {
-                if (!peer || !ms || !currentUser) return;
-                var ck = kind + '|' + peer; if (ms <= (window.__rcptSentW[ck] || 0)) return;
-                window.__rcptSentW[ck] = ms;
-                var o = {}; o[kind] = {}; o[kind][window.__rcptKey(peer)] = ms;
-                FS.collection('chat_users').doc(currentUser).set(o, { merge: true }).catch(function () { window.__rcptSentW[ck] = 0; });
-            } catch (e) {}
-        };
-        window.__rcptRead = function (peer, ms) {
-            if (!ms) return;
-            if (document.visibilityState === 'visible') { window.__rcptWrite(peer, 'dlv', ms); window.__rcptWrite(peer, 'rd', ms); window.__rcptPend = null; }
-            else window.__rcptPend = { peer: peer, ms: ms };
-        };
-        document.addEventListener('visibilitychange', function () { try { if (document.visibilityState === 'visible' && window.__rcptPend) { var p = window.__rcptPend; window.__rcptRead(p.peer, p.ms); } } catch (e) {} });
-
-        /* 271: delete for me (stored per user in own chat_users doc) / delete for everyone (message doc deleted) */
-        window.__hiddenMap = {};
-        window.__ckey = function (c) { return String(c || '').replace(/[.\/\[\]*`~]/g, '_'); };
-        window.__isHidden = function (chatId, k) { var a = (window.__hiddenMap || {})[window.__ckey(chatId)]; return !!(a && a.indexOf(k) >= 0); };
-        window.__applyHidden = function () {
-            Array.prototype.slice.call(document.querySelectorAll('#chat-messages [data-mk]')).forEach(function (r) {
-                try { if (window.__isHidden(getChatId(currentUser, activePeer), r.getAttribute('data-mk'))) r.remove(); } catch (e) {}
-            });
-        };
-        window.__watchHidden = function () {
-            try {
-                if (window.__hidUnsub) { window.__hidUnsub(); }
-                window.__hidUnsub = FS.collection('chat_users').doc(currentUser).onSnapshot(function (s) {
-                    var d = s.data() || {}; window.__hiddenMap = d.hide || {}; window.__applyHidden();
-                }, function () {});
-            } catch (e) {}
-        };
-        window.__msgMenu = function (row, x, y) {
-            try {
-                var old = document.getElementById('msg-del-menu'); if (old) old.remove();
-                var key = row.getAttribute('data-mk'); if (!key) return;
-                var chatId = getChatId(currentUser, activePeer);
-                var m = document.createElement('div'); m.id = 'msg-del-menu';
-                m.style.cssText = 'position:fixed;z-index:99999;min-width:170px;background:#1b1530;border:1px solid rgba(167,139,250,.35);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.6);padding:6px;direction:rtl;font-family:inherit';
-                var mk = function (label, color, fn) {
-                    var b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-                    b.style.cssText = 'display:block;width:100%;text-align:right;padding:11px 14px;background:none;border:0;color:' + color + ';font-size:14px;font-weight:700;border-radius:10px;cursor:pointer';
-                    b.onclick = function (e) { e.stopPropagation(); m.remove(); fn(); };
-                    m.appendChild(b);
-                };
-                mk('\u0645\u0633\u062d \u0644\u062f\u064a', '#e2e8f0', function () {
-                    var o = { hide: {} }; o.hide[window.__ckey(chatId)] = firebase.firestore.FieldValue.arrayUnion(key);
-                    var cur = (window.__hiddenMap[window.__ckey(chatId)] || []).concat([key]); window.__hiddenMap[window.__ckey(chatId)] = cur;
-                    row.remove();
-                    FS.collection('chat_users').doc(currentUser).set(o, { merge: true }).catch(function () {});
-                });
-                mk('\u0645\u0633\u062d \u0644\u0644\u062c\u0645\u064a\u0639', '#f87171', function () {
-                    row.remove();
-                    FS.collection('chat_messages').doc(chatId).collection('msgs').doc(key).delete().catch(function () {});
-                });
-                document.body.appendChild(m);
-                var w = m.offsetWidth, h = m.offsetHeight;
-                m.style.left = Math.max(8, Math.min(x - w / 2, window.innerWidth - w - 8)) + 'px';
-                m.style.top = Math.max(8, Math.min(y - h - 10, window.innerHeight - h - 8)) + 'px';
-                setTimeout(function () { document.addEventListener('click', function f() { document.removeEventListener('click', f, true); var mm = document.getElementById('msg-del-menu'); if (mm) mm.remove(); }, true); }, 50);
-            } catch (e) {}
-        };
-        (function () {
-            var timer = null, sx = 0, sy = 0;
-            function row(t) { try { var b = t.closest ? t.closest('.msg-row.me') : null; return b && b.getAttribute('data-mk') ? b : null; } catch (e) { return null; } }
-            function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
-            document.addEventListener('touchstart', function (e) {
-                var r = row(e.target); if (!r) return; var t = e.touches[0]; sx = t.clientX; sy = t.clientY;
-                cancel(); timer = setTimeout(function () { timer = null; window.__msgMenu(r, sx, sy); }, 500);
-            }, { passive: true });
-            document.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) cancel(); }, { passive: true });
-            document.addEventListener('touchend', cancel, { passive: true });
-            document.addEventListener('touchcancel', cancel, { passive: true });
-            document.addEventListener('contextmenu', function (e) { var r = row(e.target); if (!r) return; e.preventDefault(); window.__msgMenu(r, e.clientX, e.clientY); });
-        })();
-
         function initPresence() {
-            try { window.__watchHidden(); } catch (e) {}
             const userRef = db.ref('chat_users/' + currentUser);
             const beat = () => { try { userRef.update({ online: true, lastSeen: Date.now() }); } catch (e) {} };
             const off = () => { try { userRef.update({ online: false, lastSeen: Date.now() }); } catch (e) {} };
@@ -3339,7 +3237,6 @@ window.__nativeReady = function () {
                 window.__peerPresence = window.__peerPresence || {};
                 window.__peerPresence[peer] = data;
                 window.__openPeer = peer;
-                try { window.__applyTicks(); } catch (e) {}
                 paintPresenceAll();
             });
 
@@ -3379,13 +3276,11 @@ window.__nativeReady = function () {
                 const _prevKeys = window.__msgKeys || {}, _nowKeys = {};
                 _orderedKeys.forEach(mKey => {
                     const m = msgs[mKey];
-                    if (window.__isHidden && window.__isHidden(chatId, mKey)) { return; }
                     const isMe = m.sender === currentUser;
                     const _seenFlag = (m.seen === true || m.seen === 'true' || !!m.seenAt || !!m.readAt);
                     if (!isMe && !_seenFlag) { _unseenKeys.push(mKey); }
-                    const _lvl = window.__rcptLevel(activePeer, m);
-                    const _dlvFlag = (m.delivered === true || m.delivered === 'true' || !!m.deliveredAt || _lvl >= 1);
-                    const ticks = isMe ? (m.__pending ? '<i class="fa-regular fa-clock" data-tk="pending" style="font-size:10px;opacity:.8"></i>' : (_seenFlag || _lvl >= 2) ? '<i class="fa-solid fa-check-double tk-seen" data-tk="seen" style="font-size:11px;color:#53bdeb"></i>' : (_dlvFlag ? '<i class="fa-solid fa-check-double tk-dlv" data-tk="dlv" style="font-size:11px;color:rgba(255,255,255,.8)"></i>' : '<i class="fa-solid fa-check" data-tk="sent" style="font-size:10px;opacity:.75"></i>')) : '';
+                    const _dlvFlag = (m.delivered === true || m.delivered === 'true' || !!m.deliveredAt);
+                    const ticks = isMe ? (m.__pending ? '<i class="fa-regular fa-clock" data-tk="pending" style="font-size:10px;opacity:.8"></i>' : _seenFlag ? '<i class="fa-solid fa-check-double tk-seen" data-tk="seen" style="font-size:11px;color:#53bdeb"></i>' : (_dlvFlag ? '<i class="fa-solid fa-check-double tk-dlv" data-tk="dlv" style="font-size:11px;color:rgba(255,255,255,.8)"></i>' : '<i class="fa-solid fa-check" data-tk="sent" style="font-size:10px;opacity:.75"></i>')) : '';
                     
                     let contentHtml = '';
                     if (m.type === 'image') {
@@ -3446,10 +3341,10 @@ window.__nativeReady = function () {
                     const _isNew = !_prevKeys[mKey];   // الحركة للرسايل الجديدة بس، مش لكل الرسايل في كل رسم
                     _nowKeys[mKey] = 1;
                     const _timeStr = _dd ? _dd.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'}) : '';
-                    html += '<div class="msg-row ' + (isMe ? 'me' : 'peer') + _grp + (_isNew ? ' animate-enter' : '') + '" data-mk="' + mKey + '">'
+                    html += '<div class="msg-row ' + (isMe ? 'me' : 'peer') + _grp + (_isNew ? ' animate-enter' : '') + '">'
                         + '<div class="bub ' + (isMe ? 'me' : 'peer') + '">'
                         + contentHtml
-                        + '<div class="meta">' + _timeStr + window.__tkMs(ticks, m) + '</div>'
+                        + '<div class="meta">' + _timeStr + ticks + '</div>'
                         + '</div></div>';
                 });
                 try { var _st0 = container.scrollTop, _sh0 = container.scrollHeight, _ch0 = container.clientHeight; var _atBottom0 = (_sh0 - _st0 - _ch0) < 40; container.innerHTML = html; if (_atBottom0) { container.scrollTop = container.scrollHeight; } else { container.scrollTop = _st0; } } catch (e) { container.innerHTML = html; }
@@ -3474,7 +3369,6 @@ window.__nativeReady = function () {
                 // تعليم المقروء بعد الرسم — عشان أي كتابة تفشل ما توقفش عرض الرسائل
                 // وبنسجّل وقت القراءة على الجهاز كمان، عشان العدّاد ما يفضلش عالق لو الكتابة على السيرفر اترفضت
                 markChatRead(chatId, activePeer || '');
-                try { var _mxr = 0; Object.keys(msgs).forEach(function (k) { var mm = msgs[k]; if (mm && mm.sender !== currentUser) { var tt = new Date(mm.time).getTime(); if (tt > _mxr) _mxr = tt; } }); window.__rcptRead(activePeer, _mxr); } catch (e) {}
                 if (_unseenKeys.length) {
                     setTimeout(function () {
                         _unseenKeys.forEach(function (k) {
@@ -4831,15 +4725,15 @@ window.__nativeReady = function () {
                     if (m.sender === currentUser) return;                                  // رسايلي أنا مش غير مقروءة
                     try {
                         // 268: وصلت = جهاز المستقبل أونلاين وشايف الرسالة (حتى لو الشات مش مفتوح). بنكتبها من عند المستقبل نفسه
-                        var _tm = new Date(m.time).getTime();
-                        if (_tm && navigator.onLine !== false) { window.__dlvAcc = window.__dlvAcc || {}; if (_tm > (window.__dlvAcc[peer] || 0)) window.__dlvAcc[peer] = _tm; }
+                        if (!m.delivered && !m.deliveredAt && !(m.seen === true || m.seen === 'true' || m.seenAt || m.readAt) && navigator.onLine !== false) {
+                            db.ref('chat_messages/' + chatId + '/msgs/' + k).update({ delivered: true, deliveredAt: Date.now() });
+                        }
                     } catch (e) {}
                     if (m.seen === true || m.seen === 'true' || !!m.seenAt || !!m.readAt) return;   // مقروءة على السيرفر
                     const t = safeTime(m.time);
                     if (t && t <= lastReadAt(chatId)) return;                              // مقروءة على الجهاز
                     unread++;
                 });
-                try { if (window.__dlvAcc && window.__dlvAcc[peer]) window.__rcptWrite(peer, 'dlv', window.__dlvAcc[peer]); } catch (e) {}
                 paintChatRow(peer, { unread: unread });
             });
         }
@@ -5576,7 +5470,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v271</div>
+<div id="build-tag" class="boot-tag">v272</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -5704,6 +5598,11 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
   color:#fff!important;font-size:10px!important;font-weight:800!important;
   box-shadow:0 8px 18px -8px rgba(139,92,246,.95)!important;
 }
+/* صف القايمة: الوقت فوق والعداد تحته، كل واحد في صفه ومفيش تداخل */
+#chats-list .chat-meta{display:grid!important;grid-template-rows:16px 20px!important;row-gap:5px!important;justify-items:end!important;align-content:center!important;min-width:52px!important;flex:0 0 auto!important}
+#chats-list .chat-time{grid-row:1!important;line-height:16px!important;height:16px!important;position:static!important;margin:0!important}
+#chats-list .chat-unread{grid-row:2!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;height:20px!important;min-height:20px!important;line-height:1!important;position:static!important;margin:0!important}
+#chats-list .chat-unread span{position:static!important;transform:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:20px!important;height:20px!important;padding:0 6px!important;font-size:11px!important;line-height:1!important;border-radius:999px!important;margin:0!important}
 #chats-list .chat-delbtn{display:none!important}
 #chats-list .chat-del{display:none!important}
 #chats-list [data-open="1"] .chat-del{display:flex!important}
