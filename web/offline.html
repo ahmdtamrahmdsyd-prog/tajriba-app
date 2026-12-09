@@ -827,7 +827,7 @@ window.__nativeReady = function () {
                 <p style="font-size:12px;color:#cbd5e1;max-width:250px;line-height:1.7">اختر صورة لنشرها كحالة تظهر لأصدقائك في المحادثات لمدة 24 ساعة</p>
                 <label class="neon-btn" style="padding:12px 22px;border-radius:16px;font-size:12px;font-weight:800;color:#fff;cursor:pointer">
                     اختيار صورة
-                    <input type="file" accept="image/*" onchange="handleStoryFileSelect(event)" class="hidden">
+                    <input type="file" accept="image/*" onchange="handleStoryFileSelect(event)" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden;border:0;padding:0;margin:0;pointer-events:none" aria-hidden="true" tabindex="-1">
                 </label>
                 <img id="story-img-display" class="hidden" style="max-height:44vh;border-radius:18px;object-fit:contain">
                 <button id="publish-story-btn" onclick="publishSelectedStory()" class="hidden neon-btn" style="padding:12px 22px;border-radius:16px;font-size:12px;font-weight:800;color:#fff;cursor:pointer">نشر الحالة الآن</button>
@@ -5313,7 +5313,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v243</div>
+<div id="build-tag" class="boot-tag">v244</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
