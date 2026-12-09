@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="218">
+    <meta name="app-v" content="219">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -4241,9 +4241,76 @@ window.__nativeReady = function () {
             }
             saveChatListCache(peers);
             peers.forEach(c => watchChatPeer(c.peer));
+            // 219: بعد ما الصفوف ترسم، نحمّل آخر رسائل وصور المحادثات في الخلفية
+            try { if (window.__prefetchChats) window.__prefetchChats(peers); } catch (e) {}
         }
 
         window.applyChatList = applyChatList;
+
+        /* ===== 219: تحميل مسبق لآخر رسائل كل محادثة وصورها، عشان أول فتحة تبقى فورية ===== */
+        var __pfBusy = false, __pfDone = {};
+        window.__pfStats = { msgs: 0, avatars: 0, skipped: 0 };
+        window.__prefetchChats = function (peers) {
+            try {
+                if (__pfBusy || !currentUser || !peers || !peers.length) return;
+                var list = peers.slice(0, 12);
+                var q = [];
+                for (var i = 0; i < list.length; i++) {
+                    var peer = list[i] && list[i].peer;
+                    if (!peer) continue;
+                    var chatId = null;
+                    try { chatId = getChatId(currentUser, peer); } catch (e) { chatId = null; }
+                    var warm = false;
+                    try { warm = !!localStorage.getItem('msgs_cache_' + chatId); } catch (e) {}
+                    if (warm) window.__pfStats.skipped++;
+                    if (chatId && !warm && !__pfDone[chatId]) q.push({ peer: peer, chatId: chatId });
+                    if (!CHAT_AV[peer] && !__pfDone['av:' + peer]) q.push({ peer: peer, av: true });
+                }
+                if (!q.length) return;
+                __pfBusy = true;
+                var step = function () {
+                    var job = q.shift();
+                    if (!job) { __pfBusy = false; return; }
+                    var advanced = false;
+                    var next = function () {
+                        if (advanced) return;
+                        advanced = true;
+                        setTimeout(step, 140);
+                    };
+                    setTimeout(next, 2600);   // حارس: لو القراءة اترفضت أو اتأخرت نكمّل
+                    try {
+                        if (job.av) {
+                            db.ref('chat_users/' + job.peer).once('value', function (sn) {
+                                try {
+                                    var av = (sn.val() || {}).avatar;
+                                    if (av) {
+                                        rememberAvatar(job.peer, av);
+                                        window.__pfStats.avatars++;
+                                        try {
+                                            var el = chatRowEl(job.peer);
+                                            var box = el ? el.querySelector('.chat-avatar') : null;
+                                            if (box && box.getAttribute('data-av') !== av) {
+                                                box.innerHTML = '<img src="' + av + '" class="w-full h-full object-cover">';
+                                                box.setAttribute('data-av', av);
+                                            }
+                                        } catch (e) {}
+                                    }
+                                } catch (e) {}
+                                __pfDone['av:' + job.peer] = 1;
+                                next();
+                            });
+                        } else {
+                            db.ref('chat_messages/' + job.chatId + '/msgs').once('value', function () {
+                                window.__pfStats.msgs++;
+                                __pfDone[job.chatId] = 1;
+                                next();
+                            });
+                        }
+                    } catch (e) { next(); }
+                };
+                setTimeout(step, 350);
+            } catch (e) {}
+        };
 
         /* ===== صفوف المحادثات: كارت لكل محادثة بيتحدّث في مكانه، والسحب بيكشف زر الحذف ===== */
         const CHAT_ROWS = {};
@@ -5194,7 +5261,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v218</div>
+<div id="build-tag" class="boot-tag">v219</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
