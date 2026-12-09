@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="213">
+    <meta name="app-v" content="214">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -334,6 +334,7 @@
 <style id="hidden-fix">.hdr-av>.hidden,.chat-avatar>.hidden,.cr-av>.hidden,.pv-av>.hidden,.sv-avatar>.hidden,.sv-row-av>.hidden,.call-avatar>.hidden,.chat-avwrap>.hidden,.hdr-av>img.hidden,.cr-av>img.hidden,.sv-row-av>img.hidden,.chat-avatar>img.hidden{display:none!important}</style>
 </head>
 <body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start"><script>window.__bootShownAt = Date.now();
+try { document.documentElement.classList.add("auth-unknown"); } catch (e) {}
 /* جسر الطبقة الأصلية: أي مسار بيشيل شاشة الويب لازم يبلّغ pageReady كمان، مرة واحدة بس */
 window.__nativeReady = function () {
   try {
@@ -415,7 +416,8 @@ window.__nativeReady = function () {
             <div class="sp-bar"><div class="sp-fill"></div></div>
         </div>
     </div>
-    <style id="auth-pro">
+    <style id="auth-gate-css">html.auth-unknown #auth-screen,html.auth-stored #auth-screen{display:none!important}html.auth-stored #main-chat-app{display:flex!important}</style>
+<style id="auth-pro">
 #auth-screen{background:radial-gradient(1100px 700px at 50% -12%,rgba(124,58,237,.20),transparent 62%),radial-gradient(900px 620px at 88% 112%,rgba(56,189,248,.09),transparent 58%),#05070f}
 #auth-screen .ap-wrap{min-height:100%;width:100%;display:flex;align-items:center;justify-content:center;padding:26px 18px}
 #auth-screen .ap-card{width:100%;max-width:400px;border-radius:30px;padding:30px 24px 26px;background:linear-gradient(180deg,rgba(21,28,47,.94),rgba(9,13,26,.96));border:1px solid rgba(148,163,184,.14);box-shadow:0 34px 70px -22px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(14px);animation:apIn .45s cubic-bezier(.22,1,.36,1) both}
@@ -485,6 +487,7 @@ window.__nativeReady = function () {
         </div>
         <script>try{if(window.BOOT_ICON_DATA){var _al=document.getElementById('auth-logo');if(_al)_al.src=BOOT_ICON_DATA;}}catch(e){}</script>
     </div>
+    <script>try{ if(localStorage.getItem("chat_app_user")) document.documentElement.classList.add("auth-stored"); }catch(e){}</script>
     <!-- واجهة التطبيق الرئيسية -->
     <div id="main-chat-app" class="hidden flex-1 flex flex-col w-full max-w-lg bg-[#030712] min-h-screen relative pb-24 border-x border-slate-900 shadow-2xl mx-auto">
         <header class="hdr hdr2">
@@ -1779,13 +1782,16 @@ window.__nativeReady = function () {
         }
 
         AUTH.onAuthStateChanged(function (u) {
+            try { document.documentElement.classList.remove("auth-unknown"); } catch (e) {}
             if (!u) {
+                try { document.documentElement.classList.remove("auth-stored"); } catch (e) {}
                 try { localStorage.removeItem('chat_app_user'); } catch (e) {}
                 currentUser = null;
                 try { showAuth(); } catch (e) {}
                 return;
             }
             _refuseDeleted(u);
+            try { document.documentElement.classList.remove("auth-stored"); if (window.showApp) window.showApp(); } catch (e) {}
             setTimeout(nativeBind, 300);
             try {
                 if (!currentUser) { var _storedH = localStorage.getItem('chat_app_user'); if (_storedH) currentUser = _storedH; }
@@ -2266,6 +2272,25 @@ window.__nativeReady = function () {
             var t = typeof d.lastSeen === 'number' ? d.lastSeen : (d.lastSeen ? new Date(d.lastSeen).getTime() : 0);
             return (Date.now() - t) < 24000;
         }
+        // 214: نص آخر ظهور بلغة مفهومة
+        window.__lastSeenText = function (ts) {
+            try {
+                if (!ts) return 'غير متصل';
+                var now = Date.now(), diff = now - ts;
+                if (diff < 0) diff = 0;
+                var mins = Math.floor(diff / 60000);
+                if (mins < 1) return 'آخر ظهور دلوقتي';
+                if (mins < 60) return 'آخر ظهور قبل ' + mins + ' دقيقة';
+                var t = new Date(ts);
+                var hh = t.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                var d0 = new Date(); d0.setHours(0,0,0,0);
+                var y0 = new Date(d0.getTime() - 86400000);
+                if (ts >= d0.getTime()) return 'آخر ظهور النهاردة ' + hh;
+                if (ts >= y0.getTime()) return 'آخر ظهور إمبارح ' + hh;
+                var dd = t.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' });
+                return 'آخر ظهور ' + dd + ' ' + hh;
+            } catch (e) { return 'غير متصل'; }
+        };
         function watchPresence(peer) {
             if (!peer || window.__presSubs[peer]) return;
             try {
@@ -2281,9 +2306,12 @@ window.__nativeReady = function () {
                 var cur = window.__openPeer || '';
                 if (st && cur) {
                     var on = _presOnline(window.__peerPresence[cur]);
+                    // 214: متصل الآن بس لو التطبيق مفتوح فعلاً — غير كده آخر ظهور
+                    var _pd = window.__peerPresence[cur] || {};
+                    var _ls = (typeof _pd.lastSeen === 'number') ? _pd.lastSeen : (_pd.lastSeen ? new Date(_pd.lastSeen).getTime() : 0);
                     st.innerHTML = on
                         ? '<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse ml-1"></span><span class="text-emerald-400">متصل الآن</span>'
-                        : '<span class="w-2 h-2 rounded-full inline-block ml-1" style="background:#ef4444"></span><span style="color:#ef4444">غير متصل</span>';
+                        : '<span class="w-2 h-2 rounded-full inline-block ml-1" style="background:#64748b"></span><span style="color:#94a3b8">' + window.__lastSeenText(_ls) + '</span>';
                 }
                 Array.prototype.slice.call(document.querySelectorAll('#chats-list [data-peer]')).forEach(function (row) {
                     var p = row.getAttribute('data-peer');
@@ -5095,7 +5123,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v213</div>
+<div id="build-tag">v214</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
