@@ -3408,7 +3408,8 @@ window.__nativeReady = function () {
                     if (!isMe && !_seenFlag) { _unseenKeys.push(mKey); }
                     const _lvl = window.__rcptLevel(activePeer, m);
                     const _dlvFlag = (m.delivered === true || m.delivered === 'true' || !!m.deliveredAt || _lvl >= 1);
-                    const ticks = isMe ? (m.__pending ? '<i class="fa-regular fa-clock" data-tk="pending" style="font-size:10px;opacity:.8"></i>' : (_seenFlag || _lvl >= 2) ? '<i class="fa-solid fa-check-double tk-seen" data-tk="seen" style="font-size:11px;color:#2f9bff"></i>' : (_dlvFlag ? '<i class="fa-solid fa-check-double tk-dlv" data-tk="dlv" style="font-size:11px;color:#cbd5e1"></i>' : '<i class="fa-solid fa-check" data-tk="sent" style="font-size:10px;color:#cbd5e1"></i>')) : '';
+                    try { if (isMe && m.__pending) window.__notePending(mKey); } catch (e) {}
+                    const ticks = isMe ? (m.__pending ? ((window.__clockOn && window.__clockOn(mKey)) ? '<i class="fa-regular fa-clock" data-tk="pending" style="font-size:10px;opacity:.8"></i>' : '') : (_seenFlag || _lvl >= 2) ? '<i class="fa-solid fa-check-double tk-seen" data-tk="seen" style="font-size:11px;color:#2f9bff"></i>' : (_dlvFlag ? '<i class="fa-solid fa-check-double tk-dlv" data-tk="dlv" style="font-size:11px;color:#cbd5e1"></i>' : '<i class="fa-solid fa-check" data-tk="sent" style="font-size:10px;color:#cbd5e1"></i>')) : '';
                     
                     let contentHtml = '';
                     if (m.type === 'image') {
@@ -3475,6 +3476,19 @@ window.__nativeReady = function () {
                         + '<div class="meta">' + _timeStr + window.__tkMs(ticks, m) + '</div>'
                         + '</div></div>';
                 });
+                /* v275: الرسالة أول ما تتأكد بتتشال من قايمة الانتظار والساعة بتتشال فورًا */
+                try {
+                    var _pendNow = {};
+                    Object.keys(msgs).forEach(function (k) { if (msgs[k] && msgs[k].__pending) _pendNow[k] = 1; });
+                    Object.keys(window.__pendSince || {}).forEach(function (k) {
+                        if (_pendNow[k]) return;
+                        delete window.__pendSince[k];
+                        delete window.__clockMsgs[k];
+                        delete window.__sendAck[k];
+                        if (window.__clockTimers[k]) { clearTimeout(window.__clockTimers[k]); delete window.__clockTimers[k]; }
+                        window.__clearClock(k);
+                    });
+                } catch (e) {}
                 try { var _st0 = container.scrollTop, _sh0 = container.scrollHeight, _ch0 = container.clientHeight; var _atBottom0 = (_sh0 - _st0 - _ch0) < 40; container.innerHTML = html; if (_atBottom0) { container.scrollTop = container.scrollHeight; } else { container.scrollTop = _st0; } } catch (e) { container.innerHTML = html; }
                 window.__msgKeys = _nowKeys;
                 try { var _ce = document.getElementById('chat-empty'); if (_ce) _ce.classList.toggle('ce-off', _orderedKeys.length > 0); } catch (e) {}
@@ -3751,33 +3765,215 @@ window.__nativeReady = function () {
                 var s = document.getElementById('send-msg-btn'); if (s) s.style.opacity = '';
             } catch (e) {}
         };
-        window.__trackOutgoing = function (ref, obj, chatId) { window.__pendingMsg = { ref: ref, obj: obj, chatId: chatId }; };
-        window.__markLastOutgoing = function () {
+        /* ===== v275: الإرسال بيقيس نفسه =====
+           القاعدة: بنبعت على طول من غير أي تخمين. لو السيرفر أكّد في أقل من ثانيتين،
+           التكة بتظهر على طول ومفيش ساعة خالص. الساعة بتظهر بس لو عدّت ثانيتين من
+           غير تأكيد، ومعناها "بتتبعت دلوقتي" مش "النت ضعيف"، وبتتشال أول ما التأكيد
+           يوصل — حتى لو التطبيق كان مقفول واتفتح تاني. وفي نفس الوقت بنقيس الطريق
+           للسيرفر فعليًا (طلب حقيقي + زمن الرد) عشان نصلّح القناة بدل ما نستنى. */
+        window.__pendingMsg = null;
+        window.__pendSince = {};
+        window.__clockMsgs = {};
+        window.__clockTimers = {};
+        window.__sendAck = {};
+        window.__ackedAt = {};
+        window.__ackMs = 2000;
+        window.__lastKick = 0;
+        window.__netState = { ok: null, rtt: null, at: 0 };
+
+        window.__clockOn = function (key) { return !!(key && window.__clockMsgs[key]); };
+
+        window.__paintClock = function (key) {
             try {
-                var p = window.__pendingMsg; if (!p) return;
-                var box = document.getElementById('chat-messages'); if (!box) return;
-                var row = box.lastElementChild; if (!row) return;
+                var row = null;
+                try { if (key) row = document.querySelector('[data-mk="' + key + '"]'); } catch (e) {}
+                if (!row) { var box = document.getElementById('chat-messages'); row = box ? box.lastElementChild : null; }
+                if (!row) return;
                 var meta = row.querySelector('.meta') || row;
+                if (meta.querySelector('[data-tk="pending"]')) return;
                 var ic = document.createElement('i');
                 ic.className = 'fa-regular fa-clock';
+                ic.setAttribute('data-tk', 'pending');
                 ic.style.cssText = 'font-size:10px;opacity:.8;margin-inline-start:4px';
                 meta.appendChild(ic);
-                var done = function (ok) {
-                    ic.className = ok ? 'fa-solid fa-check' : 'fa-solid fa-triangle-exclamation';
-                    ic.style.color = ok ? '' : '#f87171';
-                    ic.style.cursor = ok ? '' : 'pointer';
-                    ic.onclick = ok ? null : function () {
-                        ic.className = 'fa-regular fa-clock'; ic.style.color = ''; ic.style.cursor = '';
-                        try {
-                            var r2 = db.ref('chat_messages/' + p.chatId + '/msgs').push(p.obj);
-                            r2.then(function () { done(true); }).catch(function () { done(false); });
-                        } catch (e) { done(false); }
-                    };
-                };
-                p.ref.then(function () { done(true); }).catch(function () { done(false); });
-                window.__pendingMsg = null;
             } catch (e) {}
         };
+
+        window.__clearClock = function (key) {
+            try {
+                var rows = [];
+                try { if (key) rows = document.querySelectorAll('[data-mk="' + key + '"]'); } catch (e) {}
+                for (var i = 0; i < rows.length; i++) {
+                    var ic = rows[i].querySelector('[data-tk="pending"]');
+                    if (ic && ic.parentNode) ic.parentNode.removeChild(ic);
+                }
+                if (!key) return;
+                var box = document.getElementById('chat-messages');
+                var last = box ? box.lastElementChild : null;
+                if (last && !last.getAttribute('data-mk')) {
+                    var lic = last.querySelector('[data-tk="pending"]');
+                    if (lic && lic.parentNode) lic.parentNode.removeChild(lic);
+                }
+            } catch (e) {}
+        };
+
+        /* قياس الطريق الحقيقي للسيرفر: مش سرعة التحميل — الطلب بيروح ويرجع في قد إيه */
+        window.__dataProbe = function () {
+            return new Promise(function (resolve) {
+                var best = null, tries = 0, settled = false;
+                function finish() {
+                    if (settled) return; settled = true;
+                    var st = { ok: (best !== null), rtt: best, at: Date.now() };
+                    window.__netState = st;
+                    resolve(st);
+                }
+                function once() {
+                    tries++;
+                    var t0 = Date.now(), done = false;
+                    var ctl = null;
+                    try { ctl = window.AbortController ? new AbortController() : null; } catch (e) { ctl = null; }
+                    var to = setTimeout(function () {
+                        if (done) return; done = true;
+                        try { if (ctl) ctl.abort(); } catch (e) {}
+                        step(false, null);
+                    }, 4000);
+                    function step(ok, rtt) {
+                        clearTimeout(to);
+                        if (ok && (best === null || rtt < best)) best = rtt;
+                        if (best !== null || tries >= 2) { finish(); return; }
+                        setTimeout(once, 250);
+                    }
+                    try {
+                        var o = { method: 'GET', mode: 'no-cors', cache: 'no-store', credentials: 'omit' };
+                        if (ctl) o.signal = ctl.signal;
+                        fetch('https://firestore.googleapis.com/v1/projects/mohmed-e9bc6/databases/(default)/documents/__ping?t=' + Date.now(), o)
+                            .then(function () { if (done) return; done = true; step(true, Date.now() - t0); })
+                            .catch(function () { if (done) return; done = true; step(false, null); });
+                    } catch (e) { if (!done) { done = true; step(false, null); } }
+                }
+                once();
+            });
+        };
+
+        /* لو قناة الداتا عطلانة والنت نفسه شغال: نرجّع القناة على طول بدل ما نستنى */
+        window.__kickChannel = function () {
+            var now = Date.now();
+            if (window.__lastKick && (now - window.__lastKick) < 10000) return;
+            window.__lastKick = now;
+            try {
+                if (typeof FS === 'undefined' || !FS || typeof FS.disableNetwork !== 'function') return;
+                FS.disableNetwork().then(function () { return FS.enableNetwork(); }).catch(function () {
+                    try { FS.enableNetwork(); } catch (e) {}
+                });
+            } catch (e) {}
+        };
+
+        window.__armClock = function (key) {
+            if (!key || window.__clockTimers[key]) return;
+            if (!window.__pendSince[key]) window.__pendSince[key] = Date.now();
+            var wait = window.__ackMs - (Date.now() - window.__pendSince[key]);
+            if (wait < 0) wait = 0;
+            window.__clockTimers[key] = setTimeout(function () {
+                delete window.__clockTimers[key];
+                if (!window.__pendSince[key]) return;
+                window.__clockMsgs[key] = 1;
+                window.__paintClock(key);
+            }, wait);
+        };
+
+        /* رسالة لسه من غير تأكيد: سواء بعتناها دلوقتي أو كانت مستنية من قبل */
+        window.__notePending = function (key) {
+            if (!key) return;
+            if (window.__ackedAt[key] && (Date.now() - window.__ackedAt[key]) < 8000) return;
+            if (!window.__pendSince[key]) window.__pendSince[key] = Date.now();
+            window.__armClock(key);
+            if (!window.__sendAck[key]) {
+                var rec = { key: key, t0: window.__pendSince[key], acked: false, lazy: true };
+                window.__sendAck[key] = rec;
+                window.__retryLoop(key, rec, 0);
+            }
+        };
+
+        window.__retryLoop = function (key, rec, n) {
+            if (!key || !rec || rec.acked) return;
+            var delays = [2500, 3000, 4000, 6000, 9000, 12000, 15000];
+            var d = delays[Math.min(n || 0, delays.length - 1)];
+            setTimeout(function () {
+                if (!rec || rec.acked || window.__sendAck[key] !== rec) return;
+                window.__dataProbe().then(function (st) {
+                    if (!rec || rec.acked || window.__sendAck[key] !== rec) return;
+                    var stuck = Date.now() - (rec.t0 || Date.now());
+                    /* النت شغال والرسالة مستنية أكتر من 5 ثواني: القناة نفسها محتاجة رجوع */
+                    if (st && st.ok && stuck > 5000) window.__kickChannel();
+                    window.__retryLoop(key, rec, (n || 0) + 1);
+                }, function () { window.__retryLoop(key, rec, (n || 0) + 1); });
+            }, d);
+        };
+
+        window.__sendDone = function (key, ok, rec) {
+            try {
+                if (key) {
+                    delete window.__pendSince[key];
+                    delete window.__clockMsgs[key];
+                    delete window.__sendAck[key];
+                    window.__ackedAt[key] = Date.now();
+                    if (window.__clockTimers[key]) { clearTimeout(window.__clockTimers[key]); delete window.__clockTimers[key]; }
+                }
+            } catch (e) {}
+            window.__clearClock(key);
+            if (ok) { try { if (window.__applyTicks) window.__applyTicks(); } catch (e) {} return; }
+            /* السيرفر رفض: علامة حمراء + ضغطة تعيد المحاولة */
+            try {
+                var row = key ? document.querySelector('[data-mk="' + key + '"]') : null;
+                var meta = row ? (row.querySelector('.meta') || row) : null;
+                if (!meta) return;
+                var ic = meta.querySelector('[data-tk="pending"]') || meta.querySelector('[data-tk="fail"]');
+                if (!ic) { ic = document.createElement('i'); meta.appendChild(ic); }
+                ic.className = 'fa-solid fa-triangle-exclamation';
+                ic.setAttribute('data-tk', 'fail');
+                ic.style.cssText = 'font-size:10px;color:#f87171;margin-inline-start:4px;cursor:pointer';
+                ic.onclick = function () {
+                    try {
+                        var r2 = db.ref('chat_messages/' + (rec && rec.chatId) + '/msgs').push((rec && rec.obj) || {});
+                        window.__trackOutgoing(r2, rec && rec.obj, rec && rec.chatId);
+                    } catch (e) {}
+                };
+            } catch (e) {}
+        };
+
+        window.__trackOutgoing = function (ref, obj, chatId) {
+            var key = (ref && ref.key) ? String(ref.key) : null;
+            var rec = { key: key, obj: obj, chatId: chatId, t0: Date.now(), acked: false };
+            window.__pendingMsg = rec;
+            if (!key) return;
+            window.__pendSince[key] = Date.now();
+            window.__sendAck[key] = rec;
+            window.__armClock(key);
+            window.__retryLoop(key, rec, 0);
+            try {
+                if (typeof ref.then === 'function') {
+                    ref.then(function () { rec.acked = true; window.__sendDone(key, true, rec); },
+                             function () { rec.acked = true; window.__sendDone(key, false, rec); });
+                }
+            } catch (e) {}
+        };
+        /* v275: مفيش ساعة عند الإرسال — الساعة بتظهر بس لو التأكيد اتأخر */
+        window.__markLastOutgoing = function () {};
+
+        try {
+            window.addEventListener('online', function () {
+                try { window.__hideOfflineBar(); } catch (e) {}
+                window.__dataProbe().then(function (st) {
+                    try { if (st && st.ok && Object.keys(window.__pendSince).length) window.__kickChannel(); } catch (e) {}
+                });
+            });
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState !== 'visible') return;
+                window.__dataProbe().then(function (st) {
+                    try { if (st && st.ok && Object.keys(window.__pendSince).length) window.__kickChannel(); } catch (e) {}
+                });
+            });
+        } catch (e) {}
         try {
             window.addEventListener('offline', function () { window.__showOfflineBar(); });
             window.addEventListener('online', function () { window.__hideOfflineBar(); });
@@ -3926,8 +4122,9 @@ window.__nativeReady = function () {
                 meta.appendChild(document.createTextNode(now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })));
                 var ic = document.createElement('i');
                 ic.className = 'fa-solid fa-check';
+                ic.setAttribute('data-tk', 'echo');
                 ic.style.fontSize = '10px';
-                ic.style.opacity = '.75';
+                ic.style.opacity = '0';   /* v275: مفيش تكة قبل تأكيد السيرفر */
                 meta.appendChild(ic);
                 bub.appendChild(p);
                 bub.appendChild(meta);
@@ -5600,7 +5797,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v272</div>
+<div id="build-tag" class="boot-tag">v275</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
