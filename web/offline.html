@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" class="auth-unknown">
 <head>
-<script>(function(){try{var h=document.documentElement;var u=localStorage.getItem('chat_app_user');h.className=(h.className?h.className+' ':'')+'auth-unknown '+(u?'auth-stored':'no-session');}catch(e){}})();</script>
+<script>(function(){try{var h=document.documentElement;var u=localStorage.getItem('chat_app_user');h.className=(h.className?h.className+' ':'')+(u?'auth-unknown auth-stored':'no-session');}catch(e){}})();</script>
     <meta charset="UTF-8">
     <meta name="app-v" content="239">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -463,7 +463,7 @@ window.__nativeReady = function () {
             <div class="sp-bar"><div class="sp-fill"></div></div>
         </div>
     </div>
-    <style id="auth-gate-css">html.auth-unknown #auth-screen{display:none!important}html.no-session #boot-splash{display:none!important}#prep-splash{position:fixed;inset:0;z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#04060e;color:#cbd5e1}#prep-splash .ps-spin{width:34px;height:34px;border-radius:999px;border:3px solid rgba(148,163,184,.25);border-top-color:#8b5cf6;animation:psSpin .8s linear infinite}#prep-splash .ps-txt{font-size:13px;font-weight:700;color:#94a3b8}@keyframes psSpin{to{transform:rotate(360deg)}}</style>
+    <style id="auth-gate-css">html.auth-unknown #auth-screen{display:none!important}html.auth-unknown #main-chat-app,html.no-session #main-chat-app{display:none!important}html.no-session #auth-screen{display:block!important}html.app-pending #main-chat-app{display:none!important}html.app-pending #auth-screen{display:block!important}html.no-session #boot-splash{display:none!important}#prep-splash{position:fixed;inset:0;z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#04060e;color:#cbd5e1}#prep-splash .ps-spin{width:34px;height:34px;border-radius:999px;border:3px solid rgba(148,163,184,.25);border-top-color:#8b5cf6;animation:psSpin .8s linear infinite}#prep-splash .ps-txt{font-size:13px;font-weight:700;color:#94a3b8}@keyframes psSpin{to{transform:rotate(360deg)}}</style>
 <style id="auth-pro">
 #auth-screen{background:radial-gradient(1100px 700px at 50% -12%,rgba(124,58,237,.20),transparent 62%),radial-gradient(900px 620px at 88% 112%,rgba(56,189,248,.09),transparent 58%),#05070f}
 #auth-screen .ap-wrap{min-height:100%;width:100%;display:flex;align-items:center;justify-content:center;padding:26px 18px}
@@ -1857,6 +1857,7 @@ window.__nativeReady = function () {
             if (!u) {
                 try { document.documentElement.classList.remove("auth-stored"); } catch (e) {}
                 try { localStorage.removeItem('chat_app_user'); } catch (e) {}
+                try { document.documentElement.classList.add('no-session'); document.documentElement.classList.remove('app-pending'); } catch (e) {}
                 currentUser = null;
                 try { showAuth(); } catch (e) {}
                 return;
@@ -2022,7 +2023,29 @@ window.__nativeReady = function () {
         }
 
         /* التنقل بين الشاشات جوه الصفحة نفسها — من غير أي reload (الـreload في التطبيق كان بيروح لصفحة 404) */
+        /* بوابة: مفيش شاشة تطبيق قبل ما القايمة تترسم - الدخول يفتح على طول من غير تحميل ظاهر */
+        function __gateUntilPaint() {
+            var h = document.documentElement;
+            try { h.classList.remove('no-session'); h.classList.remove('auth-unknown'); } catch (e) {}
+            var box = document.getElementById('chats-list');
+            if (box && box.getAttribute('data-painted') === '1') { try { h.classList.remove('app-pending'); } catch (e) {} return; }
+            try { h.classList.add('app-pending'); } catch (e) {}
+            try { if (window.__gateObs) { window.__gateObs.disconnect(); window.__gateObs = null; } } catch (e) {}
+            var done = function () {
+                try { h.classList.remove('app-pending'); } catch (e) {}
+                try { if (window.__gateObs) { window.__gateObs.disconnect(); window.__gateObs = null; } } catch (e) {}
+            };
+            try {
+                window.__gateObs = new MutationObserver(function () {
+                    var b = document.getElementById('chats-list');
+                    if (b && b.getAttribute('data-painted') === '1') done();
+                });
+                if (box) window.__gateObs.observe(box, { attributes: true, attributeFilter: ['data-painted'] });
+            } catch (e) {}
+            setTimeout(done, 3500);
+        }
         function showApp() {
+            try { __gateUntilPaint(); } catch (e) {}
             try { var _ps = document.getElementById('prep-splash'); if (_ps) _ps.style.display = 'none'; } catch (e) {}
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-chat-app').classList.remove('hidden');
@@ -5186,6 +5209,7 @@ window.__nativeReady = function () {
             // 218: بيانات الحساب بتتمسح خالص عند الخروج
             try { if (window.__purgeAccountLocal) window.__purgeAccountLocal(); } catch (e) {}
             localStorage.removeItem('chat_app_user');
+            try { document.documentElement.classList.add('no-session'); document.documentElement.classList.remove('app-pending'); document.documentElement.classList.remove('auth-unknown'); } catch (e) {}
             currentUser = null;
             activePeer = null;
             if (_delWatch) { try { _delWatch(); } catch(e){} _delWatch = null; }
