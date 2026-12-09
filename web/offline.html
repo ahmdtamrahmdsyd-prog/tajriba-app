@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="201">
+    <meta name="app-v" content="202">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -316,6 +316,11 @@
         #chat-messages-container::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.05' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='34' cy='36' r='9'/%3E%3Cpath d='M74 26l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z'/%3E%3Cpath d='M128 26h34v20h-13l-8 8v-8h-13z'/%3E%3Cpath d='M40 98c4-7 15-7 15 2 0 5-9 11-15 15-6-4-15-10-15-15 0-9 11-9 15-2z'/%3E%3Ccircle cx='104' cy='104' r='8'/%3E%3Cpath d='M152 94v18M143 103h18'/%3E%3Cpath d='M24 158c8-6 18-6 26 0'/%3E%3Ccircle cx='76' cy='166' r='4'/%3E%3Cpath d='M112 154l14 6-14 6z'/%3E%3Ccircle cx='160' cy='158' r='7'/%3E%3Cpath d='M148 178h22'/%3E%3Cpath d='M96 170h10v10H96z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:200px 200px;opacity:.9}
         #chat-messages-container.no-doodle::before{display:none}
     </style>
+<style id="av-center-fix">
+.chat-avatar,.cr-av,.hdr-av,.pv-av,.sv-avatar,.sv-row-av,.call-avatar,.chat-avwrap{display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden;line-height:1!important;text-align:center!important;flex:0 0 auto}
+.chat-avatar>span,.cr-av>span,.hdr-av>span,.pv-av>span,.sv-avatar>span,.sv-row-av>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:1;font-size:inherit;margin:0;padding:0}
+.chat-avatar>img,.cr-av>img,.hdr-av>img,.pv-av>img,.sv-avatar>img{width:100%;height:100%;object-fit:cover}
+</style>
 </head>
 <body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start"><script>window.__bootShownAt = Date.now();
 /* جسر الطبقة الأصلية: أي مسار بيشيل شاشة الويب لازم يبلّغ pageReady كمان، مرة واحدة بس */
@@ -1277,6 +1282,7 @@ window.__nativeReady = function () {
             try { if (window.__nativeReady) window.__nativeReady(); } catch (e) {}
             try {
                 if (window.__bootReadyDone) return;
+                if (window.__chatSnapReceived) return;
                 var box = document.getElementById('chats-list');
                 if (!box) return;
                 if (box.querySelector('.chat-row-inner')) return;
@@ -1617,11 +1623,41 @@ window.__nativeReady = function () {
                     var o = {};
                     qs.forEach(function (d) { o[d.id] = d.data(); });
                     cb(new RSnap(o));
-                }, function (e) { console.warn('listen', e && e.code); });
+                }, function (e) {
+                    console.warn('listen', e && e.code);
+                    if (self._retryDone) return;
+                    self._retryDone = true;
+                    setTimeout(function () {
+                        try { self.on(ev, cb); } catch (_) {
+                            try {
+                                self._target().get().then(function (qs) {
+                                    var o = {};
+                                    qs.forEach(function (d) { o[d.id] = d.data(); });
+                                    cb(new RSnap(o));
+                                }, function () {});
+                            } catch (__) {}
+                        }
+                    }, 1500);
+                });
             } else {
                 unsub = this._target().onSnapshot(function (d) {
                     cb(new RSnap(d.exists ? self._wrap(d.data()) : null, d.id));
-                }, function (e) { console.warn('listen', e && e.code); });
+                }, function (e) {
+                    console.warn('listen', e && e.code);
+                    if (self._retryDone) return;
+                    self._retryDone = true;
+                    setTimeout(function () {
+                        try { self.on(ev, cb); } catch (_) {
+                            try {
+                                self._target().get().then(function (qs) {
+                                    var o = {};
+                                    qs.forEach(function (d) { o[d.id] = d.data(); });
+                                    cb(new RSnap(o));
+                                }, function () {});
+                            } catch (__) {}
+                        }
+                    }, 1500);
+                });
             }
             (_LIVE[this.path] = _LIVE[this.path] || []).push({ ev: ev, cb: cb, unsub: unsub });
             return unsub;
@@ -2999,8 +3035,12 @@ window.__nativeReady = function () {
                     const ticks = isMe ? (_seenFlag ? '<i class="fa-solid fa-check-double tk-seen" style="font-size:11px;color:#53bdeb"></i>' : '<i class="fa-solid fa-check" style="font-size:10px;opacity:.75"></i>') : '';
                     
                     let contentHtml = '';
-                    if (m.type === 'image' && m.mediaUrl) {
-                        contentHtml = `<a href="${m.mediaUrl}" target="_blank" rel="noopener"><img src="${m.mediaUrl}" alt="صورة مرسلة" loading="lazy" class="max-w-full max-h-72 rounded-xl object-contain"></a>`;
+                    if (m.type === 'image') {
+                        const _isrc = m.mediaUrl || m.media || m.url || m.image || '';
+                        const _ph = '<span class="img-ph" style="display:none;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(148,163,184,.14);color:#cbd5e1"><i class="fa-regular fa-image"></i><span>صورة</span></span>';
+                        contentHtml = _isrc
+                            ? `<a href="${_isrc}" target="_blank" rel="noopener"><img src="${_isrc}" alt="صورة" loading="lazy" class="max-w-full max-h-72 rounded-xl object-contain" onerror="this.style.display='none';var n=this.nextElementSibling;if(n)n.style.display='inline-flex'">${_ph}</a>`
+                            : '<span style="display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(148,163,184,.14);color:#cbd5e1"><i class="fa-regular fa-image"></i><span>صورة</span></span>';
                     } else if (m.type === 'video' && m.mediaUrl) {
                         contentHtml = `<video src="${m.mediaUrl}" controls playsinline preload="metadata" class="max-w-full max-h-80 rounded-xl"></video>`;
                     } else if (m.type === 'audio') {
@@ -3036,7 +3076,8 @@ window.__nativeReady = function () {
                             + '<i class="fa-solid fa-phone ' + (cst === 'missed' ? 'text-slate-400' : 'text-emerald-400') + '"></i>'
                             + '<span>' + lbl + dur + '</span></div>' + extra;
                     } else {
-                        contentHtml = `<p class="leading-relaxed font-medium">${m.text}</p>`;
+                        const _mtxt = (m.text === undefined || m.text === null) ? '' : String(m.text);
+                        contentHtml = _mtxt ? `<p class="leading-relaxed font-medium">${_mtxt}</p>` : '';
                     }
 
                     const _tt = (window.safeTime ? window.safeTime(m.time) : (Number(m.time) || 0));
@@ -3886,6 +3927,7 @@ window.__nativeReady = function () {
         }
         window.loadDeletedMarks = loadDeletedMarks;
                 function loadChatsList() {
+            if (!currentUser) return;
             const container0 = document.getElementById('chats-list');
             // ١) رسم فوري من آخر نسخة محفوظة على الجهاز قبل ما الشبكة ترد (زي واتساب)
             if(container0 && container0.getAttribute('data-painted') !== '1'){
@@ -3902,6 +3944,7 @@ window.__nativeReady = function () {
             try {
                 db.ref(`chat_user_lists/${currentUser}`).on('value', snap => {
                     window.__chatSnapList = snap.val() || {};
+                    try { window.__chatSnapReceived = true; } catch (_) {}
                     applyChatList(window.__chatSnapList);
                 });
             } catch (e) {
@@ -4930,7 +4973,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v201</div>
+<div id="build-tag">v202</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
