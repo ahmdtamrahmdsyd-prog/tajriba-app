@@ -1,1 +1,6 @@
-run 289 Wed Dec  9 21:22:02 UTC 2026
+run 295 Wed Dec  9 21:51:05 UTC 2026
+* What went wrong:
+Execution failed for task ':app:mergeReleaseResources'.
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:mergeReleaseResources'.
+Caused by: com.android.build.gradle.tasks.ResourceException: [drawable/zz_blank] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/zz_blank.png	[drawable/zz_blank] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/zz_blank.xml: Error: Duplicate resources
+Caused by: [drawable/zz_blank] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/zz_blank.png	[drawable/zz_blank] /home/runner/work/tajriba-app/tajriba-app/app/src/main/res/drawable/zz_blank.xml: Error: Duplicate resources
