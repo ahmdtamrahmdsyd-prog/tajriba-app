@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="208">
+    <meta name="app-v" content="209">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -353,11 +353,14 @@ window.__nativeReady = function () {
       if (b) { b.style.display = "none"; }
       window.__nativeReady();
     } catch (e) {}
-  }, Math.max(0, 4000 - (Date.now() - t0)));
+  }, 0); /* 209: بلّغ الطبقة الأصلية فورًا بدل ما نستنى 4 ثواني */
 })();</script>
 <script>/* التحديث بقى بيتظبط في البوتستراب (web/index.html) — الصفحة دي مش بتحوّل لوحدها */</script>
     <!-- شاشة البداية: بتفضل ظاهرة لحد ما صورة الحساب والقايمة يجهزوا فعلاً (بحد أقصى ٣ ثواني) -->
     <style id="boot-splash-css">
+    /* 209: مفيش شاشة بداية — الصفحة تفتح على القايمة على طول */
+    #boot-splash,#boot-splash.sp-out{display:none!important}
+    #boot-splash .sp-stage{display:none!important}
     #boot-splash{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;overflow:hidden;background:#04060e}
     #boot-splash .sp-glow{position:absolute;inset:-25%;background:radial-gradient(560px 560px at 50% 40%,rgba(124,58,237,.30),transparent 62%),radial-gradient(420px 420px at 84% 82%,rgba(56,189,248,.10),transparent 66%);animation:spGlow 1.7s ease-out both}
     #boot-splash .sp-mesh{position:absolute;inset:0;opacity:.55;background-image:radial-gradient(rgba(148,163,184,.13) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:radial-gradient(58% 46% at 50% 42%,#000 12%,transparent 76%);mask-image:radial-gradient(58% 46% at 50% 42%,#000 12%,transparent 76%)}
@@ -1290,11 +1293,12 @@ window.__nativeReady = function () {
                 try { if (window.__nativeReady) window.__nativeReady(); } catch (e) {}
                 try { window.__bootWatchdog = tag; } catch (e) {}
             }
-            setTimeout(function () { hide('5s'); bootStallCard(); }, 5000);
-            setTimeout(function () { hide('9s'); bootStallCard(); }, 9000);
+            setTimeout(function () { hide('5s'); }, 5000);
+            setTimeout(function () { hide('9s'); bootStallCard(); }, 12000);
         })();
         function bootStallCard() {
             try { if (window.__nativeReady) window.__nativeReady(); } catch (e) {}
+            try { if (window.__listLoading && (Date.now() - (window.__listLoadStart || 0) < 8000)) return; } catch (e) {}
             try {
                 if (window.__bootReadyDone) return;
                 if (window.__chatSnapReceived) return;
@@ -2946,13 +2950,7 @@ window.__nativeReady = function () {
                 p = nm;
             }
             peer = p;
-            activePeer = peer;
-            try { localStorage.setItem('chat_last_peer', peer); } catch (e) {}
-            db.ref(`chat_user_lists/${currentUser}/${peer}`).update({
-                peer: peer,
-                time: Date.now()
-            });
-            document.getElementById('chat-room-screen').classList.remove('hidden');
+            activePeer = peer;            document.getElementById('chat-room-screen').classList.remove('hidden');
             try { if(!(history.state && history.state.chat)) history.pushState({chat:1}, '', location.pathname + location.search + '#chat'); } catch(e) {}
             saveUiState(peer, 0);
             hookUiScroll();
@@ -3123,7 +3121,7 @@ window.__nativeReady = function () {
                         + '<div class="meta">' + _timeStr + ticks + '</div>'
                         + '</div></div>';
                 });
-                container.innerHTML = html;
+                try { var _st0 = container.scrollTop, _sh0 = container.scrollHeight, _ch0 = container.clientHeight; var _atBottom0 = (_sh0 - _st0 - _ch0) < 40; container.innerHTML = html; if (_atBottom0) { container.scrollTop = container.scrollHeight; } else { container.scrollTop = _st0; } } catch (e) { container.innerHTML = html; }
                 window.__msgKeys = _nowKeys;
                 try { var _ce = document.getElementById('chat-empty'); if (_ce) _ce.classList.toggle('ce-off', _orderedKeys.length > 0); } catch (e) {}
                 container.scrollTop = container.scrollHeight;
@@ -3953,6 +3951,7 @@ window.__nativeReady = function () {
         window.loadDeletedMarks = loadDeletedMarks;
                 function loadChatsList() {
             if (!currentUser) return;
+            try { if (!window.__chatSnapReceived) { window.__listLoading = true; window.__listLoadStart = Date.now(); } } catch (e) {}
             const container0 = document.getElementById('chats-list');
             // ١) رسم فوري من آخر نسخة محفوظة على الجهاز قبل ما الشبكة ترد (زي واتساب)
             if(container0 && container0.getAttribute('data-painted') !== '1'){
@@ -3969,7 +3968,7 @@ window.__nativeReady = function () {
             try {
                 db.ref(`chat_user_lists/${currentUser}`).on('value', snap => {
                     window.__chatSnapList = snap.val() || {};
-                    try { window.__chatSnapReceived = true; } catch (_) {}
+                    try { window.__chatSnapReceived = true; try { window.__listLoading = false; } catch (e) {}; } catch (_) {}
                     applyChatList(window.__chatSnapList);
                 });
             } catch (e) {
@@ -3978,6 +3977,25 @@ window.__nativeReady = function () {
                 try { bootStallCard(); } catch (_) {}
             }
         }
+        // 209: رسم القايمة من آخر نسخة محفوظة على الجهاز لحظة الفتح (قبل الشبكة، ومن غير شاشة بداية)
+        function __earlyListPaint() {
+            try {
+                if (!currentUser) return;
+                var box = document.getElementById('chats-list');
+                if (!box || box.getAttribute('data-painted') === '1') return;
+                if (box.querySelector('.chat-row-inner')) return;
+                var cached = loadChatListCache();
+                if (!cached.length) return;
+                cached.forEach(function (c) { paintChatRow(c.peer, c); });
+                box.setAttribute('data-painted', '1');
+                try { reorderChatRows(); } catch (e) {}
+            } catch (e) {}
+        }
+        window.__earlyListPaint = __earlyListPaint;
+        try { __earlyListPaint(); } catch (e) {}
+        document.addEventListener('DOMContentLoaded', function () { try { __earlyListPaint(); } catch (e) {} });
+        setTimeout(function () { try { __earlyListPaint(); } catch (e) {} }, 250);
+
 
         // محادثة واحدة لكل حساب: بنحوّل كل أشكال المعرّف (@name / name / uid) لصف واحد بالاسم الصح
         var __aclTimer = null, __aclPending = null;
@@ -4083,6 +4101,8 @@ window.__nativeReady = function () {
             const container = document.getElementById('chats-list');
             if(!container) return null;
             if ((d && d.deletedAt) || isDeletedRow(peer, d || {})) { const _ex = chatRowEl(peer); if (_ex) _ex.remove(); return null; }
+            if (!d || !d.lastMsg) { const _ex0 = chatRowEl(peer); if (_ex0) _ex0.remove(); return null; }
+            try { const _bs0 = document.getElementById('boot-stall'); if (_bs0) _bs0.remove(); } catch (e) {}
             let wrap = chatRowEl(peer);
             if(!wrap){
                 // قبل ما نحط الصف الحقيقي: نشيل أي صف كاش لنفس الشخص (كان بيطلع صف تحت الصف)
@@ -4968,6 +4988,13 @@ html,body{height:100%}
   var BASE = 'https://ahmdtamrahmdsyd-prog.github.io/tajriba-app/';
   var busy = false, down = false;
   function paint(on) {
+    /* 209: مفيش شاشة انقطاع وسط الفتح — بس لو النت قطع والصفحة شغالة بقالها ١٠ ثواني */
+    try {
+      if (on) {
+        if (!window.__chatSnapReceived) return;
+        if (Date.now() - (window.__bootShownAt || Date.now()) < 10000) return;
+      }
+    } catch (e) {}
     var el = document.getElementById('offline-screen');
     if (!el) return;
     el.classList.toggle('hidden', !on);
@@ -5009,7 +5036,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v208</div>
+<div id="build-tag">v209</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -5481,7 +5508,6 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
   try {
     var m = (location.hash || '').match(/chat=([^&]+)/) || (location.search || '').match(/chat=([^&]+)/);
     var target = m ? decodeURIComponent(m[1]) : null;
-    if (!target) { try { target = localStorage.getItem('chat_last_peer'); } catch (e) { target = null; } }
     if (!target) return;
     var tries = 0;
     var t = setInterval(function () {
