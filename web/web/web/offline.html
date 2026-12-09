@@ -1996,6 +1996,7 @@ window.__nativeReady = function () {
         }
 
         function peerToken(peerName) { var key = String(peerName || '').replace(/^@/, '').toLowerCase(); if (!key) return Promise.resolve(''); return FS.collection('usernames').doc(key).get().then(function (u) { if (!u.exists) return ''; var uid = (u.data() || {}).uid; if (!uid) return ''; return FS.collection('tokens').doc(uid).get().then(function (td) { return (td && td.exists) ? ((td.data() || {}).token || '') : ''; }); }).catch(function () { return ''; }); }
+        function peerUidOf(peerName) { var key = String(peerName || "").replace(/^@/, "").toLowerCase(); if (!key) return Promise.resolve(""); return FS.collection("usernames").doc(key).get().then(function (u) { if (!u.exists) return ""; return ((u.data() || {}).uid) || ""; }).catch(function () { return ""; }); }
         function nativeNotifyPeer(peerName, text) {
             if (!AUTH.currentUser || !peerName) return;
             const me = AUTH.currentUser.uid;
@@ -2006,13 +2007,13 @@ window.__nativeReady = function () {
                     const peerUid = (u.data() || {}).uid;
                     if (!peerUid || peerUid === me) return null;
                     return Promise.all([
-                        FS.collection('tokens').doc(peerUid).get(),
+                        Promise.resolve(null),
                         FS.collection('chat_users').doc(String(peerName)).get()
                     ]).then(function (r) {
-                        const tok = r[0].exists ? ((r[0].data() || {}).token || "") : "";
+                        
                         const av = r[1].exists ? ((r[1].data() || {}).avatar || "") : "";
-                        if (!tok) return;
-                        sendPushRelay({ type: 'msg', targetToken: tok, chatId: getChatId(currentUser, peerName), fromUid: me, fromName: currentUser, avatar: av, text: text });
+                        if (!peerUid) return;
+                        sendPushRelay({ type: 'msg', targetUid: peerUid, chatId: getChatId(currentUser, peerName), fromUid: me, fromName: currentUser, avatar: av, text: text });
                     });
                 }).catch(function () {});
             } catch (e) {}
@@ -4333,8 +4334,8 @@ window.__nativeReady = function () {
                 } catch (e) {}
                 // إشعار مكالمة للطرف التاني: شاشة كاملة + رنة وهو بره التطبيق.
                 try {
-                    peerToken(peer).then(function (tk) {
-                            if (tk) sendPushRelay({ type: 'call', targetToken: tk, callId: id, fromName: currentUser });
+                    peerUidOf(peer).then(function (tk) {
+                            if (tk) sendPushRelay({ type: 'call', targetUid: tk, callId: id, fromName: currentUser });
                     }).catch(function () {});
                 } catch (e) {}
                 CALL.iceUnsub = callWatchIce(id, 'caller');
@@ -4358,8 +4359,8 @@ window.__nativeReady = function () {
                         try { FS.collection('calls').doc(id).update({ state: 'missed' }); } catch (e) {}
                         // إشعار "مكالمة فائته" للطرف التاني لو التطبيق بتاعه مقفول.
                         try {
-                            peerToken(peer).then(function (tk) {
-                            if (tk) sendPushRelay({ type: 'missed', targetToken: tk, callId: id, fromName: currentUser, fromUid: currentUser });
+                            peerUidOf(peer).then(function (tk) {
+                            if (tk) sendPushRelay({ type: 'missed', targetUid: tk, callId: id, fromName: currentUser, fromUid: currentUser });
                             }).catch(function () {});
                         } catch (e) {}
                         callEnd('noanswer');
@@ -7243,8 +7244,8 @@ async function startCall(peer, opts) {
             });
         } catch (e) {}
         try {
-            peerToken(peer).then(function (tk) {
-                if (tk) sendPushRelay({ type: 'call', targetToken: tk, callId: id, fromName: currentUser, video: wantVideo ? 1 : 0 });
+            peerUidOf(peer).then(function (tk) {
+                if (tk) sendPushRelay({ type: 'call', targetUid: tk, callId: id, fromName: currentUser, video: wantVideo ? 1 : 0 });
             }).catch(function () {});
         } catch (e) {}
         CALL.iceUnsub = callWatchIce(id, 'caller');
@@ -7269,8 +7270,8 @@ async function startCall(peer, opts) {
             if (CALL && CALL.state === 'ringing') {
                 try { FS.collection('calls').doc(id).update({ state: 'missed' }); } catch (e) {}
                 try {
-                    peerToken(peer).then(function (tk) {
-                        if (tk) sendPushRelay({ type: 'missed', targetToken: tk, callId: id, fromName: currentUser, fromUid: currentUser, video: wantVideo ? 1 : 0 });
+                    peerUidOf(peer).then(function (tk) {
+                        if (tk) sendPushRelay({ type: 'missed', targetUid: tk, callId: id, fromName: currentUser, fromUid: currentUser, video: wantVideo ? 1 : 0 });
                     }).catch(function () {});
                 } catch (e) {}
                 callEnd('noanswer');
