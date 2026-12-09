@@ -786,7 +786,7 @@ window.__nativeReady = function () {
             <div class="px-2 pt-2">
                 <input id="emoji-search" type="text" oninput="emojiSearch(this.value)" placeholder="ابحث عن إيموجي..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs" />
             </div>
-            <div id="emoji-grid" style="max-height:230px;overflow-y:auto;padding:8px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;"></div>
+            <div id="emoji-grid" style="max-height:min(46vh,360px);overflow-y:auto;padding:8px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;"></div>
             <div id="emoji-cats" class="flex items-center gap-1 px-2 pb-2 overflow-x-auto"></div>
         </div>
         <!-- صندوق الكتابة وإرفاق الصور/الفيديوهات -->
@@ -4941,7 +4941,7 @@ window.__nativeReady = function () {
         }
             /* ===== لوحة الإيموجي والستيكر ===== */
                         var EMOJI_DATA = null, EMOJI_LOADING = false, EMOJI_CATS = [];
-        var EMOJI_CACHE_KEY = 'emoji_cache_v1', EMOJI_PAGE = 160;
+        var EMOJI_CACHE_KEY = 'emoji_cache_v1', EMOJI_PAGE = 2000;
         var EMOJI_CUR = [], EMOJI_SHOWN = 0, EMOJI_BIG = false;
         var EMOJI_QUICK = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 🤐 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 💩 👻 👽 🤖 👍 👎 👌 ✌ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝ ✋ 🤚 🖐 🖖 👋 🤝 🙏 💪 ✍ 👏 🙌 👐 🤲 🤜 🤛 ✊ 👊 ❤ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣ 💕 💞 💓 💗 💖 💘 💝 💯 🔥 ⭐ 🌟 ✨ ⚡ 💥 💫 💦 💨 🎉 🎊 🎈 🎁 🎂 🍰 ☕ 🍵 🍕 🍔 🍟 🍎 🍌 🍇 🍉 🍓 🌹 🌷 🌸 🌻 🌈 ☀ 🌙 ⚽ 🏀 🎾 🚗 ✈ 🏠 📱 💻 ⌚ ⏰ 📷 🎵 🎶 🎧 📞 ✉ 💬 💰 🔑 🔒 ✔ ✅ ❌ ⭕ ❓ ❗ ➕ ➖ ➗ 💤 👀 🥇 🎯 🚀 🏆';
         var EMOJI_AR = {
@@ -5349,7 +5349,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v252</div>
+<div id="build-tag" class="boot-tag">v253</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
