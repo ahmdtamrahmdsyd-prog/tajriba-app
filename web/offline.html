@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="auth-unknown">
 <head>
+<script>(function(){try{var h=document.documentElement;var u=localStorage.getItem('chat_app_user');h.className=(h.className?h.className+' ':'')+'auth-unknown '+(u?'auth-stored':'no-session');}catch(e){}})();</script>
     <meta charset="UTF-8">
-    <meta name="app-v" content="234">
+    <meta name="app-v" content="236">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -442,7 +443,7 @@ window.__nativeReady = function () {
             <div class="sp-bar"><div class="sp-fill"></div></div>
         </div>
     </div>
-    <style id="auth-gate-css">html.auth-unknown #auth-screen{display:none!important}#prep-splash{position:fixed;inset:0;z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#04060e;color:#cbd5e1}#prep-splash .ps-spin{width:34px;height:34px;border-radius:999px;border:3px solid rgba(148,163,184,.25);border-top-color:#8b5cf6;animation:psSpin .8s linear infinite}#prep-splash .ps-txt{font-size:13px;font-weight:700;color:#94a3b8}@keyframes psSpin{to{transform:rotate(360deg)}}</style>
+    <style id="auth-gate-css">html.auth-unknown #auth-screen{display:none!important}html.no-session #boot-splash{display:none!important}#prep-splash{position:fixed;inset:0;z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#04060e;color:#cbd5e1}#prep-splash .ps-spin{width:34px;height:34px;border-radius:999px;border:3px solid rgba(148,163,184,.25);border-top-color:#8b5cf6;animation:psSpin .8s linear infinite}#prep-splash .ps-txt{font-size:13px;font-weight:700;color:#94a3b8}@keyframes psSpin{to{transform:rotate(360deg)}}</style>
 <style id="auth-pro">
 #auth-screen{background:radial-gradient(1100px 700px at 50% -12%,rgba(124,58,237,.20),transparent 62%),radial-gradient(900px 620px at 88% 112%,rgba(56,189,248,.09),transparent 58%),#05070f}
 #auth-screen .ap-wrap{min-height:100%;width:100%;display:flex;align-items:center;justify-content:center;padding:26px 18px}
@@ -1345,7 +1346,7 @@ window.__nativeReady = function () {
         var inApp = false;
         try { inApp = !!(window.NativeChat && typeof window.NativeChat.pageReady === 'function'); } catch (e) {}
         // ===== شاشة البداية: مراحل حقيقية (صورة الحساب ← الدخول ← القايمة) =====
-        var BOOT_MIN = 5500, BOOT_MAX = 7000, BOOT_RESUME_MIN = 420, bootMin = 5500;
+        var __storedSess=false; try { __storedSess = document.documentElement.classList.contains("auth-stored"); } catch(e) {} var BOOT_MIN = __storedSess ? 3000 : 0, BOOT_MAX = BOOT_MIN, BOOT_RESUME_MIN = 420, bootMin = BOOT_MIN;
         var bootStage = 0, bootGone = false, bootTimer = null;
         var bootT0 = (window.performance && performance.now) ? performance.now() : Date.now();
         window.__splash = function (stage, pct) {
@@ -5303,7 +5304,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v235</div>
+<div id="build-tag" class="boot-tag">v236</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
