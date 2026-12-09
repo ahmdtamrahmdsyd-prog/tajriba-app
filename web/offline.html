@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="217">
+    <meta name="app-v" content="218">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -309,7 +309,29 @@
         .th-tile[data-theme="galaxy"] .th-pat{background-color:#2e1065;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='18' cy='24' r='1.5' fill-opacity='.85'/%3E%3Ccircle cx='72' cy='12' r='1' fill-opacity='.55'/%3E%3Ccircle cx='120' cy='40' r='1.9' fill-opacity='.9'/%3E%3Ccircle cx='44' cy='72' r='1.1' fill-opacity='.6'/%3E%3Ccircle cx='104' cy='96' r='1.4' fill-opacity='.75'/%3E%3Ccircle cx='16' cy='120' r='1' fill-opacity='.5'/%3E%3Ccircle cx='140' cy='132' r='1.2' fill-opacity='.6'/%3E%3C/g%3E%3Cg fill='%23c4b5fd'%3E%3Ccircle cx='92' cy='60' r='2.2' fill-opacity='.55'/%3E%3Ccircle cx='36' cy='140' r='1.8' fill-opacity='.45'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#1b1040 0%,#120a2e 55%,#2e1065 100%)}
         .th-tile[data-theme="gold"] .th-pat{background-color:#291808;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg stroke='%23f59e0b' stroke-opacity='.18' stroke-width='1.4'%3E%3Cpath d='M-20 40L40-20M0 80L80 0M40 120L120 40M80 160L160 80'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fbbf24' stroke-opacity='.28' stroke-width='1.4'%3E%3Ccircle cx='60' cy='60' r='26'/%3E%3C/g%3E%3Cg fill='%23fbbf24' fill-opacity='.45'%3E%3Ccircle cx='60' cy='34' r='1.6'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#2b1a08 0%,#291808 55%,#1a1005 100%)}
 </style>
-    <script src="./update-manager.js?v=20261016-4" defer></script>
+    <script>
+/* 218: كاش القايمة والقروض المحذوفة بقت مربوطة بالحساب صاحبها — مفيش تسريب بين حسابات على نفس الجهاز */
+window.__cacheOwner = function(){ try { return String(window.currentUser || (window.AUTH && window.AUTH.currentUser && window.AUTH.currentUser.uid) || ''); } catch (e) { return ''; } };
+window.__cacheKey = function(base){ try { var o = localStorage.getItem(base + '_owner') || ''; var me = window.__cacheOwner(); return (o && me && o === me) ? base : base + '__other'; } catch (e) { return base; } };
+window.__cacheClaim = function(base){ try { localStorage.setItem(base + '_owner', window.__cacheOwner()); } catch (e) {} };
+window.__cacheSet = function(base, val){ try { window.__cacheClaim(base); localStorage.setItem(window.__cacheKey(base), val); } catch (e) {} };
+/* 218: أي بيانات خاصة بحساب بتتمسح عند الخروج أو تغيير الحساب — كل حساب بشاتاته بس */
+window.__purgeAccountLocal = function(){
+  try {
+    var keep = { 'ui_state_v1': 1, 'boot_icon_v1': 1, 'boot_icon_data_v1': 1, 'probe_v1': 1, '__pageV': 1, 'emoji_cache_v1': 1 };
+    var kill = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k || keep[k]) continue;
+      if (/^(earthCraft|ec[A-Z]|ecCode)/.test(k)) continue;
+      kill.push(k);
+    }
+    for (var j = 0; j < kill.length; j++) { try { localStorage.removeItem(kill[j]); } catch (e) {} }
+    return kill.length;
+  } catch (e) { return -1; }
+};
+</script>
+<script src="./update-manager.js?v=20261016-4" defer></script>
 
     <style>
         /* خلفية الشات: نفس اللون الافتراضي + نقش خفيف زي دودل واتساب. بيختفي لو المستخدم اختار خلفية مخصصة. */
@@ -1008,9 +1030,9 @@ window.__nativeReady = function () {
                 if (w) w.remove();
             } catch (e) {}
             try {
-                var arr = JSON.parse(localStorage.getItem(CHAT_LIST_CACHE_KEY) || '[]') || [];
+                var arr = JSON.parse(localStorage.getItem(window.__cacheKey(CHAT_LIST_CACHE_KEY)) || '[]') || [];
                 arr = arr.filter(function (c) { return canonPeer(c && c.peer) !== p; });
-                localStorage.setItem(CHAT_LIST_CACHE_KEY, JSON.stringify(arr));
+                window.__cacheSet(CHAT_LIST_CACHE_KEY, JSON.stringify(arr));
             } catch (e) {}
             try {
                 if (window.CHAT_AV) delete window.CHAT_AV[p];
@@ -1258,7 +1280,7 @@ window.__nativeReady = function () {
             var nowN = prevN + 1;
             localStorage.setItem(probeKey, String(nowN));
             var dMe = null; try { dMe = JSON.parse(localStorage.getItem('me_cache_v1') || 'null'); } catch (e) {}
-            var dList = []; try { dList = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || []; } catch (e) {}
+            var dList = []; try { dList = JSON.parse(localStorage.getItem(window.__cacheKey('chat_list_cache_v1')) || '[]') || []; } catch (e) {}
             var dState = null; try { dState = localStorage.getItem('ui_state_v1'); } catch (e) {}
             window.__diag = {
                 n: nowN, prev: prevN,
@@ -1304,12 +1326,25 @@ window.__nativeReady = function () {
             try { if (window.__nativeReady) window.__nativeReady(); } catch (e) {}
             try { if (window.__listLoading && (Date.now() - (window.__listLoadStart || 0) < 8000)) return; } catch (e) {}
             try {
+                // 218: كارت الخطأ ممنوع قبل الدخول أو في أول ثواني الدخول/التسجيل
+                var _signed = false;
+                try { _signed = !!(window.currentUser || (window.AUTH && window.AUTH.currentUser)); } catch (e) { _signed = false; }
+                if (!_signed) return;
+                var _authAt = 0; try { _authAt = window.__authDoneAt || 0; } catch (e) {}
+                if (!_authAt || (Date.now() - _authAt) < 9000) return;
                 if (window.__bootReadyDone) return;
                 if (window.__chatSnapReceived) return;
                 var box = document.getElementById('chats-list');
                 if (!box) return;
                 if (box.querySelector('.chat-row-inner')) return;
                 if (box.querySelector('#boot-stall')) return;
+                // محاولة تانية قبل ما نعرض الخطأ
+                if ((window.__stallRetries || 0) < 1) {
+                    window.__stallRetries = 1;
+                    try { if (window.loadChatsList) window.loadChatsList(); } catch (e) {}
+                    setTimeout(function () { try { bootStallCard(); } catch (e) {} }, 9000);
+                    return;
+                }
                 box.setAttribute('data-painted', '1');
                 box.innerHTML = '<div class="empty" id="boot-stall"><div class="empty-ic"><i class="fa-solid fa-triangle-exclamation"></i></div><h3>مش قادرين نحمّل المحادثات</h3><p>النت أو السيرفر مأخر الاستجابة. جرّب تحمّل القائمة تاني.</p><button onclick="window.__retryList()"><i class="fa-solid fa-rotate-right"></i> حاول تاني</button></div>';
             } catch (e) {}
@@ -1495,7 +1530,7 @@ window.__nativeReady = function () {
             if (ht2) ht2.textContent = String(me.name).replace('@', '').charAt(0).toUpperCase();
         }
         var list = [];
-        try { list = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || []; } catch (e) { list = []; }
+        try { list = JSON.parse(localStorage.getItem(window.__cacheKey('chat_list_cache_v1')) || '[]') || []; } catch (e) { list = []; }
         var box = document.getElementById('chats-list');
         if (box) Array.prototype.slice.call(box.querySelectorAll('.empty, .text-center')).forEach(function (n) { n.remove(); });
         // مفيش رسم صفوف من الكاش: القايمة بتيجي من البيانات الحقيقية بس
@@ -1762,8 +1797,8 @@ window.__nativeReady = function () {
                 const d = await FS.collection('deleted_uids').doc(uid).get();
                 return d.exists === true;
             }catch(e){
-                const c = String((e && e.code) || (e && e.message) || "");
-                return c.indexOf('permission-denied') >= 0;
+                // 218: مفيش إذن نقرأ = مش معناه إن الحساب محذوف
+                return false;
             }
         }
 
@@ -1999,13 +2034,23 @@ window.__nativeReady = function () {
                 if (!AUTH.currentUser) return;
                 const uid0 = AUTH.currentUser.uid;
                 const kick = function () {
+                    try { if (!AUTH.currentUser) return; } catch (e) { return; }
                     try { AUTH.signOut(); } catch (e) {}
                     localStorage.removeItem('chat_app_user');
                     currentUser = null;
                     showAuth();
                     alert('الحساب ده اتحذف. كلّم الإدارة لو ده غلط.');
                 };
-                setInterval(function () { _isDeleted(uid0).then(function (gone) { if (gone && !_delWatch) { _delWatch = null; kick(); } }); }, 15000);
+                setInterval(function () {
+                    // 218: الفحص يشتغل بس لو لسه في حد مسجل دخول فعلاً
+                    try { if (!AUTH.currentUser) return; } catch (e) { return; }
+                    var uNow = null; try { uNow = AUTH.currentUser.uid; } catch (e) {}
+                    if (!uNow) return;
+                    _isDeleted(uNow).then(function (gone) {
+                        try { if (!AUTH.currentUser) return; } catch (e) { return; }
+                        if (gone && !_delWatch) { _delWatch = null; kick(); }
+                    }).catch(function () {});
+                }, 15000);
                 _delWatch = FS.collection('deleted_uids').doc(uid0).onSnapshot(function (d) {
                     if (d && d.exists) {
                         _delWatch = null;
@@ -2169,6 +2214,11 @@ window.__nativeReady = function () {
                     _reset();
                     return;
                 }
+                try {
+                    var _lastU = localStorage.getItem('last_user_v1') || '';
+                    if (_lastU && _lastU !== u && window.__purgeAccountLocal) window.__purgeAccountLocal();
+                    localStorage.setItem('last_user_v1', u);
+                } catch (e) {}
                 localStorage.setItem('chat_app_user', u);
                 currentUser = u;
                 showApp();
@@ -2209,6 +2259,11 @@ window.__nativeReady = function () {
                 await FS.collection('usernames').doc(key).set({ uid: cred.user.uid, email: email, createdAt: Date.now() });
                 await FS.collection('users').doc(cred.user.uid).set({ username: key, name: '@' + key, avatar: '', createdAt: Date.now() });
                 await db.ref('chat_users/' + u).set({ avatar: '', verified: false, online: true });
+                try {
+                    var _lastU = localStorage.getItem('last_user_v1') || '';
+                    if (_lastU && _lastU !== u && window.__purgeAccountLocal) window.__purgeAccountLocal();
+                    localStorage.setItem('last_user_v1', u);
+                } catch (e) {}
                 localStorage.setItem('chat_app_user', u);
                 currentUser = u;
                 showApp();
@@ -3494,7 +3549,7 @@ window.__nativeReady = function () {
                 av.innerHTML = '';
                 var cached = null;
                 try {
-                    var list = JSON.parse(localStorage.getItem('chat_list_cache_v1') || '[]') || [];
+                    var list = JSON.parse(localStorage.getItem(window.__cacheKey('chat_list_cache_v1')) || '[]') || [];
                     for (var i = 0; i < list.length; i++) { if (list[i] && list[i].peer === peer) { cached = list[i]; break; } }
                 } catch (e) {}
                 if (cached && cached.avatar) {
@@ -3993,8 +4048,8 @@ window.__nativeReady = function () {
         });
         var __pendingPeers = {};
         var DELETED = {};
-        try { DELETED = JSON.parse(localStorage.getItem('chat_deleted_v1') || '{}') || {}; } catch (e) { DELETED = {}; }
-        function _saveDeleted() { try { localStorage.setItem('chat_deleted_v1', JSON.stringify(DELETED)); } catch (e) {} }
+        try { DELETED = JSON.parse(localStorage.getItem(window.__cacheKey('chat_deleted_v1')) || '{}') || {}; } catch (e) { DELETED = {}; }
+        function _saveDeleted() { try { window.__cacheSet('chat_deleted_v1', JSON.stringify(DELETED)); } catch (e) {} }
         function _forgetDeleted(peer) {
             try {
                 delete DELETED[peer];
@@ -4041,6 +4096,9 @@ window.__nativeReady = function () {
                 function loadChatsList() {
             if (!currentUser) return;
             try { if (!window.__chatSnapReceived) { window.__listLoading = true; window.__listLoadStart = Date.now(); } } catch (e) {}
+            // 218: بداية العدّ من لحظة الدخول — كارت الخطأ ما يظهرش قبلها
+            try { window.__authDoneAt = Date.now(); } catch (e) {}
+            try { setTimeout(function () { try { bootStallCard(); } catch (e) {} }, 11000); } catch (e) {}
             const container0 = document.getElementById('chats-list');
             // ١) رسم فوري من آخر نسخة محفوظة على الجهاز قبل ما الشبكة ترد (زي واتساب)
             if(container0 && container0.getAttribute('data-painted') !== '1'){
@@ -4057,7 +4115,7 @@ window.__nativeReady = function () {
             try {
                 db.ref(`chat_user_lists/${currentUser}`).on('value', snap => {
                     window.__chatSnapList = snap.val() || {};
-                    try { window.__chatSnapReceived = true; try { window.__listLoading = false; } catch (e) {}; } catch (_) {}
+                    try { window.__chatSnapReceived = true; try { window.__listLoading = false; } catch (e) {}; try { window.__stallRetries = 0; } catch (e) {}; } catch (_) {}
                     applyChatList(window.__chatSnapList);
                 });
             } catch (e) {
@@ -4425,12 +4483,12 @@ window.__nativeReady = function () {
                     out = out.map(function (o) { return { peer: o.peer, lastMsg: o.lastMsg, time: o.time, name: o.name }; });
                     json = JSON.stringify(out);
                 }
-                localStorage.setItem(CHAT_LIST_CACHE_KEY, json);
+                window.__cacheSet(CHAT_LIST_CACHE_KEY, json);
             } catch(e){}
         }
         function loadChatListCache(){
             try {
-                var arr = JSON.parse(localStorage.getItem(CHAT_LIST_CACHE_KEY) || '[]') || [];
+                var arr = JSON.parse(localStorage.getItem(window.__cacheKey(CHAT_LIST_CACHE_KEY)) || '[]') || [];
                 // نشيل أي صف مش اسم مستخدم حقيقي أو بريفيو JSON (بقايا الصف الوهمي القديم)
                 var out = [];
                 arr.forEach(function (c) {
@@ -4493,9 +4551,9 @@ window.__nativeReady = function () {
                 delete CHAT_ROWS[peer];
                 // الصف يتشال من النسخة المحفوظة كمان، عشان ما يرجعش في الرسم الأول
                 try {
-                    var _arr = JSON.parse(localStorage.getItem(CHAT_LIST_CACHE_KEY) || '[]') || [];
+                    var _arr = JSON.parse(localStorage.getItem(window.__cacheKey(CHAT_LIST_CACHE_KEY)) || '[]') || [];
                     var _out = _arr.filter(function (c) { return !c || canonPeer(c.peer) !== canonPeer(peer); });
-                    localStorage.setItem(CHAT_LIST_CACHE_KEY, JSON.stringify(_out));
+                    window.__cacheSet(CHAT_LIST_CACHE_KEY, JSON.stringify(_out));
                 } catch (e) {}
             }
         }
@@ -4506,10 +4564,10 @@ window.__nativeReady = function () {
                 if (row) { var ls = row.querySelector('.chat-last'); if (ls) ls.textContent = ''; }
             } catch (e) {}
             try {
-                var arr = JSON.parse(localStorage.getItem(CHAT_LIST_CACHE_KEY) || '[]') || [];
+                var arr = JSON.parse(localStorage.getItem(window.__cacheKey(CHAT_LIST_CACHE_KEY)) || '[]') || [];
                 var changed = false;
                 arr.forEach(function (it) { if (it && canonPeer(it.peer) === canonPeer(peer)) { it.lastMsg = ''; changed = true; } });
-                if (changed) localStorage.setItem(CHAT_LIST_CACHE_KEY, JSON.stringify(arr));
+                if (changed) window.__cacheSet(CHAT_LIST_CACHE_KEY, JSON.stringify(arr));
             } catch (e) {}
         }
         function askClear(peer) {
@@ -4717,6 +4775,8 @@ window.__nativeReady = function () {
 
         function logout() {
             try { AUTH.signOut(); } catch(e){}
+            // 218: بيانات الحساب بتتمسح خالص عند الخروج
+            try { if (window.__purgeAccountLocal) window.__purgeAccountLocal(); } catch (e) {}
             localStorage.removeItem('chat_app_user');
             currentUser = null;
             activePeer = null;
@@ -5134,7 +5194,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v217</div>
+<div id="build-tag" class="boot-tag">v218</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
