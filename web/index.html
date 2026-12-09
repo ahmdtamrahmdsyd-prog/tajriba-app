@@ -46,7 +46,16 @@ html,body{margin:0;height:100%;background:#04060e;color:#cbd5e1;font-family:syst
 
   // No stored session: no opening screen at all, straight to the app's login page.
   if (!stored) {
-    try { location.replace(APP); } catch (e) { location.href = APP; }
+    try {
+      var t = document.querySelector('#sp .sub');
+      if (t) { t.textContent = 'سجل دخول أو إنشاء حساب'; t.style.fontSize = '15px'; t.style.color = '#e2e8f0'; t.style.fontWeight = '600'; }
+      var f = document.querySelector('#sp .fill');
+      if (f) f.style.animationDuration = '3s';
+      var l0 = document.createElement('link');
+      l0.rel = 'preload'; l0.as = 'document'; l0.href = APP;
+      document.head.appendChild(l0);
+    } catch (e) {}
+    setTimeout(function(){ try { location.replace(APP); } catch (e) { location.href = APP; } }, 3000);
     return;
   }
 
