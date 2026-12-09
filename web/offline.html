@@ -3600,8 +3600,8 @@ window.__nativeReady = function () {
                 if (!b) {
                     b = document.createElement('div');
                     b.id = 'offline-bar';
-                    b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:70;padding:4px 12px;line-height:1.5;text-align:center;background:rgba(15,23,42,.97);color:#cbd5e1;border-bottom:1px solid rgba(148,163,184,.2);pointer-events:none';
-                    b.innerHTML = '<div style="font-size:12px;font-weight:800;color:#f1f5f9">غير متصل بالإنترنت</div><div style="font-size:10.5px;opacity:.85">الرسائل والتحديثات هتوصلك أول ما الاتصال يرجع</div>';
+                    b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:70;padding:3px 10px;line-height:1.45;text-align:center;background:rgba(15,23,42,.97);color:#cbd5e1;border-bottom:1px solid rgba(148,163,184,.2);pointer-events:none;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+                    b.innerHTML = '<b style="font-weight:800;color:#f1f5f9;font-size:11px">غير متصل بالإنترنت</b> · الرسائل والتحديثات هتوصلك أول ما الاتصال يرجع';
                     document.body.appendChild(b);
                 }
                 b.style.display = 'block';
@@ -5437,7 +5437,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v262</div>
+<div id="build-tag" class="boot-tag">v263</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
