@@ -41,6 +41,16 @@ html,body{margin:0;height:100%;background:#04060e;color:#cbd5e1;font-family:syst
 <script>
 (function(){
   var APP = 'offline.html?gate=0';
+  // v257: the app URL carries the version, so a new publish changes the URL and the WebView fetches it
+  try {
+    var lv = localStorage.getItem('app_v');
+    if (lv) APP = 'offline.html?gate=0&v=' + lv;
+  } catch (e) {}
+  try {
+    fetch('v.json?cb=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+      if (d && d.v) { var v = String(d.v); try { localStorage.setItem('app_v', v); } catch (e) {} APP = 'offline.html?gate=0&v=' + v; }
+    }).catch(function(){});
+  } catch (e) {}
   var stored = false;
   try { stored = !!localStorage.getItem('chat_app_user'); } catch (e) {}
 
