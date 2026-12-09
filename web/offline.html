@@ -1272,7 +1272,7 @@ window.__nativeReady = function () {
                 } else if (ht) {
                     ht.textContent = String(me.name || 'U').replace('@', '').charAt(0).toUpperCase();
                 }
-                applyMyVerifyBadge(me.verified === true);
+                if (me.verified === true) applyMyVerifyBadge(true);
             }
         } catch (e) {}
 
@@ -1438,6 +1438,7 @@ window.__nativeReady = function () {
             }
             function tick() {
                 var el = Date.now() - t0;
+                try { if (window.__paintVerifyFromCache) window.__paintVerifyFromCache(); } catch (e) {}
                 if (el >= MIN && listReady() && imgsReady() && nameReady() && storiesReady()) return finish();
                 if (el >= HARD) return finish();
                 setTimeout(tick, 50);
@@ -1975,22 +1976,37 @@ window.__nativeReady = function () {
         let selectedStoryFile = null;
 
         var _verifyHideTimer = null;
+        /* v258: badge cache per user */
+        function _verCacheKey() { return 'ver_cache_' + (currentUser || ''); }
+        function _verCacheRead() { try { return localStorage.getItem(_verCacheKey()) === '1'; } catch (e) { return false; } }
+        function _verCache(state) {
+            try {
+                if (state === true) localStorage.setItem(_verCacheKey(), '1');
+                else if (state === false) localStorage.removeItem(_verCacheKey());
+            } catch (e) {}
+        }
+        window.__paintVerifyFromCache = function () {
+            try { if (_verCacheRead()) applyMyVerifyBadge(true); } catch (e) {}
+        };
+
         function applyMyVerifyBadge(state) {
             var el = document.getElementById('my-verify-badge-header');
             if (!el) return;
             var v = (state === true || state === '1') ? '1' : '0';
             if (_verifyHideTimer) { clearTimeout(_verifyHideTimer); _verifyHideTimer = null; }
             if (v === '1') {
+                _verCache(true);
                 if (el.getAttribute('data-v') === '1') return;
                 el.setAttribute('data-v', '1');
                 el.innerHTML = getVerifyBadgeHTML();
                 el.classList.remove('hidden');
                 return;
             }
-            if (el.getAttribute('data-v') !== '1') { el.setAttribute('data-v', '0'); return; }
+            if (el.getAttribute('data-v') !== '1') { el.setAttribute('data-v', '0'); _verCache(false); return; }
             // الإخفاء بعد مهلة قصيرة: لو الحالة رجعت "موثق" بسرعة مايحصلش رفة
             _verifyHideTimer = setTimeout(function () {
                 _verifyHideTimer = null;
+                _verCache(false);
                 el.setAttribute('data-v', '0');
                 el.innerHTML = '';
                 el.classList.add('hidden');
@@ -2014,7 +2030,7 @@ window.__nativeReady = function () {
             document.getElementById('my-display-username').textContent = (cleanName(currentUser) || '');
             try {
                 const _meC = JSON.parse(localStorage.getItem('me_cache_v1') || 'null');
-                if (_meC && _meC.verified === true) applyMyVerifyBadge(true);
+                if (_verCacheRead() || (_meC && _meC.verified === true)) applyMyVerifyBadge(true);
             } catch (e) {}
             loadChatsList();
             loadMyUserData();
@@ -2142,7 +2158,7 @@ window.__nativeReady = function () {
                     } catch (e2) {}
                 }
                 if (uData.verified === true) applyMyVerifyBadge(true);
-                else if (snap.exists()) applyMyVerifyBadge(false);
+                else if (Object.prototype.hasOwnProperty.call(uData || {}, 'verified') && uData.verified === false) applyMyVerifyBadge(false);
             });
 
             db.ref('chat_stories/' + currentUser).on('value', snap => {
@@ -5362,7 +5378,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v257</div>
+<div id="build-tag" class="boot-tag">v258</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
