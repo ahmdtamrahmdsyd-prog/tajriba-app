@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="209">
+    <meta name="app-v" content="210">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -3503,14 +3503,33 @@ window.__nativeReady = function () {
         }
         function callLog(peer, dir, status, duration) {
             try {
-                var chatId = getChatId(currentUser, peer);
+                // 210: المفتاح من الطرفين الحقيقيين للمكالمة (المتصل والمتصل بيه) مش من activePeer
+                var _caller = (dir === 'out') ? currentUser : canonPeer(peer);
+                var _other  = (dir === 'out') ? canonPeer(peer) : currentUser;
+                if (!_caller || !_other || _caller === _other) return;
+                var chatId = getChatId(_caller, _other);
                 // صاحب المكالمة هو اللي بيتكتب كـsender: مكالمة جاية = على ناحية الطرف التاني (شمال / لون غامق)
-                var _caller = (dir === 'out') ? currentUser : peer;
-                var _other  = (dir === 'out') ? peer : currentUser;
+                var _t = Date.now();
                 db.ref('chat_messages/' + chatId + '/msgs').push({
-                    sender: _caller, peer: _other, time: Date.now(),
+                    sender: _caller, peer: _other, time: _t,
                     type: 'call', callStatus: status, dir: dir, duration: duration || 0, text: ''
                 });
+                // 210: المكالمة تبان في القايمة زي واتساب — صف للطرفين بالليبل والمدة
+                var _lbls = {
+                    missed: 'مكالمة صوتية فائتة',
+                    rejected: 'مكالمة صوتية مرفوضة',
+                    answered: 'مكالمة صوتية',
+                    noanswer: 'مكالمة صوتية لم يتم الرد عليها',
+                    busy: 'مكالمة صوتية — كان مشغول',
+                    failed: 'المكالمة فشلت'
+                };
+                var _lbl = _lbls[status] || 'مكالمة صوتية';
+                if (status === 'answered' && duration) {
+                    var _sec = Math.round(duration);
+                    _lbl += ' · ' + (_sec >= 60 ? (Math.floor(_sec / 60) + ' د ' + (_sec % 60) + ' ث') : (_sec + ' ث'));
+                }
+                db.ref('chat_user_lists/' + _caller + '/' + _other).set({ peer: _other, lastMsg: _lbl, time: _t });
+                db.ref('chat_user_lists/' + _other + '/' + _caller).set({ peer: _caller, lastMsg: _lbl, time: _t });
             } catch (e) {}
         }
         function callMic() {
@@ -5036,7 +5055,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v209</div>
+<div id="build-tag">v210</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
