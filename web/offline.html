@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="212">
+    <meta name="app-v" content="213">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -488,7 +488,7 @@ window.__nativeReady = function () {
     <!-- واجهة التطبيق الرئيسية -->
     <div id="main-chat-app" class="hidden flex-1 flex flex-col w-full max-w-lg bg-[#030712] min-h-screen relative pb-24 border-x border-slate-900 shadow-2xl mx-auto">
         <header class="hdr hdr2">
-            <button class="hdr-av hdr-av2" onclick="openProfileModal()" aria-label="حسابي">
+            <button class="hdr-av hdr-av2" type="button" aria-label="حسابي">
                 <span id="my-header-avatar-initial">U</span>
                 <img id="my-header-avatar-img" class="hidden w-full h-full object-cover">
             </button>
@@ -499,7 +499,8 @@ window.__nativeReady = function () {
                 </div>
                 <div class="hdr-sub"><span class="hdr-dot"></span><span>متصل الآن</span></div>
             </div>
-            <button class="hdr-btn hdr-btn2" onclick="openNewChatModal()" aria-label="محادثة جديدة"><i class="fa-regular fa-pen-to-square"></i></button>
+            <button class="hdr-btn hdr-btn2" id="hdr-menu-btn" type="button" onclick="toggleHeaderMenu(event)" aria-label="القائمة"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+            <div id="hdr-menu" class="hidden" dir="rtl"><button type="button" class="hdr-menu-item" onclick="openSettings()"><i class="fa-solid fa-gear"></i><span>الإعدادات</span></button><button type="button" class="hdr-menu-item hdr-menu-danger" onclick="closeHeaderMenu(); logout();"><i class="fa-solid fa-right-from-bracket"></i><span>تسجيل الخروج</span></button></div>
         </header>
 
         <style id="list-v2-css">
@@ -5094,7 +5095,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v212</div>
+<div id="build-tag">v213</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -5580,5 +5581,213 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
   } catch (e) {}
 })();
 </script>
+<style id="settings-css">
+#hdr-menu{position:absolute;top:56px;left:12px;z-index:90;min-width:186px;background:#0b1220;border:1px solid rgba(148,163,184,.18);border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.65);overflow:hidden;padding:6px}
+.hdr-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:transparent;border:0;border-radius:11px;color:#e2e8f0;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;text-align:right}
+.hdr-menu-item i{width:16px;color:#a78bfa;font-size:13px}
+.hdr-menu-item:active{background:rgba(148,163,184,.12)}
+.hdr-menu-danger,.hdr-menu-danger i{color:#fb7185}
+#settings-screen{position:fixed;inset:0;z-index:9999;background:#04060e;overflow-y:auto;display:none;flex-direction:column}
+#settings-screen.open{display:flex}
+#settings-screen .st-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:14px 16px;background:rgba(4,6,14,.96);border-bottom:1px solid rgba(148,163,184,.12)}
+#settings-screen .st-back{width:38px;height:38px;border-radius:12px;border:1px solid rgba(148,163,184,.18);background:rgba(15,23,42,.9);color:#e2e8f0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#settings-screen .st-title{font-size:15px;font-weight:900;color:#fff}
+#settings-screen .st-body{padding:18px 16px 40px;display:flex;flex-direction:column;gap:14px}
+.st-card{background:#0a101c;border:1px solid rgba(148,163,184,.14);border-radius:20px;padding:18px}
+.st-profile{display:flex;flex-direction:column;align-items:center;gap:12px}
+.st-av{position:relative;width:104px;height:104px;border-radius:999px;overflow:hidden;background:linear-gradient(135deg,#8b5cf6,#6d28d9);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:34px;border:2px solid rgba(167,139,250,.5)}
+.st-av img{width:100%;height:100%;object-fit:cover}
+.st-cam{position:absolute;bottom:2px;left:2px;width:32px;height:32px;border-radius:999px;background:#7c3aed;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid #04060e;font-size:12px}
+.st-uname{font-size:15px;font-weight:900;color:#fff}
+.st-hint{font-size:11px;color:#94a3b8;font-weight:600}
+.st-label{display:block;font-size:11.5px;font-weight:800;color:#94a3b8;margin-bottom:7px}
+.st-input{width:100%;padding:12px 14px;border-radius:14px;background:#0f172a;border:1px solid rgba(148,163,184,.18);color:#f1f5f9;font-size:13px;font-family:inherit;outline:none}
+.st-input:focus{border-color:#7c3aed}
+.st-btn{width:100%;margin-top:10px;padding:12px;border-radius:14px;border:0;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-weight:900;font-size:13px;font-family:inherit;cursor:pointer}
+.st-btn:disabled{opacity:.6}
+.st-msg{font-size:11.5px;font-weight:800;margin-top:8px;min-height:14px}
+.st-msg.err{color:#fb7185}
+.st-msg.ok{color:#34d399}
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.st-row-t{font-size:13px;font-weight:800;color:#e2e8f0}
+.st-row-s{font-size:11px;color:#8b97a8;margin-top:3px;max-width:220px;line-height:1.6}
+.st-switch{position:relative;width:48px;height:28px;flex:0 0 auto;display:inline-block}
+.st-switch input{opacity:0;width:0;height:0}
+.st-switch span{position:absolute;inset:0;background:#1e293b;border-radius:999px;transition:.2s;cursor:pointer}
+.st-switch span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#94a3b8;border-radius:999px;transition:.2s}
+.st-switch input:checked + span{background:#7c3aed}
+.st-switch input:checked + span:before{transform:translateX(20px);background:#fff}
+.st-out{width:100%;padding:13px;border-radius:16px;background:rgba(127,29,29,.35);border:1px solid rgba(190,18,60,.45);color:#fda4af;font-weight:900;font-size:13px;font-family:inherit;cursor:pointer}
+</style>
+
+<div id="settings-screen" dir="rtl">
+  <div class="st-head">
+    <button type="button" class="st-back" onclick="closeSettings()" aria-label="رجوع"><i class="fa-solid fa-arrow-right"></i></button>
+    <div class="st-title">الإعدادات</div>
+  </div>
+  <div class="st-body">
+    <div class="st-card st-profile">
+      <div class="st-av" id="st-av">
+        <span id="st-av-initial">U</span>
+        <img id="st-av-img" class="hidden" alt="">
+        <label for="set-avatar" class="st-cam" aria-label="تغيير الصورة"><i class="fa-solid fa-camera"></i></label>
+      </div>
+      <input type="file" id="set-avatar" accept="image/*" onchange="previewAvatar(event)" class="hidden">
+      <div class="st-uname" id="st-uname">@</div>
+      <div class="st-hint">اضغط الكاميرا لتغيير صورتك</div>
+    </div>
+
+    <div class="st-card">
+      <label class="st-label" for="st-user">اسم المستخدم</label>
+      <input id="st-user" class="st-input" type="text" autocomplete="username">
+      <button type="button" class="st-btn" id="st-user-save" onclick="saveSettingsUsername()">حفظ اسم المستخدم</button>
+      <div class="st-msg" id="st-user-msg"></div>
+    </div>
+
+    <div class="st-card">
+      <label class="st-label" for="st-pass">كلمة السر الجديدة</label>
+      <input id="st-pass" class="st-input" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل">
+      <button type="button" class="st-btn" id="st-pass-save" onclick="saveSettingsPassword()">تغيير كلمة السر</button>
+      <div class="st-msg" id="st-pass-msg"></div>
+    </div>
+
+    <div class="st-card">
+      <div class="st-row">
+        <div>
+          <div class="st-row-t">قفل بالبصمة</div>
+          <div class="st-row-s" id="st-fp-sub">يفتح التطبيق ببصمتك بدل ما تكتب كلمة السر</div>
+        </div>
+        <label class="st-switch"><input type="checkbox" id="st-fp" onchange="toggleFingerprint(this)"><span></span></label>
+      </div>
+      <div class="st-msg" id="st-fp-msg"></div>
+    </div>
+
+    <button type="button" class="st-out" onclick="closeSettings(); logout();">تسجيل الخروج</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  window.toggleHeaderMenu = function (e) {
+    try { if (e && e.stopPropagation) e.stopPropagation(); } catch (err) {}
+    var m = document.getElementById('hdr-menu');
+    if (!m) return;
+    m.classList.toggle('hidden');
+  };
+  window.closeHeaderMenu = function () {
+    var m = document.getElementById('hdr-menu');
+    if (m) m.classList.add('hidden');
+  };
+  document.addEventListener('click', function (e) {
+    try {
+      var m = document.getElementById('hdr-menu');
+      if (!m || m.classList.contains('hidden')) return;
+      if (m.contains(e.target)) return;
+      var b = document.getElementById('hdr-menu-btn');
+      if (b && b.contains(e.target)) return;
+      m.classList.add('hidden');
+    } catch (err) {}
+  });
+
+  function me() { try { return localStorage.getItem('chat_app_user') || ''; } catch (e) { return ''; } }
+
+  function paintSettings() {
+    var u = me();
+    var nm = u.replace(/^@/, '');
+    var el = document.getElementById('st-uname'); if (el) el.textContent = nm || '';
+    var iu = document.getElementById('st-user'); if (iu) iu.value = nm;
+    var ini = document.getElementById('st-av-initial');
+    if (ini) ini.textContent = (nm.charAt(0) || 'U').toUpperCase();
+    try {
+      var av = localStorage.getItem('me_av_v2') || '';
+      var im = document.getElementById('st-av-img');
+      if (im && av && av.indexOf('data:') === 0) { im.src = av; im.classList.remove('hidden'); if (ini) ini.classList.add('hidden'); }
+    } catch (e) {}
+    try {
+      var on = localStorage.getItem('bio_lock') === '1';
+      var f = document.getElementById('st-fp'); if (f) f.checked = on;
+    } catch (e) {}
+  }
+
+  window.openSettings = function () {
+    window.closeHeaderMenu();
+    var s = document.getElementById('settings-screen');
+    if (!s) return;
+    paintSettings();
+    s.classList.add('open');
+  };
+  window.closeSettings = function () {
+    var s = document.getElementById('settings-screen');
+    if (s) s.classList.remove('open');
+  };
+
+  function msg(id, text, ok) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'st-msg' + (text ? (ok ? ' ok' : ' err') : '');
+  }
+
+  window.saveSettingsUsername = async function () {
+    var btn = document.getElementById('st-user-save');
+    var val = (document.getElementById('st-user').value || '').trim().replace(/^@+/, '');
+    msg('st-user-msg', '', false);
+    if (!val || val.length < 3) { msg('st-user-msg', 'الاسم قصير — ٣ حروف على الأقل', false); return; }
+    if (!/^[A-Za-z0-9_]+$/.test(val)) { msg('st-user-msg', 'حروف إنجليزي وأرقام و _ بس', false); return; }
+    var cur = me().replace(/^@/, '');
+    if (val.toLowerCase() === cur.toLowerCase()) { msg('st-user-msg', 'ده اسمك الحالي', false); return; }
+    if (btn) btn.disabled = true;
+    try {
+      var doc = await FS.collection('usernames').doc(val.toLowerCase()).get();
+      if (doc.exists) { msg('st-user-msg', 'حد مستعمله', false); if (btn) btn.disabled = false; return; }
+      var eu = document.getElementById('edit-user'), ep = document.getElementById('edit-pass');
+      if (eu && ep) {
+        eu.value = '@' + val; ep.value = '';
+        await saveProfile({ preventDefault: function () {} });
+      }
+      msg('st-user-msg', 'تم الحفظ', true);
+      paintSettings();
+    } catch (e) {
+      msg('st-user-msg', 'مش قادر أحفظ: ' + (e && e.message ? e.message : e), false);
+    }
+    if (btn) btn.disabled = false;
+  };
+
+  window.saveSettingsPassword = async function () {
+    var btn = document.getElementById('st-pass-save');
+    var pw = (document.getElementById('st-pass').value || '');
+    msg('st-pass-msg', '', false);
+    if (pw.length < 6) { msg('st-pass-msg', 'كلمة السر لازم ٦ حروف على الأقل', false); return; }
+    if (btn) btn.disabled = true;
+    try {
+      await AUTH.currentUser.updatePassword(pw);
+      document.getElementById('st-pass').value = '';
+      msg('st-pass-msg', 'تم تغيير كلمة السر', true);
+    } catch (e) {
+      var code = (e && e.code) || '';
+      if (code === 'auth/requires-recent-login') msg('st-pass-msg', 'سجّل خروج ودخول تاني وبعدين غيّرها', false);
+      else if (code === 'auth/weak-password') msg('st-pass-msg', 'كلمة السر ضعيفة — جرّب واحدة أقوى', false);
+      else msg('st-pass-msg', 'مش قادر أغيّرها: ' + (e && e.message ? e.message : e), false);
+    }
+    if (btn) btn.disabled = false;
+  };
+
+  window.toggleFingerprint = function (el) {
+    var want = !!(el && el.checked);
+    var hasNative = false;
+    try { hasNative = !!(window.NATIVE && (typeof NATIVE.biometric === 'function' || typeof NATIVE.askBiometric === 'function')); } catch (e) { hasNative = false; }
+    if (!hasNative) {
+      if (el) el.checked = false;
+      msg('st-fp-msg', 'قفل البصمة محتاج تحديث التطبيق', false);
+      return;
+    }
+    try {
+      if (want) { NATIVE.biometric(); localStorage.setItem('bio_lock', '1'); msg('st-fp-msg', 'اتقفل بالبصمة', true); }
+      else { localStorage.setItem('bio_lock', '0'); msg('st-fp-msg', 'اتفتح', true); }
+    } catch (e) { msg('st-fp-msg', 'مش قادر أظبط البصمة', false); }
+  };
+})();
+</script>
+
 </body>
 </html>
