@@ -1,1 +1,7 @@
-run 256 Wed Dec  9 11:24:16 UTC 2026
+run 257 Wed Dec  9 11:25:20 UTC 2026
+e: file:///home/runner/work/tajriba-app/tajriba-app/app/src/main/java/com/mohmed/chat/Notifier.kt:100:49 Unresolved reference 'CATEGORY_OTHER'.
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin'.
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileReleaseKotlin'.
+Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilation error. See log for more details
