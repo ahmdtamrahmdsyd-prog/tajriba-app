@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="227">
+    <meta name="app-v" content="228">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -1043,8 +1043,8 @@ window.__nativeReady = function () {
                 if (mem[p]) { delete mem[p]; localStorage.setItem('chat_av_v1', JSON.stringify(mem)); }
             } catch (e) {}
             try { if (window.CHAT_ROWS) delete window.CHAT_ROWS[p]; } catch (e) {}
-            // نشيل كمان صف الحساب المحذوف من قايمة صاحبه، لو القواعد سمحت (قايمته هو)
-            try { if (currentUser) db.ref('chat_user_lists/' + currentUser + '/' + p).remove(); } catch (e) {}
+            // 228: ممنوع نمسح صف من قاعدة البيانات من مسار الرسم — الصفوف ملك المستخدم
+            try { console.warn('dropDeadRow: hidden only, no delete', p); } catch (e) {}
         }
 
         function loadProfile(peer) {
@@ -1083,7 +1083,10 @@ window.__nativeReady = function () {
                 FS.collection('usernames').doc(key).get().then(function (u) {
                     // الحساب اتحذف من لوحة الإدارة؟ صفه ميفضلش معلق في القايمة
                     if (!u.exists) {
-                        try { dropDeadRow(pk); } catch (e) {}
+                        // 228: قراءة واحدة مش دليل — نتأكد من chat_users كمان قبل ما نخفي أي صف
+                        FS.collection('chat_users').doc(pk).get().then(function (cu) {
+                            if (!cu.exists) { try { dropDeadRow(pk); } catch (e) {} }
+                        }).catch(function () {});
                         return null;
                     }
                     var uid = ((u.data() || {}).uid || '');
@@ -5291,7 +5294,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v227</div>
+<div id="build-tag" class="boot-tag">v228</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
