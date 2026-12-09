@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="195">
+    <meta name="app-v" content="200">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -318,6 +318,16 @@
     </style>
 </head>
 <body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start"><script>window.__bootShownAt = Date.now();
+/* جسر الطبقة الأصلية: أي مسار بيشيل شاشة الويب لازم يبلّغ pageReady كمان، مرة واحدة بس */
+window.__nativeReady = function () {
+  try {
+    if (window.__nativeReadyDone) return;
+    if (window.NativeChat && typeof window.NativeChat.pageReady === "function") {
+      window.__nativeReadyDone = true;
+      window.NativeChat.pageReady();
+    }
+  } catch (e) {}
+};
 (function () {
   var t0 = window.__bootShownAt;
   setTimeout(function () {
@@ -325,6 +335,7 @@
       if (window.__hideBoot) { window.__hideBoot(); return; }
       var b = document.getElementById("boot-splash");
       if (b) { b.style.display = "none"; }
+      window.__nativeReady();
     } catch (e) {}
   }, Math.max(0, 4000 - (Date.now() - t0)));
 })();</script>
@@ -1257,12 +1268,14 @@
         (function bootWatchdog() {
             function hide(tag) {
                 try { if (window.__hideBoot) window.__hideBoot(); } catch (e) {}
+                try { if (window.__nativeReady) window.__nativeReady(); } catch (e) {}
                 try { window.__bootWatchdog = tag; } catch (e) {}
             }
             setTimeout(function () { hide('5s'); bootStallCard(); }, 5000);
             setTimeout(function () { hide('9s'); bootStallCard(); }, 9000);
         })();
         function bootStallCard() {
+            try { if (window.__nativeReady) window.__nativeReady(); } catch (e) {}
             try {
                 if (window.__bootReadyDone) return;
                 var box = document.getElementById('chats-list');
@@ -1338,6 +1351,7 @@
             } catch (e) { lift(); }
         };
         window.__hideBoot = function () {
+            try { if (window.__nativeReady) window.__nativeReady(); } catch (e) {}
             try {
                 var b = document.getElementById('boot-splash');
                 if (!b || bootGone) return;
@@ -3892,6 +3906,7 @@
                     applyChatList(window.__chatSnapList);
                 });
             } catch (e) {
+                try { if (window.__nativeReady) window.__nativeReady(); } catch (_) {}
                 try { if (window.__bootWhenPaintReady) window.__bootWhenPaintReady(); } catch (_) {}
                 try { bootStallCard(); } catch (_) {}
             }
@@ -4916,7 +4931,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v199</div>
+<div id="build-tag">v200</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
