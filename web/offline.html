@@ -3,7 +3,7 @@
 <head>
 <script>(function(){try{var h=document.documentElement;var u=localStorage.getItem('chat_app_user');h.className=(h.className?h.className+' ':'')+'auth-unknown '+(u?'auth-stored':'no-session');}catch(e){}})();</script>
     <meta charset="UTF-8">
-    <meta name="app-v" content="237">
+    <meta name="app-v" content="238">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -5306,7 +5306,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v237</div>
+<div id="build-tag" class="boot-tag">v238</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -6232,5 +6232,48 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
 })();
 </script>
 
+<script id="link-purple">
+(function(){
+  var STYLE='color:#a78bfa;text-decoration:underline;word-break:break-all';
+  var RE=/(https?:\/\/[^\s<>"']+)/g;
+  function linkify(root){
+    var walker=document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes=[];
+    while(walker.nextNode()){ nodes.push(walker.currentNode); }
+    for(var k=0;k<nodes.length;k++){
+      var n=nodes[k];
+      if(!n.nodeValue || n.nodeValue.indexOf('http')<0) continue;
+      var p=n.parentNode;
+      if(!p || p.nodeName==='A') continue;
+      if(p.closest && p.closest('a')) continue;
+      RE.lastIndex=0;
+      if(!RE.test(n.nodeValue)) continue;
+      RE.lastIndex=0;
+      var parts=n.nodeValue.split(RE);
+      var frag=document.createDocumentFragment();
+      for(var i=0;i<parts.length;i++){
+        if(i%2===1){
+          var a=document.createElement('a');
+          a.setAttribute('href', parts[i]);
+          a.style.cssText=STYLE;
+          a.textContent=parts[i];
+          (function(u){ a.addEventListener('click', function(e){ e.preventDefault(); try{ location.href=u; }catch(err){} }); })(parts[i]);
+          frag.appendChild(a);
+        } else if(parts[i]){
+          frag.appendChild(document.createTextNode(parts[i]));
+        }
+      }
+      p.replaceChild(frag, n);
+    }
+  }
+  function boot(){
+    var box=document.getElementById('chat-messages');
+    if(!box){ setTimeout(boot,700); return; }
+    try { linkify(box); } catch(e) {}
+    try { new MutationObserver(function(){ try { linkify(box); } catch(e) {} }).observe(box,{childList:true,subtree:true}); } catch(e) {}
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
 </body>
 </html>
