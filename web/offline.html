@@ -3,7 +3,7 @@
 <head>
 <script>(function(){try{var h=document.documentElement;var u=localStorage.getItem('chat_app_user');h.className=(h.className?h.className+' ':'')+'auth-unknown '+(u?'auth-stored':'no-session');}catch(e){}})();</script>
     <meta charset="UTF-8">
-    <meta name="app-v" content="236">
+    <meta name="app-v" content="237">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -1221,6 +1221,7 @@ window.__nativeReady = function () {
                     }
                 }
             }
+            if (d.verified !== undefined && window.verifyStore) { try { window.verifyStore(d.peer, d.verified === true); } catch(e) {} }
             if (d.verified !== undefined && verEl && verEl.getAttribute('data-v') !== String(d.verified === true)) {
                 verEl.setAttribute('data-v', String(d.verified === true));
                 verEl.innerHTML = d.verified === true ? (window.getVerifyBadgeHTML ? window.getVerifyBadgeHTML() : BADGE) : '';
@@ -3090,9 +3091,15 @@ window.__nativeReady = function () {
         }
                 let _chatToken = 0;
         let _chatSetupPeer = null;
+        // شارة التوثيق: حالة مخزّنة على الجهاز تترسم فوراً، والإزالة بتغلب فوراً
+        window.__vc = (function(){ try { return JSON.parse(localStorage.getItem('verify_cache_v1')||'{}') || {}; } catch(e){ return {}; } })();
+        window.verifyCached = function(peer){ try { return window.__vc[canonPeer(peer)] === true; } catch(e){ return false; } };
+        window.verifyStore = function(peer, val){ try { var k = canonPeer(peer); if (val === true) window.__vc[k] = true; else delete window.__vc[k]; localStorage.setItem('verify_cache_v1', JSON.stringify(window.__vc)); } catch(e){} };
+        window.paintPeerVerified = function(peer, val){ try { var el = document.getElementById('chat-peer-verify-badge'); if (!el) return; var on = val === true; if (el.getAttribute('data-v') === String(on)) return; el.setAttribute('data-v', String(on)); if (on) { el.innerHTML = (window.getVerifyBadgeHTML ? window.getVerifyBadgeHTML() : ''); el.classList.remove('hidden'); } else { el.innerHTML = ''; el.classList.add('hidden'); } } catch(e){} };
         function setupChat(peer) {
             try { window.__activePeer = peer; } catch (e) {}
             document.getElementById('chat-peer-name').textContent = (window.nameOf ? window.nameOf(peer) : String(peer || '').replace(/^@/, ''));
+            try { if (window.paintPeerVerified) window.paintPeerVerified(peer, window.verifyCached ? window.verifyCached(peer) : false); } catch(e) {}
             const chatId = getChatId(currentUser, peer);
             // لو نفس المحادثة مفتوحة، المستمعين شغالين خلاص — مفيش داعي نكررهم (ده كان بيخلي الرسائل تترسم كذا مرة)
             if (_chatSetupPeer === peer) return;
@@ -3129,12 +3136,7 @@ window.__nativeReady = function () {
                 const statusEl = document.getElementById('chat-peer-status');
                 const badgeEl = document.getElementById('chat-peer-verify-badge');
 
-                if (data.verified === true) {
-                    badgeEl.innerHTML = getVerifyBadgeHTML();
-                    badgeEl.classList.remove('hidden');
-                } else {
-                    badgeEl.classList.add('hidden');
-                }
+                try { window.verifyStore(peer, data.verified === true); window.paintPeerVerified(peer, data.verified === true); } catch(e) {}
 
                 window.__peerPresence = window.__peerPresence || {};
                 window.__peerPresence[peer] = data;
@@ -5304,7 +5306,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v236</div>
+<div id="build-tag" class="boot-tag">v237</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
