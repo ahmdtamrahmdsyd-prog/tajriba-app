@@ -825,10 +825,10 @@ window.__nativeReady = function () {
             <div id="sv-upload" class="sv-upload hidden">
                 <i class="fa-solid fa-cloud-arrow-up" style="font-size:34px;color:#a78bfa"></i>
                 <p style="font-size:12px;color:#cbd5e1;max-width:250px;line-height:1.7">اختر صورة لنشرها كحالة تظهر لأصدقائك في المحادثات لمدة 24 ساعة</p>
-                <label class="neon-btn" style="padding:12px 22px;border-radius:16px;font-size:12px;font-weight:800;color:#fff;cursor:pointer">
+                <label for="story-file-input" class="neon-btn" style="padding:12px 22px;border-radius:16px;font-size:12px;font-weight:800;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center">
                     اختيار صورة
-                    <input type="file" accept="image/*" onchange="handleStoryFileSelect(event)" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden;border:0;padding:0;margin:0;pointer-events:none" aria-hidden="true" tabindex="-1">
                 </label>
+                <input type="file" id="story-file-input" accept="image/*" onchange="handleStoryFileSelect(event)" class="hidden">
                 <img id="story-img-display" class="hidden" style="max-height:44vh;border-radius:18px;object-fit:contain">
                 <button id="publish-story-btn" onclick="publishSelectedStory()" class="hidden neon-btn" style="padding:12px 22px;border-radius:16px;font-size:12px;font-weight:800;color:#fff;cursor:pointer">نشر الحالة الآن</button>
             </div>
@@ -5313,7 +5313,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v245</div>
+<div id="build-tag" class="boot-tag">v246</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -6428,15 +6428,5 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
 })();
 </script>
-<style id="app-scroll-lock">
-html{height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
-body{height:100vh!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;overflow:hidden!important;overscroll-behavior:none!important;box-sizing:border-box!important;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-body>main{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important}
-body>main>.searchwrap{position:sticky!important;top:0!important;z-index:15!important;background:#030712!important}
-#stories-strip{flex:0 0 auto!important}
-#chat-room-screen{height:100vh!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
-#chat-messages-container{min-height:0!important;overflow:hidden!important}
-#chat-messages{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
-</style>
 </body>
 </html>
