@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="232">
+    <meta name="app-v" content="233">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -3074,6 +3074,12 @@ window.__nativeReady = function () {
                 const c = localStorage.getItem('msgs_cache_' + getChatId(currentUser, peer));
                 if(c){ document.getElementById('chat-messages').innerHTML = c; }
             }catch(e){}
+            // 233: الخلفية المحفوظة تتطبق فورًا مع أول رسم، وبعد كده تتأكد من السيرفر
+            try{
+                var _tid = getChatId(currentUser, peer);
+                var _tc = localStorage.getItem('theme_cache_' + _tid);
+                if(_tc !== null && _tc !== undefined) applyThemeToUI(JSON.parse(_tc));
+            }catch(e){}
             setupChat(peer);
         }
 
@@ -3093,7 +3099,12 @@ window.__nativeReady = function () {
             const _tok = ++_chatToken;
 
             db.ref(`chat_themes/${chatId}`).on('value', snap => {
-                applyThemeToUI(snap.val());
+                var _tv = snap.val();
+                try{
+                    if(_tv === null || _tv === undefined){ localStorage.removeItem('theme_cache_' + chatId); }
+                    else if(typeof _tv === 'string' && _tv.length < 400000){ localStorage.setItem('theme_cache_' + chatId, JSON.stringify(_tv)); }
+                }catch(e){}
+                applyThemeToUI(_tv);
             });
 
             db.ref(`chat_typing/${chatId}/${peer}`).on('value', snap => {
@@ -5292,7 +5303,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v232</div>
+<div id="build-tag" class="boot-tag">v233</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
