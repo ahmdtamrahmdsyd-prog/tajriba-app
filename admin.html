@@ -615,6 +615,7 @@ $("styleSave").onclick = async () => {
       db.collection('chat_users').doc(CS_PEER).get().then(function(d){
         var v = d.exists ? d.data() : {};
         if ($('csName') && v.csName) $('csName').value = v.csName;
+        if (v.csUser && $('csAdminUser')) $('csAdminUser').value = v.csUser;
         $('csMsg').textContent = v.csAvatar ? 'الصورة الحالية محفوظة' : 'الصورة الافتراضية: شعار دردشة';
       }).catch(function(e){ $('csMsg').textContent = 'تعذر قراءة الإعدادات: ' + (e && e.code || ''); });
     } catch(e) {}
@@ -742,7 +743,7 @@ $("styleSave").onclick = async () => {
     try {
       var au = document.getElementById('csAdminUser');
       if (au) {
-        au.value = localStorage.getItem('cs_admin_user') || CS_RESERVED;
+        au.value = CS_RESERVED;
         au.addEventListener('change', function(){
           var v = au.value.trim().replace(/^@/,'').toLowerCase();
           if (v) { try { localStorage.setItem('cs_admin_user', v); } catch(e){} adminUser = v; renderInbox(); }
