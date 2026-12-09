@@ -41,40 +41,33 @@ html,body{margin:0;height:100%;background:#04060e;color:#cbd5e1;font-family:syst
 <script>
 (function(){
   var APP = 'offline.html?gate=0';
-  // v257: the app URL carries the version, so a new publish changes the URL and the WebView fetches it
-  try {
-    var lv = localStorage.getItem('app_v');
-    if (lv) APP = 'offline.html?gate=0&v=' + lv;
-  } catch (e) {}
+  var VER = '';
+  try { VER = localStorage.getItem('app_v') || ''; } catch (e) {}
+  if (VER) APP = 'offline.html?gate=0&v=' + VER;
+  var __done = false, __waiters = [];
+  function release(){ if (__done) return; __done = true; var w = __waiters; __waiters = []; for (var i = 0; i < w.length; i++) { try { w[i](); } catch (e) {} } }
+  function whenVersioned(cb){ if (__done) { cb(); return; } __waiters.push(cb); }
   try {
     fetch('v.json?cb=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
       if (d && d.v) { var v = String(d.v); try { localStorage.setItem('app_v', v); } catch (e) {} APP = 'offline.html?gate=0&v=' + v; }
-    }).catch(function(){});
-  } catch (e) {}
+    }).catch(function(){}).then(release);
+  } catch (e) { release(); }
+  setTimeout(release, 450);
+
   var stored = false;
   try { stored = !!localStorage.getItem('chat_app_user'); } catch (e) {}
 
-  // No stored session: no opening screen at all, straight to the app's login page.
   if (!stored) {
     try {
       var t = document.querySelector('#sp .sub');
       if (t) { t.textContent = 'سجل دخول أو إنشاء حساب'; t.style.fontSize = '15px'; t.style.color = '#e2e8f0'; t.style.fontWeight = '600'; }
       var f = document.querySelector('#sp .fill');
       if (f) f.style.animationDuration = '3s';
-      var l0 = document.createElement('link');
-      l0.rel = 'preload'; l0.as = 'document'; l0.href = APP;
-      document.head.appendChild(l0);
     } catch (e) {}
-    setTimeout(function(){ try { location.replace(APP); } catch (e) { location.href = APP; } }, 150);
+    whenVersioned(function(){ try { location.replace(APP); } catch (e) { location.href = APP; } });
+    setTimeout(function(){ try { location.replace(APP); } catch (e) { try { location.href = APP; } catch (e2) {} } }, 1400);
     return;
   }
-
-  // Stored session: the splash above is already on screen. Warm the app underneath it.
-  try {
-    var l = document.createElement('link');
-    l.rel = 'preload'; l.as = 'document'; l.href = APP;
-    document.head.appendChild(l);
-  } catch (e) {}
 
   var n = 0, shown = false;
   function go(){
@@ -83,12 +76,13 @@ html,body{margin:0;height:100%;background:#04060e;color:#cbd5e1;font-family:syst
     var url = APP + (n > 1 ? ('&r=' + n + Date.now()) : '');
     try { location.replace(url); } catch (e1) { try { location.href = url; } catch (e2) {} }
   }
-  var t0 = Date.now();
-  setTimeout(go, 150);
+  whenVersioned(go);
+  setTimeout(go, 1400);
   window.addEventListener('error', function(){ go(); });
   window.addEventListener('unhandledrejection', function(){ go(); });
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && Date.now() - t0 > 150) go(); });
-  setTimeout(function(){ shown = true; var f = document.getElementById('fb'); if (f) f.style.display = 'flex'; }, 5000);
+  var t0 = Date.now();
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && Date.now() - t0 > 600) go(); });
+  setTimeout(function(){ shown = true; var fb = document.getElementById('fb'); if (fb) fb.style.display = 'flex'; }, 5000);
 })();
 </script>
 </body>
