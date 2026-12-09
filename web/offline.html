@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="211">
+    <meta name="app-v" content="212">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -3124,7 +3124,22 @@ window.__nativeReady = function () {
                 try { var _st0 = container.scrollTop, _sh0 = container.scrollHeight, _ch0 = container.clientHeight; var _atBottom0 = (_sh0 - _st0 - _ch0) < 40; container.innerHTML = html; if (_atBottom0) { container.scrollTop = container.scrollHeight; } else { container.scrollTop = _st0; } } catch (e) { container.innerHTML = html; }
                 window.__msgKeys = _nowKeys;
                 try { var _ce = document.getElementById('chat-empty'); if (_ce) _ce.classList.toggle('ce-off', _orderedKeys.length > 0); } catch (e) {}
-                container.scrollTop = container.scrollHeight;
+                // 212: ما ننزّلش لتحت غير لو هو أصلاً تحت — لو بيقرأ فوق نسيبه في مكانه (زي واتساب)
+                try {
+                    var _c2 = container;
+                    var _nearB = (_c2.scrollHeight - _c2.scrollTop - _c2.clientHeight) < 80;
+                    if (_nearB) { _c2.scrollTop = _c2.scrollHeight; try { window.__showJumpBtn(false); } catch (e) {} }
+                    else { try { window.__showJumpBtn(true); } catch (e) {} }
+                    if (!_c2.__jlBound) {
+                        _c2.__jlBound = true;
+                        _c2.addEventListener('scroll', function () {
+                            try {
+                                var near = (_c2.scrollHeight - _c2.scrollTop - _c2.clientHeight) < 80;
+                                if (near) window.__showJumpBtn(false);
+                            } catch (e) {}
+                        });
+                    }
+                } catch (e) {}
                 // تعليم المقروء بعد الرسم — عشان أي كتابة تفشل ما توقفش عرض الرسائل
                 // وبنسجّل وقت القراءة على الجهاز كمان، عشان العدّاد ما يفضلش عالق لو الكتابة على السيرفر اترفضت
                 markChatRead(chatId, activePeer || '');
@@ -3501,6 +3516,30 @@ window.__nativeReady = function () {
                 box.scrollTop = box.scrollHeight;
             } catch (e) {}
         }
+        // 212: زرار "أحدث الرسائل" بيظهر بس لما يكون قاعد فوق يقرأ
+        window.__showJumpBtn = function (on) {
+            try {
+                var room = document.getElementById('chat-room-screen');
+                var b = document.getElementById('jump-latest');
+                if (!b) {
+                    b = document.createElement('button');
+                    b.id = 'jump-latest';
+                    b.type = 'button';
+                    b.innerHTML = '<i class="fa-solid fa-arrow-down"></i><span>أحدث الرسائل</span>';
+                    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;display:none;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;border:1px solid rgba(148,163,184,.35);background:rgba(15,23,42,.94);color:#e2e8f0;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.5)';
+                    b.onclick = function () {
+                        try {
+                            var c = document.getElementById('chat-messages-container');
+                            if (c) c.scrollTop = c.scrollHeight;
+                        } catch (e) {}
+                        b.style.display = 'none';
+                    };
+                    document.body.appendChild(b);
+                }
+                var visible = !!(room && !room.classList.contains('hidden'));
+                b.style.display = (on && visible) ? 'inline-flex' : 'none';
+            } catch (e) {}
+        };
         function callLog(peer, dir, status, duration) {
             try {
                 // 210: المفتاح من الطرفين الحقيقيين للمكالمة (المتصل والمتصل بيه) مش من activePeer
@@ -5055,7 +5094,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v211</div>
+<div id="build-tag">v212</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
