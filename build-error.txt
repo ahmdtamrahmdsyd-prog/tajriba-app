@@ -1,1 +1,8 @@
-run 209 Wed Dec  9 05:48:31 UTC 2026
+run 230 Wed Dec  9 07:58:52 UTC 2026
+* What went wrong:
+Execution failed for task ':app:processReleaseResources'.
+     ERROR: /home/runner/work/tajriba-app/tajriba-app/app/src/main/AndroidManifest.xml:51:89-130:545: AAPT: error: resource drawable/icon_a4 (aka com.mohmed.chat:drawable/icon_a4) not found.
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:processReleaseResources'.
+Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing com.android.build.gradle.internal.res.LinkApplicationAndroidResourcesTask$TaskAction
+Caused by: com.android.builder.internal.aapt.v2.Aapt2Exception: Android resource linking failed
+ERROR: /home/runner/work/tajriba-app/tajriba-app/app/src/main/AndroidManifest.xml:51:89-130:545: AAPT: error: resource drawable/icon_a4 (aka com.mohmed.chat:drawable/icon_a4) not found.
