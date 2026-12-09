@@ -37,19 +37,19 @@ html,body{margin:0;height:100%;background:#04060e;color:#cbd5e1;font-family:syst
   </div>
   <div class="bar"><div class="fill"></div></div>
 </div>
-<div id="fb"><div style="font-size:14px;opacity:.85">التطبيق ما فتحش لوحده</div><a href="offline.html?gate=0">افتح التطبيق</a></div>
+<div id="fb"><div style="font-size:14px;opacity:.85">التطبيق ما فتحش لوحده</div><a href="web/web/offline.html?gate=0">افتح التطبيق</a></div>
 <script>
 (function(){
-  var APP = 'offline.html?gate=0';
+  var APP = 'web/web/offline.html?gate=0';
   var VER = '';
   try { VER = localStorage.getItem('app_v') || ''; } catch (e) {}
-  if (VER) APP = 'offline.html?gate=0&v=' + VER;
+  if (VER) APP = 'web/web/offline.html?gate=0&v=' + VER;
   var __done = false, __waiters = [];
   function release(){ if (__done) return; __done = true; var w = __waiters; __waiters = []; for (var i = 0; i < w.length; i++) { try { w[i](); } catch (e) {} } }
   function whenVersioned(cb){ if (__done) { cb(); return; } __waiters.push(cb); }
   try {
     fetch('v.json?cb=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
-      if (d && d.v) { var v = String(d.v); try { localStorage.setItem('app_v', v); } catch (e) {} APP = 'offline.html?gate=0&v=' + v; }
+      if (d && d.v) { var v = String(d.v); try { localStorage.setItem('app_v', v); } catch (e) {} APP = 'web/web/offline.html?gate=0&v=' + v; }
     }).catch(function(){}).then(release);
   } catch (e) { release(); }
   setTimeout(release, 450);
