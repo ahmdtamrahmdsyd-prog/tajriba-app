@@ -7674,8 +7674,8 @@ function vcCsGuard() {
     var cs = isCsPeer(activePeer);
     var bv = document.getElementById('cr-call-voice-btn');
     var bf = document.getElementById('cr-call-video-btn');
-    if (bv) { if (cs) bv.classList.add('hidden'); else bv.classList.remove('hidden'); }
-    if (bf) { if (cs) bf.classList.add('hidden'); else bf.classList.remove('hidden'); }
+    if (bv) { if (cs) { bv.classList.add('hidden'); bv.style.display = 'none'; } else { bv.classList.remove('hidden'); bv.style.display = ''; } }
+    if (bf) { if (cs) { bf.classList.add('hidden'); bf.style.display = 'none'; } else { bf.classList.remove('hidden'); bf.style.display = ''; } }
 }
 (function () {
     try {
