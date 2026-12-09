@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="220">
+    <meta name="app-v" content="221">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -5268,7 +5268,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v220</div>
+<div id="build-tag" class="boot-tag">v221</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -6021,8 +6021,13 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
 </div>
 <script>
 (function () {
+  // 221: الحساب الحقيقي محفوظ في المتغير العام currentUser (let في أول سكربت)، وwindow.currentUser فاضي
+  function annUser() {
+    try { if (typeof currentUser === 'string' && currentUser) return currentUser; } catch (e) {}
+    return String(window.currentUser || '');
+  }
   function isAnnouncer() {
-    try { return String(window.currentUser || '').toLowerCase() === '@admin'; } catch (e) { return false; }
+    try { return annUser().toLowerCase() === '@admin'; } catch (e) { return false; }
   }
   window.__annSync = function () {
     try {
@@ -6041,7 +6046,7 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
     var b = String(body || '').trim().slice(0, 300);
     if (!t || !b) return null;
     // كل القيم نصوص: قاعدة بيانات FCM ما بتقبلش أرقام في الـ data payload
-    return { type: 'announce', title: String(t), body: String(b), sentAt: String(Date.now()), from: String(window.currentUser || '') };
+    return { type: 'announce', title: String(t), body: String(b), sentAt: String(Date.now()), from: String(annUser()) };
   };
   window.annSend = async function () {
     var st = document.getElementById('ann-status');
