@@ -61,7 +61,6 @@
     <div class="flex flex-wrap gap-2">
       <button class="tabbtn on" data-tab="users">الحسابات</button>
       <button class="tabbtn" data-tab="notice">الإعلان والتحديث</button>
-      <button class="tabbtn" data-tab="announce">إعلان لكل المستخدمين</button>
       <button class="tabbtn" data-tab="ui">واجهة التطبيق</button>
       <button class="tabbtn" data-tab="sections">الأقسام</button>
       <button class="tabbtn" data-tab="toolbar">أزرار الشات</button>
@@ -93,17 +92,6 @@
       <div><label>لينك تحميل الـ APK</label><input id="cfgApk"></div>
       <button id="noticeSave" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">حفظ</button>
       <div id="noticeMsg" class="text-[11px] font-bold text-emerald-400"></div>
-    </section>
-
-
-    <!-- إعلان لكل المستخدمين (إشعار) -->
-    <section data-panel="announce" class="cyber-glass p-5 rounded-[2rem] space-y-3 hidden">
-      <h2 class="text-sm font-black text-white"><i class="fa-solid fa-bell text-blue-400"></i> إعلان لكل المستخدمين</h2>
-      <div><label>عنوان الإعلان (٦٠ حرف)</label><input id="annTitle" maxlength="60"></div>
-      <div><label>نص الإعلان (٣٠٠ حرف)</label><textarea id="annBody" rows="4" maxlength="300"></textarea></div>
-      <button id="annSend" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">إرسال لكل الأجهزة</button>
-      <div id="annMsg" class="text-[11px] font-bold text-emerald-400"></div>
-      <p class="text-[11px] text-slate-400">بيوصل كإشعار في شريط الإشعارات على كل جهاز مسجّل، وكمان بيتحفظ في مجموعة announcements.</p>
     </section>
 
     <!-- واجهة التطبيق -->
@@ -396,46 +384,6 @@ function renderNotice(){
   $("cfgVersion").value = CFG.latestVersionCode || 1;
   $("cfgApk").value = CFG.apkUrl || "https://github.com/ahmdtamrahmdsyd-prog/tajriba-app/releases/latest/download/tajriba.apk";
 }
-
-// ---- إعلان لكل المستخدمين: نفس الشكل والريلاي بتاع التطبيق، كل القيم نصوص ----
-const PUSH_RELAY = "https://mado-mail-api.vercel.app/api/push";
-function annPush(body){
-  return auth.currentUser.getIdToken().then(t => fetch(PUSH_RELAY, {
-    method: "POST",
-    headers: {"Content-Type": "application/json", "Authorization": "Bearer " + t},
-    body: JSON.stringify(body)
-  })).then(r => { if(!r.ok) throw new Error("relay " + r.status); });
-}
-function annBuildPayload(title, body){
-  const t = String(title||"").trim().slice(0,60), b = String(body||"").trim().slice(0,300);
-  if(!t || !b) return null;
-  return {type:"announce", title:String(t), body:String(b), sentAt:String(Date.now()), from:"admin"};
-}
-window.annBuildPayload = annBuildPayload;
-$("annSend").onclick = async () => {
-  const payload = annBuildPayload($("annTitle").value, $("annBody").value);
-  const msg = $("annMsg"); msg.style.color = "#6ee7b7";
-  if(!payload){ msg.style.color = "#fca5a5"; msg.textContent = "اكتب عنوان ونص الإعلان"; return; }
-  $("annSend").disabled = true; msg.textContent = "جاري الإرسال...";
-  let pushed = 0, failed = 0, broadcast = false;
-  try{ await db.collection("announcements").add({title:payload.title, body:payload.body, sentAt:payload.sentAt, from:payload.from}); }catch(e){}
-  try{
-    const snap = await db.collection("tokens").get();
-    const jobs = [];
-    snap.forEach(d => { const tok = (d.data()||{}).token; if(!tok) return;
-      jobs.push(annPush(Object.assign({}, payload, {targetToken: tok})).then(()=>{pushed++;}).catch(()=>{failed++;})); });
-    if(jobs.length) await Promise.all(jobs);
-    else { broadcast = true; await annPush(Object.assign({}, payload, {broadcast:true})); }
-  }catch(e){
-    broadcast = true;
-    try{ await annPush(Object.assign({}, payload, {broadcast:true})); }catch(e2){ failed++; }
-  }
-  $("annSend").disabled = false;
-  if(broadcast && !failed){ msg.textContent = "اتبعت كبث عام"; toast("الإعلان اتبعت"); $("annTitle").value = ""; $("annBody").value = ""; }
-  else if(broadcast){ msg.style.color = "#fca5a5"; msg.textContent = "فشل الإرسال"; toast("فشل الإرسال", false); }
-  else { msg.textContent = "اتبعت لـ " + pushed + " جهاز" + (failed ? " — فشل " + failed : ""); toast("الإعلان اتبعت"); if(pushed){ $("annTitle").value = ""; $("annBody").value = ""; } }
-};
-
 $("noticeSave").onclick = async () => {
   try{
     await db.collection("config").doc("app").set({
