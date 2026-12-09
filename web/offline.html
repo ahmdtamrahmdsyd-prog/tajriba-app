@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="225">
+    <meta name="app-v" content="226">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -5288,7 +5288,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v225</div>
+<div id="build-tag" class="boot-tag">v226</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -6008,7 +6008,7 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
     }
     if (sub) sub.textContent = avail
       ? 'يفتح التطبيق ببصمتك بدل ما تكتب كلمة السر'
-      : 'قفل البصمة محتاج تحديث التطبيق';
+      : (bridge() ? 'سجّل بصمة على الجهاز الأول' : 'قفل البصمة محتاج تحديث التطبيق');
   }
   window.paintSettingsLock = paintLock;
   window.onAppLockResult = function (ok) {
@@ -6020,7 +6020,7 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
     var b = bridge();
     if (!lockAvailable()) {
       if (el) el.checked = false;
-      msg('st-fp-msg', 'قفل البصمة محتاج تحديث التطبيق', false);
+      msg('st-fp-msg', bridge() ? 'سجّل بصمة على الجهاز الأول' : 'قفل البصمة محتاج تحديث التطبيق', false);
       return;
     }
     try {
