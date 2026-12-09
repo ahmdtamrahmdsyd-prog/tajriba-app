@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="215">
+    <meta name="app-v" content="216">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -333,7 +333,8 @@
 </style>
 <style id="hidden-fix">.hdr-av>.hidden,.chat-avatar>.hidden,.cr-av>.hidden,.pv-av>.hidden,.sv-avatar>.hidden,.sv-row-av>.hidden,.call-avatar>.hidden,.chat-avwrap>.hidden,.hdr-av>img.hidden,.cr-av>img.hidden,.sv-row-av>img.hidden,.chat-avatar>img.hidden{display:none!important}</style>
 </head>
-<body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start"><script>window.__bootShownAt = Date.now();
+<body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start"><div id="prep-splash"><div class="ps-spin"></div><div class="ps-txt">جار تجهيز المحادثات...</div></div><script>window.__bootShownAt = Date.now();
+setTimeout(function(){ try { var _p = document.getElementById("prep-splash"); if (_p) _p.style.display = "none"; } catch (e) {} }, 8000);
 try { document.documentElement.classList.add("auth-unknown"); } catch (e) {}
 /* جسر الطبقة الأصلية: أي مسار بيشيل شاشة الويب لازم يبلّغ pageReady كمان، مرة واحدة بس */
 window.__nativeReady = function () {
@@ -416,7 +417,7 @@ window.__nativeReady = function () {
             <div class="sp-bar"><div class="sp-fill"></div></div>
         </div>
     </div>
-    <style id="auth-gate-css">html.auth-unknown #auth-screen,html.auth-stored #auth-screen{display:none!important}html.auth-stored #main-chat-app{display:flex!important}</style>
+    <style id="auth-gate-css">html.auth-unknown #auth-screen{display:none!important}#prep-splash{position:fixed;inset:0;z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#04060e;color:#cbd5e1}#prep-splash .ps-spin{width:34px;height:34px;border-radius:999px;border:3px solid rgba(148,163,184,.25);border-top-color:#8b5cf6;animation:psSpin .8s linear infinite}#prep-splash .ps-txt{font-size:13px;font-weight:700;color:#94a3b8}@keyframes psSpin{to{transform:rotate(360deg)}}</style>
 <style id="auth-pro">
 #auth-screen{background:radial-gradient(1100px 700px at 50% -12%,rgba(124,58,237,.20),transparent 62%),radial-gradient(900px 620px at 88% 112%,rgba(56,189,248,.09),transparent 58%),#05070f}
 #auth-screen .ap-wrap{min-height:100%;width:100%;display:flex;align-items:center;justify-content:center;padding:26px 18px}
@@ -487,7 +488,6 @@ window.__nativeReady = function () {
         </div>
         <script>try{if(window.BOOT_ICON_DATA){var _al=document.getElementById('auth-logo');if(_al)_al.src=BOOT_ICON_DATA;}}catch(e){}</script>
     </div>
-    <script>try{ if(localStorage.getItem("chat_app_user")) document.documentElement.classList.add("auth-stored"); }catch(e){}</script>
     <!-- واجهة التطبيق الرئيسية -->
     <div id="main-chat-app" class="hidden flex-1 flex flex-col w-full max-w-lg bg-[#030712] min-h-screen relative pb-24 border-x border-slate-900 shadow-2xl mx-auto">
         <header class="hdr hdr2">
@@ -1940,6 +1940,7 @@ window.__nativeReady = function () {
 
         /* التنقل بين الشاشات جوه الصفحة نفسها — من غير أي reload (الـreload في التطبيق كان بيروح لصفحة 404) */
         function showApp() {
+            try { var _ps = document.getElementById('prep-splash'); if (_ps) _ps.style.display = 'none'; } catch (e) {}
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('main-chat-app').classList.remove('hidden');
             try { if (window.__splash) window.__splash(1, 40); } catch (e) {}
@@ -1974,6 +1975,7 @@ window.__nativeReady = function () {
             }
         }
         function showAuth() {
+            try { var _ps = document.getElementById('prep-splash'); if (_ps) _ps.style.display = 'none'; } catch (e) {}
             try { if (window.__closeAllLayers) window.__closeAllLayers(); } catch (e) {}
             try { var _al = document.getElementById('auth-logo'); if (_al && !_al.getAttribute('src') && window.BOOT_ICON_DATA) _al.src = BOOT_ICON_DATA; } catch (e) {}
             document.getElementById('main-chat-app').classList.add('hidden');
@@ -5132,7 +5134,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v215</div>
+<div id="build-tag">v216</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
