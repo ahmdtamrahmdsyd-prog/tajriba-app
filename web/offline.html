@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="224">
+    <meta name="app-v" content="225">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -2169,6 +2169,7 @@ window.__nativeReady = function () {
                 headerInitial.textContent = firstChar; headerInitial.classList.remove('hidden'); headerImg.classList.add('hidden');
                 modalInitial.textContent = firstChar; modalInitial.classList.remove('hidden'); modalImg.classList.add('hidden');
             }
+            try { if (window.__syncSettingsAvatar) window.__syncSettingsAvatar(); } catch (e) {}
             // صورة الحساب بتظهر في شاشة البداية أول ما توصل
             try {
                 var _bsi = document.getElementById('boot-splash-icon');
@@ -2176,6 +2177,16 @@ window.__nativeReady = function () {
             } catch (e) {}
         }
 
+        window.__syncSettingsAvatar = function () {
+            try {
+                var _m = JSON.parse(localStorage.getItem('me_cache_v1') || 'null') || {};
+                var _a = _m.avatar || localStorage.getItem('me_avatar_v1') || '';
+                var _i = document.getElementById('st-av-img'), _n = document.getElementById('st-av-initial');
+                if (!_i) return;
+                if (_a) { _i.src = _a; _i.classList.remove('hidden'); if (_n) _n.classList.add('hidden'); }
+                else { _i.classList.add('hidden'); if (_n) _n.classList.remove('hidden'); }
+            } catch (e) {}
+        };
         window.previewAvatar = function(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -2774,8 +2785,8 @@ window.__nativeReady = function () {
                     const imgDisplay = document.getElementById('story-img-display');
                     imgDisplay.src = selectedStoryFile;
                     imgDisplay.classList.remove('hidden');
-                    document.getElementById('story-upload-controls').classList.add('hidden');
-                    document.getElementById('publish-story-btn').classList.remove('hidden');
+                    try { var _suc = document.getElementById('story-upload-controls'); if (_suc) _suc.classList.add('hidden'); } catch (e) {}
+                    try { var _pb = document.getElementById('publish-story-btn'); if (_pb) _pb.classList.remove('hidden'); } catch (e) {}
                 }
             };
             reader.readAsDataURL(file);
@@ -5277,7 +5288,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v224</div>
+<div id="build-tag" class="boot-tag">v225</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -5812,7 +5823,7 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
       <div class="st-av" id="st-av">
         <span id="st-av-initial">U</span>
         <img id="st-av-img" class="hidden" alt="">
-        <label for="set-avatar" class="st-cam" aria-label="تغيير الصورة"><i class="fa-solid fa-camera"></i></label>
+        <label for="set-avatar" class="st-cam" aria-label="تغيير الصورة"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></label>
       </div>
       <input type="file" id="set-avatar" accept="image/*" onchange="previewAvatar(event)" class="hidden">
       <div class="st-uname" id="st-uname">@</div>
@@ -5881,9 +5892,26 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
     var ini = document.getElementById('st-av-initial');
     if (ini) ini.textContent = (nm.charAt(0) || 'U').toUpperCase();
     try {
-      var av = localStorage.getItem('me_av_v2') || '';
+      var av = '';
+      try {
+        var _mc = JSON.parse(localStorage.getItem('me_cache_v1') || 'null') || {};
+        av = _mc.avatar || localStorage.getItem('me_avatar_v1') || '';
+      } catch (e) { av = ''; }
       var im = document.getElementById('st-av-img');
       if (im && av && av.indexOf('data:') === 0) { im.src = av; im.classList.remove('hidden'); if (ini) ini.classList.add('hidden'); }
+    } catch (e) {}
+    try {
+      if (window.FS && typeof currentUser === 'string' && currentUser) {
+        FS.collection('chat_users').doc(currentUser).get().then(function (d) {
+          var u2 = d.data() || {};
+          var av2 = u2.avatar && String(u2.avatar).trim() ? u2.avatar : '';
+          if (!av2) return;
+          try { localStorage.setItem('me_avatar_v1', av2); } catch (e) {}
+          var im2 = document.getElementById('st-av-img'), in2 = document.getElementById('st-av-initial');
+          if (im2) { im2.src = av2; im2.classList.remove('hidden'); }
+          if (in2) in2.classList.add('hidden');
+        }).catch(function () {});
+      }
     } catch (e) {}
     try {
       var on = localStorage.getItem('bio_lock') === '1';
