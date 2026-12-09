@@ -575,6 +575,9 @@ $("styleSave").onclick = async () => {
   card.style.cssText = 'margin-top:18px';
   card.innerHTML = ''
     + '<h3 style="margin:0 0 10px">خدمة العملاء</h3>'
+    + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">'
+    +   '<input id="csAdminUser" placeholder="اسم حساب خدمة العملاء (مثال: admin)" style="flex:1;padding:9px 11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e2e8f0">'
+    + '</div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
     +   '<input id="csName" placeholder="اسم خدمة العملاء" style="flex:1;min-width:160px;padding:9px 11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e2e8f0">'
     +   '<input id="csAvatarFile" type="file" accept="image/*" style="font-size:12px">'
@@ -595,7 +598,16 @@ $("styleSave").onclick = async () => {
   var current = null;
   var avBuf = '';
 
-  function me(){ return adminUser || (function(){ try { return document.getElementById('lgUser').value.trim().replace(/^@/,'').toLowerCase(); } catch(e){ return null; } })(); }
+  function me(){
+    var v = null;
+    try { var i = document.getElementById('csAdminUser'); if (i && i.value) v = i.value; } catch(e){}
+    if (!v) v = adminUser;
+    if (!v) { try { v = document.getElementById('lgUser').value; } catch(e){} }
+    if (!v) { try { v = localStorage.getItem('cs_admin_user'); } catch(e){} }
+    v = v ? String(v).trim().replace(/^@/,'').toLowerCase() : null;
+    if (v) { adminUser = v; try { localStorage.setItem('cs_admin_user', v); } catch(e){} }
+    return v;
+  }
 
   function loadSettings(){
     try {
@@ -693,6 +705,16 @@ $("styleSave").onclick = async () => {
     if (!panel || document.getElementById('csCard')) { return !!document.getElementById('csCard'); }
     if (panel.classList.contains('hidden')) return false;
     panel.appendChild(card);
+    try {
+      var au = document.getElementById('csAdminUser');
+      if (au) {
+        au.value = localStorage.getItem('cs_admin_user') || '';
+        au.addEventListener('change', function(){
+          var v = au.value.trim().replace(/^@/,'').toLowerCase();
+          if (v) { try { localStorage.setItem('cs_admin_user', v); } catch(e){} adminUser = v; renderInbox(); }
+        });
+      }
+    } catch(e) {}
     loadSettings();
     renderInbox();
     return true;
