@@ -1459,7 +1459,7 @@ window.__nativeReady = function () {
             if (!inApp || !currentUser) return;
             try {
                 // ١) نرجع لقائمة المحادثات: نقفل الشات المفتوح وأي نافذة/شاشة فرعية مفتوحة
-                try { if (activePeer && typeof hideChatRoom === 'function') hideChatRoom(); } catch (e) {}
+                // v256: الرجوع من الخلفية ما يقفلش الشات المفتوح
                 try {
                     Object.keys(__layerKnown || {}).forEach(function (id) {
                         var el = document.getElementById(id);
@@ -1470,9 +1470,10 @@ window.__nativeReady = function () {
                     });
                 } catch (e) {}
                 try {
-                    var cr = document.getElementById('chat-room-screen'); if (cr) cr.classList.add('hidden');
                     var cs = document.getElementById('call-screen'); if (cs) cs.classList.add('hidden');
-                    var ma = document.getElementById('main-chat-app'); if (ma) ma.classList.remove('hidden');
+                    var _cr = document.getElementById('chat-room-screen'); var _ma = document.getElementById('main-chat-app');
+                    if (activePeer) { if (_cr) _cr.classList.remove('hidden'); if (_ma) _ma.classList.add('hidden'); }
+                    else { if (_cr) _cr.classList.add('hidden'); if (_ma) _ma.classList.remove('hidden'); }
                 } catch (e) {}
                 // ٢) مفيش شاشة بداية في الرجوع: التطبيق كان في الخلفية والبيانات موجودة، فبيفتح على طول
                 // (شاشة البداية بتخص الفتحة الباردة بس)
@@ -4760,6 +4761,8 @@ window.__nativeReady = function () {
             try {
                 var box = document.getElementById('chat-messages');
                 if (box) box.innerHTML = '';
+                try { var ca = document.getElementById('cs-auto'); if (ca) ca.remove(); } catch (e) {}
+                try { for (var _i = localStorage.length - 1; _i >= 0; _i--) { var _k = localStorage.key(_i); if (_k && _k.indexOf('cs_auto_') === 0) localStorage.removeItem(_k); } } catch (e) {}
                 window.__msgKeys = {};
                 var ce = document.getElementById('chat-empty');
                 if (ce) ce.classList.remove('ce-off');
@@ -5359,7 +5362,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v255</div>
+<div id="build-tag" class="boot-tag">v256</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
