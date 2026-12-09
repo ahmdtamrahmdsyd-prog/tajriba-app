@@ -2834,6 +2834,7 @@ window.__nativeReady = function () {
 
         function setTypingStatus(status) {
             if (!activePeer) return;
+            try { if (canonPeer(activePeer) === canonPeer(currentUser)) return; } catch (e) {}
             const chatId = getChatId(currentUser, activePeer);
             db.ref(`chat_typing/${chatId}/${currentUser}`).set(status);
         }
@@ -3116,9 +3117,13 @@ window.__nativeReady = function () {
             });
 
             db.ref(`chat_typing/${chatId}/${peer}`).on('value', snap => {
+                if (_tok !== _chatToken) return;
                 const typingState = snap.val();
                 const indicator = document.getElementById('chat-peer-typing-indicator');
                 const label = document.getElementById('typing-text-label');
+                let _selfPeer = false;
+                try { _selfPeer = canonPeer(peer) === canonPeer(currentUser); } catch (e) {}
+                if (_selfPeer) { try { indicator.classList.add('hidden'); } catch(e) {} return; }
 
                 if (typingState === 'text') {
                     label.textContent = 'يكتب الآن';
@@ -5306,7 +5311,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v241</div>
+<div id="build-tag" class="boot-tag">v242</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -6234,7 +6239,7 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
 
 <script id="link-purple">
 (function(){
-  var STYLE='color:#a78bfa;text-decoration:underline;word-break:break-all';
+  var STYLE='color:#facc15;text-decoration:underline;word-break:break-all';
   var RE=/(https?:\/\/[^\s<>"']+)/g;
   function linkify(root){
     var walker=document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
@@ -6271,6 +6276,7 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
     if(!box){ setTimeout(boot,700); return; }
     try { linkify(box); } catch(e) {}
     try { new MutationObserver(function(){ try { linkify(box); } catch(e) {} }).observe(box,{childList:true,subtree:true}); } catch(e) {}
+    try { setInterval(function(){ try { linkify(box); } catch(e) {} }, 1500); } catch(e) {}
   }
   if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
@@ -6352,6 +6358,72 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
     try { new MutationObserver(function(){ try { scan(); } catch(e) {} }).observe(box,{childList:true,subtree:true}); } catch(e) {}
   }
   if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<script id="compose-preview">
+(function(){
+  var API='https://mado-mail-api.vercel.app/api/preview?url=';
+  function key(u){ return 'lp_' + btoa(unescape(encodeURIComponent(u))).replace(/[^a-zA-Z0-9]/g,'').slice(0,80); }
+  function cacheGet(u){ try { var v=localStorage.getItem(key(u)); return v? JSON.parse(v) : null; } catch(e){ return null; } }
+  function cacheSet(u,d){ try { localStorage.setItem(key(u), JSON.stringify(d)); } catch(e){} }
+  var RE=/https?:\/\/[^\s<>"']+/;
+  var lastUrl='', timer=null, box=null;
+  function ensure(){
+    if (box && document.body.contains(box)) return box;
+    var inp=document.getElementById('chat-msg-input'); if(!inp) return null;
+    var host=inp.parentElement; if(!host || !host.parentNode) return null;
+    box=document.createElement('div');
+    box.id='compose-preview';
+    box.style.cssText='display:none;padding:0 10px 6px;direction:rtl';
+    host.parentNode.insertBefore(box, host);
+    return box;
+  }
+  function render(d){
+    var b=ensure(); if(!b) return;
+    if(!d || !d.img){ b.style.display='none'; b.innerHTML=''; return; }
+    b.innerHTML='';
+    var card=document.createElement('div');
+    card.style.cssText='display:block;width:230px;max-width:100%;box-sizing:border-box;border-radius:12px;overflow:hidden;background:#0b1220;border:1px solid rgba(148,163,184,.22);cursor:pointer;direction:rtl';
+    var img=document.createElement('img');
+    img.src=d.img; img.style.cssText='display:block;width:100%;height:118px;object-fit:cover;background:#111827';
+    img.onerror=function(){ try{ b.style.display='none'; b.innerHTML=''; }catch(e){} };
+    card.appendChild(img);
+    var pad=document.createElement('div');
+    pad.style.cssText='padding:7px 9px 8px';
+    if(d.title){ var t=document.createElement('div'); t.textContent=d.title; t.style.cssText='font-size:12.5px;font-weight:700;color:#e2e8f0;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden'; pad.appendChild(t); }
+    if(d.domain){ var dm=document.createElement('div'); dm.textContent=d.domain; dm.style.cssText='font-size:11px;color:#94a3b8;margin-top:3px;direction:ltr;text-align:right'; pad.appendChild(dm); }
+    card.appendChild(pad);
+    card.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); try{ location.href=lastUrl; }catch(err){} });
+    b.appendChild(card);
+    b.style.display='block';
+  }
+  function check(){
+    var inp=document.getElementById('chat-msg-input'); if(!inp) return;
+    var m=(inp.value||'').match(RE);
+    var url=m?m[0]:'';
+    if(!url){ if(lastUrl){ lastUrl=''; render(null); } return; }
+    if(url===lastUrl) return;
+    lastUrl=url;
+    var c=cacheGet(url);
+    if(c){ render(c.img?c:null); return; }
+    clearTimeout(timer);
+    timer=setTimeout(function(){
+      fetch(API+encodeURIComponent(url)).then(function(r){ return r.json(); }).then(function(d){
+        if(lastUrl!==url) return;
+        var out={img:(d&&d.img)||'',title:(d&&d.title)||'',domain:(d&&d.domain)||''};
+        cacheSet(url,out);
+        render(out.img?out:null);
+      }).catch(function(){});
+    }, 700);
+  }
+  function boot(){
+    var inp=document.getElementById('chat-msg-input');
+    if(!inp){ setTimeout(boot,700); return; }
+    inp.addEventListener('input', check);
+    setInterval(check, 700);
+    check();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
 })();
 </script>
 </body>
