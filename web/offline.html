@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="202">
+    <meta name="app-v" content="203">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -320,6 +320,16 @@
 .chat-avatar,.cr-av,.hdr-av,.pv-av,.sv-avatar,.sv-row-av,.call-avatar,.chat-avwrap{display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden;line-height:1!important;text-align:center!important;flex:0 0 auto}
 .chat-avatar>span,.cr-av>span,.hdr-av>span,.pv-av>span,.sv-avatar>span,.sv-row-av>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;line-height:1;font-size:inherit;margin:0;padding:0}
 .chat-avatar>img,.cr-av>img,.hdr-av>img,.pv-av>img,.sv-avatar>img{width:100%;height:100%;object-fit:cover}
+</style>
+<style id="av-clip-fix">
+.hdr-av,.chat-avatar,.cr-av,.pv-av,.sv-avatar,.sv-row-av,.call-avatar,.chat-avwrap{position:relative!important;overflow:hidden!important}
+.hdr-av>img,.chat-avatar>img,.cr-av>img,.pv-av>img,.sv-avatar>img,.sv-row-av>img,.call-avatar>img,.hdr-av img,.chat-avatar img,.cr-av img,.pv-av img{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;object-fit:cover!important;
+  border-radius:inherit!important;display:block!important;margin:0!important;padding:0!important}
+.hdr-av>span,.chat-avatar>span,.cr-av>span,.pv-av>span,.sv-avatar>span,.sv-row-av>span{
+  position:relative!important;z-index:1;display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;height:100%!important;line-height:1!important;margin:0!important;padding:0!important}
 </style>
 </head>
 <body class="bg-[#030712] text-slate-100 min-h-screen flex flex-col items-center justify-start"><script>window.__bootShownAt = Date.now();
@@ -4973,7 +4983,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v202</div>
+<div id="build-tag">v203</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
