@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="233">
+    <meta name="app-v" content="234">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -5303,7 +5303,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v233</div>
+<div id="build-tag" class="boot-tag">v234</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -6051,6 +6051,183 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
 })();
 </script>
 
+
+<script id="cs-module">
+(function(){
+  if (window.__csInstalled) return; window.__csInstalled = 1;
+  var CS = '@admin';
+  var CS_NAME = 'خدمة العملاء';
+  var CS_AV = 'cs-logo.jpg';
+  window.__CS_PEER = CS;
+  window.__csName = function(){ return CS_NAME; };
+
+  function me(){ try { return currentUser; } catch(e) { return null; } }
+  function cid(m){ try { var a = canonPeer(m), b = canonPeer(CS); return a < b ? a + '_' + b : b + '_' + a; } catch(e) { return ''; } }
+  function isCS(sender){ try { return canonPeer(sender) === canonPeer(CS); } catch(e) { return false; } }
+  function seenKey(){ return 'cs_seen_' + cid(me()); }
+  function autoKey(){ return 'cs_auto_' + cid(me()); }
+
+  var unread = 0;
+
+  var css = document.createElement('style');
+  css.textContent = '#cs-fab{position:fixed;bottom:84px;left:16px;width:54px;height:54px;border-radius:999px;background:#111827;display:flex;align-items:center;justify-content:center;border:2px solid rgba(167,139,250,.65);box-shadow:0 18px 38px -14px rgba(139,92,246,.95);cursor:pointer;z-index:20;overflow:visible}'
+    + '#cs-fab:active{transform:scale(.94)}'
+    + '#cs-fab img{width:46px;height:46px;border-radius:999px;object-fit:cover;display:block}'
+    + '#cs-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Tahoma,sans-serif}'
+    + '#cs-auto{margin:2px 0;display:flex;justify-content:flex-start}'
+    + '#cs-auto .b{max-width:78%;background:rgba(30,41,59,.95);color:#e2e8f0;border:1px solid rgba(148,163,184,.25);border-radius:16px;padding:9px 12px;font-size:12.5px;line-height:1.5;font-family:system-ui,-apple-system,Tahoma,sans-serif}';
+  document.head.appendChild(css);
+
+  var btn = document.createElement('div');
+  btn.id = 'cs-fab';
+  btn.setAttribute('role', 'button');
+  btn.setAttribute('aria-label', 'خدمة العملاء');
+  btn.innerHTML = '<img id="cs-fab-img" alt=""><span id="cs-badge">0</span>';
+  btn.onclick = function(){
+    try { markSeen(); } catch(e) {}
+    try { openChat(CS); } catch(e) {}
+    setTimeout(paintHeader, 400);
+    setTimeout(paintHeader, 1200);
+  };
+
+  function paintBtn(){
+    var img = document.getElementById('cs-fab-img');
+    if (img) img.src = CS_AV;
+    paintBadge();
+  }
+  function paintBadge(){
+    var b = document.getElementById('cs-badge');
+    if (!b) return;
+    if (unread > 0) { b.style.display = 'flex'; b.textContent = unread > 9 ? '9+' : String(unread); }
+    else { b.style.display = 'none'; }
+  }
+  function markSeen(){
+    try { localStorage.setItem(seenKey(), String(Date.now())); } catch(e) {}
+    unread = 0; paintBadge();
+  }
+  window.__csMarkSeen = markSeen;
+
+  function place(){
+    if (document.getElementById('cs-fab')) { paintBtn(); return true; }
+    var f = document.querySelector('.fab2');
+    if (!f || !f.parentNode) return false;
+    f.parentNode.insertBefore(btn, f);
+    paintBtn();
+    return true;
+  }
+
+  function hideRow(){
+    try {
+      var rows = document.querySelectorAll('#chats-list [data-peer]');
+      for (var i = 0; i < rows.length; i++) {
+        var p = rows[i].getAttribute('data-peer');
+        if (p && canonPeer(p) === canonPeer(CS)) rows[i].remove();
+      }
+    } catch(e) {}
+  }
+
+  function ensureAuto(){
+    try {
+      var ts = Number(localStorage.getItem(autoKey()) || 0) || 0;
+      if (!ts) return;
+      var box = document.getElementById('chat-messages');
+      if (!box) return;
+      if (window.__openPeer && canonPeer(window.__openPeer) === canonPeer(CS) && !document.getElementById('cs-auto')) {
+        var d = document.createElement('div');
+        d.id = 'cs-auto';
+        d.innerHTML = '<div class="b">تم إرسال الرسالة إلى خدمة العملاء وسيتم الرد عليك في أسرع وقت</div>';
+        box.appendChild(d);
+        box.scrollTop = box.scrollHeight;
+      }
+    } catch(e) {}
+  }
+
+  var started = null;
+  function startWatch(){
+    var m = me();
+    if (!m) { setTimeout(startWatch, 700); return; }
+    if (started === m) return;
+    started = m;
+    try {
+      db.ref('chat_messages/' + cid(m) + '/msgs').on('value', function(snap){
+        var seen = Number(localStorage.getItem(seenKey()) || 0) || 0;
+        var n = 0, lastMine = 0, v = snap.val() || {};
+        Object.keys(v).forEach(function(k){
+          var msg = v[k] || {};
+          var t = Date.parse(msg.time || 0) || 0;
+          if (isCS(msg.sender)) { if (t > seen) n++; }
+          else if (msg.sender && canonPeer(msg.sender) === canonPeer(m)) { if (t > lastMine) lastMine = t; }
+        });
+        unread = (window.__openPeer && canonPeer(window.__openPeer) === canonPeer(CS)) ? 0 : n;
+        if (!unread) { try { if (window.__openPeer && canonPeer(window.__openPeer) === canonPeer(CS)) localStorage.setItem(seenKey(), String(Date.now())); } catch(e) {} }
+        paintBadge();
+        if (lastMine && lastMine > (Number(localStorage.getItem(autoKey()) || 0) || 0)) {
+          try { localStorage.setItem(autoKey(), String(lastMine)); } catch(e) {}
+          var old = document.getElementById('cs-auto'); if (old) old.remove();
+          ensureAuto();
+        } else { ensureAuto(); }
+      });
+    } catch(e) {}
+  }
+
+  function startProfile(){
+    var m = me();
+    if (!m) { setTimeout(startProfile, 700); return; }
+    try {
+      db.ref('chat_users/' + CS).on('value', function(snap){
+        var d = snap.val() || {};
+        if (d.csName) CS_NAME = String(d.csName).slice(0, 60);
+        if (d.csAvatar) CS_AV = String(d.csAvatar);
+        paintBtn();
+        try {
+          if (window.__openPeer && canonPeer(window.__openPeer) === canonPeer(CS)) {
+            var nm = document.getElementById('chat-peer-name');
+            if (nm) nm.textContent = CS_NAME;
+          }
+        } catch(e) {}
+      });
+    } catch(e) {}
+  }
+
+  function paintHeader(){
+    try {
+      if (!window.__openPeer || canonPeer(window.__openPeer) !== canonPeer(CS)) return;
+      var nm = document.getElementById('chat-peer-name');
+      if (nm && nm.textContent !== CS_NAME) nm.textContent = CS_NAME;
+      var av = document.getElementById('chat-peer-avatar');
+      if (av && CS_AV) {
+        var img = av.querySelector('img');
+        if (!img) {
+          av.innerHTML = '';
+          img = document.createElement('img');
+          img.style.cssText = 'width:100%;height:100%;border-radius:999px;object-fit:cover;display:block';
+          av.appendChild(img);
+        }
+        if (img.getAttribute('src') !== CS_AV) img.setAttribute('src', CS_AV);
+      }
+    } catch(e) {}
+  }
+
+  function boot(){
+    if (!place()) { setTimeout(boot, 400); }
+    hideRow();
+    startWatch();
+    startProfile();
+  }
+
+  try {
+    var mo = new MutationObserver(function(){ hideRow(); ensureAuto(); });
+    var cl = document.getElementById('chats-list');
+    if (cl) mo.observe(cl, { childList: true, subtree: true });
+    var cm = document.getElementById('chat-messages');
+    if (cm) mo.observe(cm, { childList: true, subtree: false });
+  } catch(e) {}
+
+  document.addEventListener('DOMContentLoaded', boot);
+  setTimeout(boot, 300);
+  setInterval(function(){ place(); hideRow(); paintHeader(); }, 1500);
+})();
+</script>
 
 </body>
 </html>
