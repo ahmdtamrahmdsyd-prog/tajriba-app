@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="210">
+    <meta name="app-v" content="211">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -4120,7 +4120,7 @@ window.__nativeReady = function () {
             const container = document.getElementById('chats-list');
             if(!container) return null;
             if ((d && d.deletedAt) || isDeletedRow(peer, d || {})) { const _ex = chatRowEl(peer); if (_ex) _ex.remove(); return null; }
-            if (!d || !d.lastMsg) { const _ex0 = chatRowEl(peer); if (_ex0) _ex0.remove(); return null; }
+            if (d && Object.prototype.hasOwnProperty.call(d, 'lastMsg') && !d.lastMsg) { const _ex0 = chatRowEl(peer); if (_ex0) _ex0.remove(); return null; }
             try { const _bs0 = document.getElementById('boot-stall'); if (_bs0) _bs0.remove(); } catch (e) {}
             let wrap = chatRowEl(peer);
             if(!wrap){
@@ -5055,7 +5055,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v210</div>
+<div id="build-tag">v211</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
