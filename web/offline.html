@@ -2496,8 +2496,8 @@ window.__nativeReady = function () {
             Array.prototype.slice.call(document.querySelectorAll('#chat-messages [data-ms]')).forEach(function (el) {
                 var tk = el.getAttribute('data-tk'); if (tk === 'pending' || tk === 'seen') return;
                 var lvl = window.__rcptLevel(peer, { time: Number(el.getAttribute('data-ms')) });
-                if (lvl >= 2) { el.className = 'fa-solid fa-check-double tk-seen'; el.setAttribute('data-tk', 'seen'); el.style.cssText = 'font-size:11px;color:#53bdeb'; }
-                else if (lvl === 1 && tk !== 'dlv') { el.className = 'fa-solid fa-check-double tk-dlv'; el.setAttribute('data-tk', 'dlv'); el.style.cssText = 'font-size:11px;color:rgba(255,255,255,.8)'; }
+                if (lvl >= 2) { el.className = 'fa-solid fa-check-double tk-seen'; el.setAttribute('data-tk', 'seen'); el.style.cssText = 'font-size:11px;color:#2f9bff'; }
+                else if (lvl === 1 && tk !== 'dlv') { el.className = 'fa-solid fa-check-double tk-dlv'; el.setAttribute('data-tk', 'dlv'); el.style.cssText = 'font-size:11px;color:#cbd5e1'; }
             });
         };
         window.__rcptSentW = {};
@@ -3385,7 +3385,7 @@ window.__nativeReady = function () {
                     if (!isMe && !_seenFlag) { _unseenKeys.push(mKey); }
                     const _lvl = window.__rcptLevel(activePeer, m);
                     const _dlvFlag = (m.delivered === true || m.delivered === 'true' || !!m.deliveredAt || _lvl >= 1);
-                    const ticks = isMe ? (m.__pending ? '<i class="fa-regular fa-clock" data-tk="pending" style="font-size:10px;opacity:.8"></i>' : (_seenFlag || _lvl >= 2) ? '<i class="fa-solid fa-check-double tk-seen" data-tk="seen" style="font-size:11px;color:#53bdeb"></i>' : (_dlvFlag ? '<i class="fa-solid fa-check-double tk-dlv" data-tk="dlv" style="font-size:11px;color:rgba(255,255,255,.8)"></i>' : '<i class="fa-solid fa-check" data-tk="sent" style="font-size:10px;opacity:.75"></i>')) : '';
+                    const ticks = isMe ? (m.__pending ? '<i class="fa-regular fa-clock" data-tk="pending" style="font-size:10px;opacity:.8"></i>' : (_seenFlag || _lvl >= 2) ? '<i class="fa-solid fa-check-double tk-seen" data-tk="seen" style="font-size:11px;color:#2f9bff"></i>' : (_dlvFlag ? '<i class="fa-solid fa-check-double tk-dlv" data-tk="dlv" style="font-size:11px;color:#cbd5e1"></i>' : '<i class="fa-solid fa-check" data-tk="sent" style="font-size:10px;color:#cbd5e1"></i>')) : '';
                     
                     let contentHtml = '';
                     if (m.type === 'image') {
