@@ -3277,7 +3277,8 @@ window.__nativeReady = function () {
                     const isMe = m.sender === currentUser;
                     const _seenFlag = (m.seen === true || m.seen === 'true' || !!m.seenAt || !!m.readAt);
                     if (!isMe && !_seenFlag) { _unseenKeys.push(mKey); }
-                    const ticks = isMe ? (_seenFlag ? '<i class="fa-solid fa-check-double tk-seen" style="font-size:11px;color:#53bdeb"></i>' : '<i class="fa-solid fa-check" style="font-size:10px;opacity:.75"></i>') : '';
+                    const _dlvFlag = (m.delivered === true || m.delivered === 'true' || !!m.deliveredAt);
+                    const ticks = isMe ? (_seenFlag ? '<i class="fa-solid fa-check-double tk-seen" data-tk="seen" style="font-size:11px;color:#53bdeb"></i>' : (_dlvFlag ? '<i class="fa-solid fa-check-double tk-dlv" data-tk="dlv" style="font-size:11px;color:rgba(255,255,255,.8)"></i>' : '<i class="fa-solid fa-check" data-tk="sent" style="font-size:10px;opacity:.75"></i>')) : '';
                     
                     let contentHtml = '';
                     if (m.type === 'image') {
@@ -4720,6 +4721,12 @@ window.__nativeReady = function () {
                 Object.keys(msgs).forEach(k => {
                     const m = msgs[k] || {};
                     if (m.sender === currentUser) return;                                  // رسايلي أنا مش غير مقروءة
+                    try {
+                        // 268: وصلت = جهاز المستقبل أونلاين وشايف الرسالة (حتى لو الشات مش مفتوح). بنكتبها من عند المستقبل نفسه
+                        if (!m.delivered && !m.deliveredAt && !(m.seen === true || m.seen === 'true' || m.seenAt || m.readAt) && navigator.onLine !== false) {
+                            db.ref('chat_messages/' + chatId + '/msgs/' + k).update({ delivered: true, deliveredAt: Date.now() });
+                        }
+                    } catch (e) {}
                     if (m.seen === true || m.seen === 'true' || !!m.seenAt || !!m.readAt) return;   // مقروءة على السيرفر
                     const t = safeTime(m.time);
                     if (t && t <= lastReadAt(chatId)) return;                              // مقروءة على الجهاز
