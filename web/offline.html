@@ -5313,7 +5313,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v244</div>
+<div id="build-tag" class="boot-tag">v245</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -6428,5 +6428,15 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
 })();
 </script>
+<style id="app-scroll-lock">
+html{height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+body{height:100vh!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;overflow:hidden!important;overscroll-behavior:none!important;box-sizing:border-box!important;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+body>main{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important}
+body>main>.searchwrap{position:sticky!important;top:0!important;z-index:15!important;background:#030712!important}
+#stories-strip{flex:0 0 auto!important}
+#chat-room-screen{height:100vh!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
+#chat-messages-container{min-height:0!important;overflow:hidden!important}
+#chat-messages{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+</style>
 </body>
 </html>
