@@ -3186,6 +3186,7 @@ window.__nativeReady = function () {
         window.verifyStore = function(peer, val){ try { var k = canonPeer(peer); if (val === true) window.__vc[k] = true; else delete window.__vc[k]; localStorage.setItem('verify_cache_v1', JSON.stringify(window.__vc)); } catch(e){} };
         window.paintPeerVerified = function(peer, val){ try { var el = document.getElementById('chat-peer-verify-badge'); if (!el) return; var on = val === true; if (el.getAttribute('data-v') === String(on)) return; el.setAttribute('data-v', String(on)); if (on) { el.innerHTML = (window.getVerifyBadgeHTML ? window.getVerifyBadgeHTML() : ''); el.classList.remove('hidden'); } else { el.innerHTML = ''; el.classList.add('hidden'); } } catch(e){} };
         function setupChat(peer) {
+            try { window.__watchPeerVer(peer); } catch (e) {}
             try { window.__activePeer = peer; } catch (e) {}
             document.getElementById('chat-peer-name').textContent = (window.nameOf ? window.nameOf(peer) : String(peer || '').replace(/^@/, ''));
             try { if (window.paintPeerVerified) window.paintPeerVerified(peer, window.verifyCached ? window.verifyCached(peer) : false); } catch(e) {}
@@ -3229,7 +3230,7 @@ window.__nativeReady = function () {
                 const statusEl = document.getElementById('chat-peer-status');
                 const badgeEl = document.getElementById('chat-peer-verify-badge');
 
-                try { var _vv = data.verified === true || /^@?dardasha_cs$/i.test(String(peer)); window.verifyStore(peer, _vv); window.paintPeerVerified(peer, _vv); } catch(e) {}
+                try { var _fv = window.__fsVer && window.__fsVer[canonPeer(peer)]; var _vv = (typeof _fv === 'boolean' ? _fv : data.verified === true) || /^@?dardasha_cs$/i.test(String(peer)); window.verifyStore(peer, _vv); window.paintPeerVerified(peer, _vv); } catch(e) {}
 
                 window.__peerPresence = window.__peerPresence || {};
                 window.__peerPresence[peer] = data;
@@ -4683,13 +4684,32 @@ window.__nativeReady = function () {
             } catch (e) {}
         }
 
+        window.__fsVer = window.__fsVer || {}; window.__fsVerW = window.__fsVerW || {};
+        /* التوثيق من ملف المستخدم نفسه (users/uid.verified): اللي بيكتبه الأدمن، وكل اللي بيشوفوه يتحدثوا لحظيًا */
+        window.__watchPeerVer = function (peer) {
+            try {
+                var k = canonPeer(peer); if (!k || window.__fsVerW[k]) return; window.__fsVerW[k] = 1;
+                var key = String(peer).replace(/^@/, '').toLowerCase();
+                FS.collection('usernames').doc(key).get().then(function (u) {
+                    var uid = (u.exists && ((u.data() || {}).uid || '')) || ''; if (!uid) { delete window.__fsVerW[k]; return; }
+                    FS.collection('users').doc(uid).onSnapshot(function (d) {
+                        var x = d.exists ? (d.data() || {}) : {}; if (typeof x.verified !== 'boolean') return;
+                        window.__fsVer[k] = x.verified;
+                        try { window.verifyStore(peer, x.verified || /^@?dardasha_cs$/i.test(String(peer))); } catch (e) {}
+                        try { if (window.__activePeer && canonPeer(window.__activePeer) === k) window.paintPeerVerified(peer, x.verified); } catch (e) {}
+                        try { paintChatRow(peer, { verified: x.verified }); } catch (e) {}
+                    }, function () { delete window.__fsVerW[k]; });
+                }).catch(function () { delete window.__fsVerW[k]; });
+            } catch (e) {}
+        };
         function watchChatPeer(peer){
+            try { window.__watchPeerVer(peer); } catch (e) {}
             if(CHAT_PEERS_WATCHED[peer]) return;
             CHAT_PEERS_WATCHED[peer] = true;
             db.ref('chat_users/' + peer).on('value', uSnap => {
                 const uData = uSnap.val() || {};
                 // بنبعت الصورة بس لو موجودة فعلاً — عشان ما نمسحش صورة ظاهرة بحرف
-                const patch = { verified: uData.verified === true };
+                const patch = { verified: (window.__fsVer && typeof window.__fsVer[canonPeer(peer)] === 'boolean') ? window.__fsVer[canonPeer(peer)] : uData.verified === true };
                 if (uData.avatar) { patch.avatar = uData.avatar; try { if (window.__rememberAvatar) window.__rememberAvatar(peer, uData.avatar); } catch (e) {} }
                 paintChatRow(peer, patch);
             });
@@ -5441,7 +5461,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v265</div>
+<div id="build-tag" class="boot-tag">v266</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
