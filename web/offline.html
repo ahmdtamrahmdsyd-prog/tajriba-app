@@ -3592,7 +3592,62 @@ window.__nativeReady = function () {
                 button.textContent = 'إعادة المحاولة';
             }
         }
-                function sendMsg() {
+                /* ===== v260: offline ===== */
+        window.__pendingMsg = null;
+        window.__showOfflineBar = function () {
+            try {
+                var b = document.getElementById('offline-bar');
+                if (!b) {
+                    b = document.createElement('div');
+                    b.id = 'offline-bar';
+                    b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:70;padding:7px 12px;font-size:11.5px;text-align:center;background:rgba(15,23,42,.96);color:#cbd5e1;border-bottom:1px solid rgba(148,163,184,.2)';
+                    b.textContent = 'مفيش إنترنت — بتشوف آخر رسائل محفوظة، والإرسال متوقف لحد ما الاتصال يرجع';
+                    document.body.appendChild(b);
+                }
+                b.style.display = 'block';
+                var s = document.getElementById('send-msg-btn'); if (s) s.style.opacity = '.45';
+            } catch (e) {}
+        };
+        window.__hideOfflineBar = function () {
+            try {
+                var b = document.getElementById('offline-bar'); if (b) b.style.display = 'none';
+                var s = document.getElementById('send-msg-btn'); if (s) s.style.opacity = '';
+            } catch (e) {}
+        };
+        window.__trackOutgoing = function (ref, obj, chatId) { window.__pendingMsg = { ref: ref, obj: obj, chatId: chatId }; };
+        window.__markLastOutgoing = function () {
+            try {
+                var p = window.__pendingMsg; if (!p) return;
+                var box = document.getElementById('chat-messages'); if (!box) return;
+                var row = box.lastElementChild; if (!row) return;
+                var meta = row.querySelector('.meta') || row;
+                var ic = document.createElement('i');
+                ic.className = 'fa-regular fa-clock';
+                ic.style.cssText = 'font-size:10px;opacity:.8;margin-inline-start:4px';
+                meta.appendChild(ic);
+                var done = function (ok) {
+                    ic.className = ok ? 'fa-solid fa-check' : 'fa-solid fa-triangle-exclamation';
+                    ic.style.color = ok ? '' : '#f87171';
+                    ic.style.cursor = ok ? '' : 'pointer';
+                    ic.onclick = ok ? null : function () {
+                        ic.className = 'fa-regular fa-clock'; ic.style.color = ''; ic.style.cursor = '';
+                        try {
+                            var r2 = db.ref('chat_messages/' + p.chatId + '/msgs').push(p.obj);
+                            r2.then(function () { done(true); }).catch(function () { done(false); });
+                        } catch (e) { done(false); }
+                    };
+                };
+                p.ref.then(function () { done(true); }).catch(function () { done(false); });
+                window.__pendingMsg = null;
+            } catch (e) {}
+        };
+        try {
+            window.addEventListener('offline', function () { window.__showOfflineBar(); });
+            window.addEventListener('online', function () { window.__hideOfflineBar(); });
+            if (navigator.onLine === false) window.__showOfflineBar();
+        } catch (e) {}
+
+        function sendMsg() {
             const input = document.getElementById('chat-msg-input');
             const text = input.value.trim();
             if (!text || !activePeer) return;
@@ -3600,13 +3655,17 @@ window.__nativeReady = function () {
             const chatId = getChatId(currentUser, activePeer);
             const msgObj = { sender: currentUser, text: text, time: new Date().toISOString(), seen: false };
 
-            db.ref(`chat_messages/${chatId}/msgs`).push(msgObj);
+            // v260: مفيش شبكة = الإرسال متوقف، والنص بيفضل مكانه (مش رسالة بتفشل بصوت عالي)
+            if (navigator.onLine === false) { try { window.__showOfflineBar(); } catch (e) {} return; }
+            var _msgRef = db.ref(`chat_messages/${chatId}/msgs`).push(msgObj);
+            window.__trackOutgoing(_msgRef, msgObj, chatId);
             db.ref(`chat_user_lists/${currentUser}/${activePeer}`).set({ peer: activePeer, lastMsg: text, time: Date.now() });
             db.ref(`chat_user_lists/${activePeer}/${currentUser}`).set({ peer: currentUser, lastMsg: text, time: Date.now() });
             nativeNotifyPeer(activePeer, text);
 
             input.value = '';
             appendLocalEcho(text);
+            try { window.__markLastOutgoing(); } catch (e) {}
             handleTypingState();
             try { requestAnimationFrame(function () { var _ci = document.getElementById('chat-msg-input'); if (_ci) { try { _ci.focus({ preventScroll: true }); } catch (e) { _ci.focus(); } } }); } catch (e) {}
         }
@@ -5404,7 +5463,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v259</div>
+<div id="build-tag" class="boot-tag">v260</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
