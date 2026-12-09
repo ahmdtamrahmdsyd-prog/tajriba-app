@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="216">
+    <meta name="app-v" content="217">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -5134,7 +5134,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag">v216</div>
+<div id="build-tag">v217</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -5753,6 +5753,7 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
     var s = document.getElementById('settings-screen');
     if (!s) return;
     paintSettings();
+    try { if (window.paintSettingsLock) window.paintSettingsLock(); } catch (e) {}
     s.classList.add('open');
   };
   window.closeSettings = function () {
@@ -5811,19 +5812,55 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
     if (btn) btn.disabled = false;
   };
 
+  // 217: الجسر الأصلي — NativeChat.appLockAvailable() / appLockOn() / setAppLock(true|false)
+  function bridge() {
+    try { return (window.NativeChat && typeof window.NativeChat === 'object') ? window.NativeChat : null; } catch (e) { return null; }
+  }
+  function lockAvailable() {
+    var b = bridge();
+    if (!b || typeof b.appLockAvailable !== 'function') return false;
+    try { return String(b.appLockAvailable()) === '1'; } catch (e) { return false; }
+  }
+  function lockOn() {
+    var b = bridge();
+    if (!b || typeof b.appLockOn !== 'function') return false;
+    try { return String(b.appLockOn()) === '1'; } catch (e) { return false; }
+  }
+  function paintLock() {
+    var sw = document.getElementById('st-fp');
+    var sub = document.getElementById('st-fp-sub');
+    var avail = lockAvailable();
+    if (sw) {
+      sw.disabled = !avail;
+      sw.checked = avail ? lockOn() : false;
+      try { sw.parentElement.style.opacity = avail ? '1' : '.45'; } catch (e) {}
+    }
+    if (sub) sub.textContent = avail
+      ? 'يفتح التطبيق ببصمتك بدل ما تكتب كلمة السر'
+      : 'قفل البصمة محتاج تحديث التطبيق';
+  }
+  window.paintSettingsLock = paintLock;
+  window.onAppLockResult = function (ok) {
+    try { paintLock(); } catch (e) {}
+    msg('st-fp-msg', (String(ok) === '1') ? 'اتقفل بالبصمة' : 'مقفولتش — جرّب تاني', String(ok) === '1');
+  };
   window.toggleFingerprint = function (el) {
     var want = !!(el && el.checked);
-    var hasNative = false;
-    try { hasNative = !!(window.NATIVE && (typeof NATIVE.biometric === 'function' || typeof NATIVE.askBiometric === 'function')); } catch (e) { hasNative = false; }
-    if (!hasNative) {
+    var b = bridge();
+    if (!lockAvailable()) {
       if (el) el.checked = false;
       msg('st-fp-msg', 'قفل البصمة محتاج تحديث التطبيق', false);
       return;
     }
     try {
-      if (want) { NATIVE.biometric(); localStorage.setItem('bio_lock', '1'); msg('st-fp-msg', 'اتقفل بالبصمة', true); }
-      else { localStorage.setItem('bio_lock', '0'); msg('st-fp-msg', 'اتفتح', true); }
-    } catch (e) { msg('st-fp-msg', 'مش قادر أظبط البصمة', false); }
+      var r = b.setAppLock(want);
+      msg('st-fp-msg', want ? 'بنجهز البصمة...' : 'اتفتح', true);
+      // setAppLock(true) بيرجع فورًا والتطبيق بيسأل البصمة وبعدها بينادي onAppLockResult
+      setTimeout(function () { try { paintLock(); } catch (e) {} }, 700);
+    } catch (e) {
+      if (el) el.checked = !want;
+      msg('st-fp-msg', 'مش قادر أظبط البصمة', false);
+    }
   };
 })();
 </script>
