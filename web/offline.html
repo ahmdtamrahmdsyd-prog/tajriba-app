@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="230">
+    <meta name="app-v" content="231">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -2328,7 +2328,7 @@ window.__nativeReady = function () {
         function _presOnline(d) {
             if (!d || d.online !== true) return false;
             var t = typeof d.lastSeen === 'number' ? d.lastSeen : (d.lastSeen ? new Date(d.lastSeen).getTime() : 0);
-            return (Date.now() - t) < 24000;
+            return (Date.now() - t) < 40000;   // 231: 40 ثانية بدل 24 (نبضة كل 10 ثواني)
         }
         // 214: نص آخر ظهور بلغة مفهومة
         window.__lastSeenText = function (ts) {
@@ -2382,9 +2382,27 @@ window.__nativeReady = function () {
                         dot.className = 'pres-dot';
                         nm.parentNode.insertBefore(dot, nm);
                     }
+                    try { nm.style.minWidth = '0'; nm.style.overflow = 'hidden'; nm.style.textOverflow = 'ellipsis'; nm.style.whiteSpace = 'nowrap'; } catch (e) {}
                     var on2 = _presOnline(window.__peerPresence[p]);
                     dot.style.background = on2 ? '#10b981' : '#ef4444';
                     dot.title = on2 ? 'متصل الآن' : 'غير متصل';
+                    // 231: الصف بيقول آخر ظهور جنب الاسم لما يكون أوفلاين
+                    try {
+                        var _rp = window.__peerPresence[p] || {};
+                        var _rls = (typeof _rp.lastSeen === 'number') ? _rp.lastSeen : (_rp.lastSeen ? new Date(_rp.lastSeen).getTime() : 0);
+                        var _le = row.querySelector('.pres-last');
+                        if (on2) {
+                            if (_le) _le.remove();
+                        } else if (_rls) {
+                            if (!_le) {
+                                _le = document.createElement('span');
+                                _le.className = 'pres-last';
+                                nm.parentNode.insertBefore(_le, nm.nextSibling);
+                            }
+                            _le.textContent = window.__lastSeenText(_rls);
+                            _le.style.cssText = 'font-size:10px;font-weight:600;color:#94a3b8;white-space:nowrap;flex:0 0 auto;margin-right:5px;opacity:.9';
+                        } else if (_le) { _le.remove(); }
+                    } catch (e) {}
                 });
             } catch (e) {}
         }
@@ -5271,7 +5289,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v230</div>
+<div id="build-tag" class="boot-tag">v231</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
