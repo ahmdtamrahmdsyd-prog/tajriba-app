@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="app-v" content="223">
+    <meta name="app-v" content="224">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تطبيق المحادثات الفورية الاحترافي</title>
     <style>
@@ -1980,7 +1980,6 @@ window.__nativeReady = function () {
             document.getElementById('main-chat-app').classList.remove('hidden');
             try { if (window.__splash) window.__splash(1, 40); } catch (e) {}
             document.getElementById('my-display-username').textContent = (cleanName(currentUser) || '');
-            try { if (window.__annSync) window.__annSync(); } catch (e) {}
             try {
                 const _meC = JSON.parse(localStorage.getItem('me_cache_v1') || 'null');
                 if (_meC && _meC.verified === true) applyMyVerifyBadge(true);
@@ -4853,7 +4852,6 @@ window.__nativeReady = function () {
                 alert('مش قادر أحفظ: ' + (err && err.message ? err.message : err));
             }
             document.getElementById('my-display-username').textContent = (cleanName(currentUser) || '');
-            try { if (window.__annSync) window.__annSync(); } catch (e) {}
             loadMyUserData();
             loadChatsList();
         }
@@ -5279,7 +5277,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v223</div>
+<div id="build-tag" class="boot-tag">v224</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
@@ -6011,89 +6009,5 @@ body{font-family:'Cairo','Noto Color Emoji',system-ui,-apple-system,'Segoe UI',T
 </script>
 
 
-<!-- ===== 220: الإعلانات — شاشة كتابة للأدمن + إرسال عبر نفس الريلاي ===== -->
-<button id="ann-open" type="button" onclick="annOpen()" style="display:none;position:fixed;left:16px;bottom:88px;z-index:60;align-items:center;gap:8px;padding:10px 14px;border:0;border-radius:999px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-family:inherit;font-size:12px;font-weight:800;box-shadow:0 10px 24px -10px rgba(124,58,237,.9);cursor:pointer">
-  <i class="fa-solid fa-bullhorn"></i><span>إعلان</span>
-</button>
-<div id="ann-modal" style="position:fixed;inset:0;z-index:80;background:rgba(3,7,18,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px">
-  <div style="width:100%;max-width:420px;background:#0b1220;border:1px solid rgba(148,163,184,.18);border-radius:22px;padding:18px;color:#e2e8f0">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-      <h3 style="margin:0;font-size:15px;font-weight:900">إعلان لكل المستخدمين</h3>
-      <button type="button" onclick="annClose()" style="border:0;background:transparent;color:#94a3b8;font-size:18px;cursor:pointer">&times;</button>
-    </div>
-    <input id="ann-title" type="text" maxlength="60" placeholder="عنوان الإعلان (٦٠ حرف)" style="width:100%;box-sizing:border-box;margin-bottom:10px;padding:12px;border-radius:14px;border:1px solid rgba(148,163,184,.2);background:#070b14;color:#e2e8f0;font-family:inherit;font-size:13px">
-    <textarea id="ann-body" maxlength="300" rows="4" placeholder="نص الإعلان (٣٠٠ حرف)" style="width:100%;box-sizing:border-box;margin-bottom:10px;padding:12px;border-radius:14px;border:1px solid rgba(148,163,184,.2);background:#070b14;color:#e2e8f0;font-family:inherit;font-size:13px;resize:vertical"></textarea>
-    <div id="ann-status" style="min-height:18px;font-size:12px;font-weight:700;color:#a78bfa;margin-bottom:10px"></div>
-    <button type="button" onclick="annSend()" style="width:100%;padding:13px;border:0;border-radius:16px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer">
-      <i class="fa-solid fa-paper-plane"></i> إرسال لكل الأجهزة
-    </button>
-    <p style="margin:10px 0 0;font-size:11px;color:#64748b;line-height:1.7">بتوصل كإشعار في شريط الإشعارات على كل جهاز مسجّل، وكمان بتتحفظ في مجموعة announcements.</p>
-  </div>
-</div>
-<script>
-(function () {
-  // 221: الحساب الحقيقي محفوظ في المتغير العام currentUser (let في أول سكربت)، وwindow.currentUser فاضي
-  function annUser() {
-    try { if (typeof currentUser === 'string' && currentUser) return currentUser; } catch (e) {}
-    return String(window.currentUser || '');
-  }
-  function isAnnouncer() {
-    try { return annUser().toLowerCase() === '@admin'; } catch (e) { return false; }
-  }
-  window.__annSync = function () {
-    try {
-      var b = document.getElementById('ann-open');
-      if (b) b.style.display = isAnnouncer() ? 'inline-flex' : 'none';
-    } catch (e) {}
-  };
-  window.annOpen = function () {
-    try { document.getElementById('ann-modal').style.display = 'flex'; } catch (e) {}
-  };
-  window.annClose = function () {
-    try { document.getElementById('ann-modal').style.display = 'none'; } catch (e) {}
-  };
-  window.__annBuildPayload = function (title, body) {
-    var t = String(title || '').trim().slice(0, 60);
-    var b = String(body || '').trim().slice(0, 300);
-    if (!t || !b) return null;
-    // كل القيم نصوص: قاعدة بيانات FCM ما بتقبلش أرقام في الـ data payload
-    return { type: 'announce', title: String(t), body: String(b), sentAt: String(Date.now()), from: String(annUser()) };
-  };
-  window.annSend = async function () {
-    var st = document.getElementById('ann-status');
-    var title = (document.getElementById('ann-title') || {}).value || '';
-    var body = (document.getElementById('ann-body') || {}).value || '';
-    var payload = window.__annBuildPayload(title, body);
-    if (!payload) { if (st) st.textContent = 'اكتب عنوان ونص الإعلان'; return null; }
-    if (st) st.textContent = 'جاري الإرسال...';
-    var pushed = 0, failed = 0, mode = 'tokens';
-    try { await FS.collection('announcements').add({ title: payload.title, body: payload.body, sentAt: payload.sentAt, from: payload.from }); } catch (e) {}
-    try {
-      var snap = await FS.collection('tokens').get();
-      var jobs = [];
-      snap.forEach(function (doc) {
-        var tok = (doc.data() || {}).token;
-        if (!tok) return;
-        var one = Object.assign({}, payload, { targetToken: tok });
-        jobs.push(sendPushRelay(one).then(function () { pushed++; }).catch(function () { failed++; }));
-      });
-      if (jobs.length) { await Promise.all(jobs); }
-      else { mode = 'broadcast'; await sendPushRelay(Object.assign({}, payload, { broadcast: true })); pushed = -1; }
-    } catch (e) {
-      mode = 'broadcast';
-      try { await sendPushRelay(Object.assign({}, payload, { broadcast: true })); pushed = -1; } catch (e2) { failed++; }
-    }
-    var msg = (pushed >= 0)
-      ? ('تم الإرسال لـ ' + pushed + ' جهاز' + (failed ? (' — فشل ' + failed) : ''))
-      : 'تم الإرسال كبث عام (الريلاي يوزّع على الأجهزة)';
-    if (st) st.textContent = msg;
-    try { if (document.getElementById('ann-title')) document.getElementById('ann-title').value = ''; } catch (e) {}
-    try { if (document.getElementById('ann-body')) document.getElementById('ann-body').value = ''; } catch (e) {}
-    return { ok: true, mode: mode, pushed: pushed, failed: failed, payload: payload, message: msg };
-  };
-  window.addEventListener('load', function () { try { window.__annSync(); } catch (e) {} });
-  setInterval(function () { try { window.__annSync(); } catch (e) {} }, 3000);
-})();
-</script>
 </body>
 </html>
