@@ -2516,6 +2516,19 @@ window.__nativeReady = function () {
             db.ref('chat_user_lists/' + currentUser).on('value', snap => {
                 const chats = snap.val() || {};
                 const peers = Object.keys(chats);
+                // v259: الحالة تظهر بس لو فيه محادثة موجودة — والمحادثة اللي اتمسحت حالتها تختفي
+                try {
+                    Object.keys(watchedPeers).forEach(function(p){
+                        if (peers.indexOf(p) >= 0) return;
+                        delete watchedPeers[p];
+                        try { db.ref('chat_stories/' + p).off(); } catch(e) {}
+                        try { db.ref('chat_blocks/' + currentUser + '/' + p).off(); } catch(e) {}
+                        try { db.ref('chat_blocks/' + p + '/' + currentUser).off(); } catch(e) {}
+                        try { if (window.__storyMap) delete window.__storyMap[p]; } catch(e) {}
+                        var _pc = document.getElementById('story-peer-' + p.replace(/[^a-zA-Z0-9]/g, '_'));
+                        if (_pc) _pc.remove();
+                    });
+                } catch(e) {}
                 const container = document.getElementById('other-stories-list');
 
                 if (peers.length === 0) {
@@ -2530,6 +2543,19 @@ window.__nativeReady = function () {
                 peers.forEach(peer => {
                     if (watchedPeers[peer]) return;
                     watchedPeers[peer] = true;
+                    // v259: الحظر في أي اتجاه يخفي الحالة
+                    window.__blockedPeers = window.__blockedPeers || {};
+                    db.ref('chat_blocks/' + currentUser + '/' + peer).on('value', function(b1){
+                        db.ref('chat_blocks/' + peer + '/' + currentUser).on('value', function(b2){
+                            var blk = (b1.val() === true) || (b2.val() === true);
+                            window.__blockedPeers[peer] = blk;
+                            if (!blk) return;
+                            try { if (window.__storyMap) window.__storyMap[peer] = null; } catch(e) {}
+                            var _bpc = document.getElementById('story-peer-' + peer.replace(/[^a-zA-Z0-9]/g, '_'));
+                            if (_bpc) _bpc.remove();
+                            try { if (window.__syncStoriesStrip) window.__syncStoriesStrip(); } catch(e) {}
+                        });
+                    });
                     db.ref('chat_stories/' + peer).on('value', sSnap => {
                         const _s0 = sSnap.val();
                         const _stale0 = !!(_s0 && _s0.time && (Date.now() - Number(_s0.time) > 86400000));
@@ -5378,7 +5404,7 @@ html,body{height:100%}
     <style>
         #build-tag{position:fixed;right:8px;bottom:6px;z-index:9;font-size:9px;letter-spacing:.04em;color:rgba(148,163,184,.45);pointer-events:none;font-family:system-ui,Tahoma,sans-serif}
     </style>
-<div id="build-tag" class="boot-tag">v258</div>
+<div id="build-tag" class="boot-tag">v259</div>
 
 <div id="clear-modal" class="hidden" role="dialog" aria-modal="true">
   <div class="dm-card">
