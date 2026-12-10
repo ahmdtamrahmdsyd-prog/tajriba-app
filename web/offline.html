@@ -2166,7 +2166,7 @@ window.__nativeReady = function () {
                         try { if (!AUTH.currentUser) return; } catch (e) { return; }
                         if (gone && !_delWatch) { _delWatch = null; kick(); }
                     }).catch(function () {});
-                }, 15000);
+                }, 300000);
                 _delWatch = FS.collection('deleted_uids').doc(uid0).onSnapshot(function (d) {
                     if (d && d.exists) {
                         _delWatch = null;
@@ -2655,7 +2655,7 @@ window.__nativeReady = function () {
             if (window.__presenceTimer) clearInterval(window.__presenceTimer);
             window.__presenceTimer = setInterval(() => {
                 try { if (document.visibilityState === 'visible') beat(); } catch (e) {}
-            }, 10000);
+            }, 60000);
             document.addEventListener('visibilitychange', () => {
                 try { document.visibilityState === 'visible' ? beat() : off(); } catch (e) {}
             });
@@ -7644,6 +7644,7 @@ function listenInbox() {
         timer = setInterval(async function () {
             window.__vcTick = (window.__vcTick || 0) + 1;
             if (!currentUser || CALL) return;
+            if (document.visibilityState !== 'visible') return;
             try {
                 var q = await FS.collection('calls').where('callee', '==', currentUser).where('state', '==', 'ringing').get();
                 q.forEach(function (doc) {
@@ -7655,7 +7656,7 @@ function listenInbox() {
                     try { var _pr = incomingCall(doc.id, d.caller || d.from, !!d.video); if (_pr && _pr.catch) _pr.catch(function (e) { window.__vcErr = String(e && e.stack || e); }); } catch (e) { window.__vcErr = String(e && e.stack || e); }
                 });
             } catch (e) {}
-        }, 2500);
+        }, 60000);
     }
     setInterval(function () { attachInbox(); start(); }, 1500);
     attachInbox(); start();
