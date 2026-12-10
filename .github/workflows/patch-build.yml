@@ -1,0 +1,71 @@
+name: patch-build-scope
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/patch-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: patch-build-scope
+  cancel-in-progress: false
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: patch build.yml commit scope and bump page version
+        run: |
+          set -e
+          python3 - <<'PY'
+          import io, json
+          p = '.github/workflows/build.yml'
+          s = io.open(p, encoding='utf-8').read()
+          if '-- app .github' in s:
+              print('build.yml already patched')
+          else:
+              out = []
+              for ln in s.split('\n'):
+                  t = ln.strip()
+                  ind = ln[:len(ln) - len(ln.lstrip())]
+                  if t.startswith('# 227:') or t.startswith('cp admin.html /tmp/admin.keep') or t.startswith('if [ -f /tmp/admin.keep ]'):
+                      continue
+                  if t.startswith('git checkout HEAD -- web/index.html'):
+                      continue
+                  if t == 'git add -A':
+                      out.append(ind + 'git add -A app .github 2>/dev/null || true')
+                      continue
+                  if t.startswith('git commit -m'):
+                      out.append(ind + 'git commit -m "تحديث مشروع دردشة" -- app .github || echo "لا يوجد تغيير"')
+                      continue
+                  if t.startswith('tar xzf /tmp/payload.tgz -C .'):
+                      out.append(ln)
+                      out.append(ind + 'rm -f admin.html')
+                      continue
+                  out.append(ln)
+              new = '\n'.join(out)
+              assert 'git add -A app .github' in new
+              assert '-- app .github' in new
+              assert 'git checkout HEAD -- web/' not in new
+              assert 'admin.keep' not in new
+              io.open(p, 'w', encoding='utf-8').write(new)
+              print('build.yml patched')
+          vp = 'web/v.json'
+          d = json.load(io.open(vp, encoding='utf-8'))
+          d['v'] = str(int(d.get('v', '0')) + 1)
+          d['build'] = d['v']
+          io.open(vp, 'w', encoding='utf-8').write(json.dumps(d, separators=(',', ':')))
+          print('page version', d['v'])
+          PY
+          git config user.name instinct
+          git config user.email instinct@users.noreply.github.com
+          git rm -q .github/workflows/patch-build.yml
+          git add .github/workflows/build.yml web/v.json
+          git diff --cached --stat
+          git commit -m "بناء: الكوميت على app و.github بس، وصفحة v279" || echo "لا يوجد تغيير"
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then echo pushed; break; fi
+            sleep 10
+          done
