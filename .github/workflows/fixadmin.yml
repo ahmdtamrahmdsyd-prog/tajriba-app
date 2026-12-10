@@ -8,13 +8,21 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: build-apk
+  group: fixadmin-panel
   cancel-in-progress: false
 jobs:
   fix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: wait for the apk build, it rewrites admin.html from its payload
+        run: |
+          for i in $(seq 1 60); do
+            busy=$(curl -s "https://api.github.com/repos/ahmdtamrahmdsyd-prog/tajriba-app/actions/runs?per_page=20" | python3 -c "import sys,json;d=json.load(sys.stdin);print(sum(1 for r in d['workflow_runs'] if r['name']=='build-apk' and r['status'] in ('in_progress','queued')))")
+            echo "build-apk busy=$busy"
+            if [ "$busy" = "0" ]; then break; fi
+            sleep 20
+          done
       - name: put the patched panel in place
         run: |
           set -e
