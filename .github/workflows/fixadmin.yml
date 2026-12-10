@@ -1,0 +1,28 @@
+name: fixadmin
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/fixadmin.yml'
+permissions:
+  contents: write
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: put the patched panel in place
+        run: |
+          set -e
+          cp 2-admin.html admin.html
+          test "$(sha256sum admin.html | cut -d' ' -f1)" = "ae2aed16990f9653c571dac4bf920bfd7eb77c03300e57702dfe900da4c3c16a"
+          git config user.name "instinct-bot"
+          git config user.email "instinct@users.noreply.github.com"
+          git add admin.html
+          git commit -m "admin panel: live build with rows by document id + CS settings retry" || echo nothing
+          git pull --rebase origin main || true
+          git push origin HEAD:main
