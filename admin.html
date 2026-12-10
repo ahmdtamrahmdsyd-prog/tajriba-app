@@ -61,6 +61,7 @@
     <div class="flex flex-wrap gap-2">
       <button class="tabbtn on" data-tab="users">الحسابات</button>
       <button class="tabbtn" data-tab="notice">الإعلان والتحديث</button>
+      <button class="tabbtn" data-tab="announce">إعلان لكل المستخدمين</button>
       <button class="tabbtn" data-tab="ui">واجهة التطبيق</button>
       <button class="tabbtn" data-tab="sections">الأقسام</button>
       <button class="tabbtn" data-tab="toolbar">أزرار الشات</button>
@@ -92,6 +93,17 @@
       <div><label>لينك تحميل الـ APK</label><input id="cfgApk"></div>
       <button id="noticeSave" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">حفظ</button>
       <div id="noticeMsg" class="text-[11px] font-bold text-emerald-400"></div>
+    </section>
+
+
+    <!-- إعلان لكل المستخدمين (إشعار) -->
+    <section data-panel="announce" class="cyber-glass p-5 rounded-[2rem] space-y-3 hidden">
+      <h2 class="text-sm font-black text-white"><i class="fa-solid fa-bell text-blue-400"></i> إعلان لكل المستخدمين</h2>
+      <div><label>عنوان الإعلان (٦٠ حرف)</label><input id="annTitle" maxlength="60"></div>
+      <div><label>نص الإعلان (٣٠٠ حرف)</label><textarea id="annBody" rows="4" maxlength="300"></textarea></div>
+      <button id="annSend" class="neon-btn w-full py-2.5 rounded-xl text-white text-xs font-black">إرسال لكل الأجهزة</button>
+      <div id="annMsg" class="text-[11px] font-bold text-emerald-400"></div>
+      <p class="text-[11px] text-slate-400">بيوصل كإشعار على كل جهاز مسجّل (نفس مسار إشعارات الرسائل)، وكمان بيتحفظ في مجموعة announcements.</p>
     </section>
 
     <!-- واجهة التطبيق -->
@@ -276,6 +288,9 @@ async function loadUsers(){
       rows.push({
         username: name,
         uid: base.uid || "",
+        rowId: d.id,
+        chatId: d.id,
+        usersId: base.uid || "",
         name: data.name || ("@" + name),
         avatar: data.avatar || base.avatar || "",
         verified: data.verified === true || base.verified === true,
@@ -286,7 +301,7 @@ async function loadUsers(){
     Object.values(byUid).forEach(u => {
       const key = String(u.username || "").toLowerCase();
       if(key && !seen[key]){
-        rows.push({username: u.username, uid: u.uid, name: u.name || ("@" + u.username), avatar: u.avatar || "", verified: u.verified === true, banned: u.banned === true});
+        rows.push({username: u.username || "", uid: u.uid, rowId: u.uid, chatId: "", usersId: u.uid, name: u.name || ("@" + u.username), avatar: u.avatar || "", verified: u.verified === true, banned: u.banned === true});
       }
     });
 
@@ -303,8 +318,10 @@ async function loadUsers(){
     $("usersCount").textContent = rows.length;
     if(!rows.length){ list.innerHTML = '<div class="text-center py-16 text-slate-500 text-xs font-bold">لا يوجد حسابات</div>'; return; }
     list.innerHTML = rows.map(u => {
-      const name = u.name || ("@" + u.username);
-      const initial = String(u.username || "?").charAt(0).toUpperCase();
+      const rowId = String(u.chatId || u.usersId || "");
+      const handle = u.username ? ("@" + u.username) : ("بدون اسم — " + (u.usersId || u.chatId || "؟"));
+      const name = u.name || handle;
+      const initial = String(u.username || u.usersId || u.chatId || "?").charAt(0).toUpperCase();
       const avatar = u.avatar ? '<img src="'+esc(u.avatar)+'" class="w-full h-full object-cover">' : '<span class="font-black text-sm">'+esc(initial)+'</span>';
       const badge = u.verified ? '<span class="text-sky-500 text-sm" title="موثق"><i class="fa-solid fa-circle-check"></i></span>' : '';
       const banned = u.banned ? '<span class="text-[10px] font-black text-red-400 bg-red-500/10 border border-red-500/30 px-2 py-0.5 rounded-lg">محظور</span>' : '';
@@ -313,22 +330,50 @@ async function loadUsers(){
         + '<div class="flex items-center gap-3">'
         + '<div class="w-12 h-12 rounded-2xl neon-btn text-white flex items-center justify-center overflow-hidden shrink-0">'+avatar+'</div>'
         + '<div><div class="flex items-center gap-1.5"><h3 class="text-xs font-black text-white">'+esc(name)+'</h3>'+badge+banned+'</div>'
-        + '<div class="text-[11px] text-slate-400 mt-0.5 font-semibold">@'+esc(u.username||"")+'</div></div></div>'
+        + '<div class="text-[11px] text-slate-400 mt-0.5 font-semibold">'+esc(handle)+'</div></div></div>'
         + '<div class="flex gap-2 flex-wrap">'
-        + '<button class="tabbtn" data-act="verify" data-uid="'+esc(u.uid)+'" data-uname="'+esc(u.username||"")+'" data-on="'+(u.verified?1:0)+'"'+dis+'>'+(u.verified?"إلغاء التوثيق":"توثيق")+'</button>'
-        + '<button class="tabbtn" data-act="ban" data-uid="'+esc(u.uid)+'" data-uname="'+esc(u.username||"")+'" data-on="'+(u.banned?1:0)+'"'+dis+'>'+(u.banned?"فك الحظر":"حظر")+'</button>'
-        + '<button class="tabbtn" data-act="del" data-uid="'+esc(u.uid)+'" data-uname="'+esc(u.username||"")+'" style="border-color:#7f1d1d;color:#fca5a5"'+dis+'>حذف</button>'
+        + '<button class="tabbtn" data-act="verify" data-uid="'+esc(u.uid)+'" data-uname="'+esc(u.username||"")+'" data-row="'+esc(rowId)+'" data-chat="'+esc(u.chatId||"")+'" data-users="'+esc(u.usersId||"")+'" data-on="'+(u.verified?1:0)+'"'+dis+'>'+(u.verified?"إلغاء التوثيق":"توثيق")+'</button>'
+        + '<button class="tabbtn" data-act="ban" data-uid="'+esc(u.uid)+'" data-uname="'+esc(u.username||"")+'" data-row="'+esc(rowId)+'" data-chat="'+esc(u.chatId||"")+'" data-users="'+esc(u.usersId||"")+'" data-on="'+(u.banned?1:0)+'"'+dis+'>'+(u.banned?"فك الحظر":"حظر")+'</button>'
+        + '<button class="tabbtn" data-act="del" data-uid="'+esc(u.uid)+'" data-uname="'+esc(u.username||"")+'" data-row="'+esc(rowId)+'" data-chat="'+esc(u.chatId||"")+'" data-users="'+esc(u.usersId||"")+'" style="border-color:#7f1d1d;color:#fca5a5">حذف</button>'
         + '</div></div>';
     }).join("");
-    list.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => userAction(btn.dataset.act, btn.dataset.uid, btn.dataset.on === "1", btn.dataset.uname));
+    list.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => userAction(btn.dataset.act, btn.dataset.uid, btn.dataset.on === "1", btn.dataset.uname, btn.dataset.chat, btn.dataset.users, btn.dataset.row));
   }catch(e){
     list.innerHTML = '<div class="text-center py-10 text-red-400 text-xs font-bold">مش قادر أجيب الحسابات: '+esc(e.code||e.message)+'</div>';
   }
 }
 $("reloadBtn").onclick = loadUsers;
 
-async function userAction(act, uid, on, uname){
+async function userAction(act, uid, on, uname, chatId, usersId, rowId){
   try{
+    if(act === "del"){
+      // الحذف بيتم بمستند الصف نفسه: ممكن uid يكون فاضي والمستند موجود
+      const cid = String(chatId || ""), uidDoc = String(usersId || uid || ""), un0 = String(uname || "");
+      if(!cid && !uidDoc && !un0){ toast("الصف ده مش مربوط بأي مستند، مش قادر أحذفه", false); return; }
+      if(!confirm("حذف نهائي: هيتمسح ملفه واسمه وعضوياته في المحادثات، وأي دخول بحسابه هيترفض. تأكد؟")) return;
+      if(uidDoc){
+        try{ await db.collection("deleted_uids").doc(uidDoc).set({at: Date.now(), by: auth.currentUser ? auth.currentUser.uid : ""}); }catch(e){}
+        try{ await db.collection("tokens").doc(uidDoc).delete(); }catch(e){}
+        try{ await db.collection("users").doc(uidDoc).delete(); }catch(e){}
+      }
+      if(un0){
+        try{ await db.collection("usernames").doc(un0.toLowerCase()).delete(); }catch(e){}
+        try{ await db.collection("chat_user_lists").doc("@" + un0).delete(); }catch(e){}
+        try{ await db.collection("chat_stories").doc("@" + un0).delete(); }catch(e){}
+      }
+      if(cid){
+        try{ await db.collection("chat_users").doc(cid).delete(); }catch(e){}
+        if(un0){ try{ await db.collection("chat_users").doc("@" + un0).delete(); }catch(e){} }
+      }
+      try{
+        const bb = document.querySelector('[data-act="del"][data-row="' + String(rowId || cid || uidDoc) + '"]');
+        const card = bb ? bb.closest(".cyber-glass") : null;
+        if(card) card.remove();
+      }catch(e){}
+      toast("اتحذف نهائي: مش هيقدر يدخل تاني");
+      loadUsers();
+      return;
+    }
     if(!uid){ toast("الحساب ده مش متسجل باسم مستخدم، مش قادر أعدله", false); return; }
     const ref = db.collection("users").doc(uid);
     const pre = await ref.get();
@@ -343,27 +388,6 @@ async function userAction(act, uid, on, uname){
       await ref.set({banned: !on, bannedAt: !on ? Date.now() : null}, {merge: true});
       if(uname0){ try{ await db.collection("chat_users").doc("@" + uname0).update({banned: !on}); }catch(e){} }
       toast(!on ? "اتحظر: حساب موجود بس مش هيقدر يستخدم التطبيق" : "اتفك الحظر");
-    }
-    if(act === "del"){
-      if(!confirm("حذف نهائي: هيتمسح ملفه واسمه وعضوياته في المحادثات، وأي دخول بحسابه هيترفض. تأكد؟")) return;
-      const uname = uname0 || "";
-      // الأول: علامة الحذف — من اللحظة دي القواعد بترفض أي قراءة أو كتابة ليه
-      await db.collection("deleted_uids").doc(uid).set({at: Date.now(), by: auth.currentUser ? auth.currentUser.uid : ""});
-      if(uname){
-        try{ await db.collection("usernames").doc(String(uname).toLowerCase()).delete(); }catch(e){}
-        try{ await db.collection("chat_users").doc("@" + uname).delete(); }catch(e){}
-        try{ await db.collection("chat_user_lists").doc("@" + uname).delete(); }catch(e){}
-        try{ await db.collection("chat_stories").doc("@" + uname).delete(); }catch(e){}
-        try{ await db.collection("tokens").doc(uid).delete(); }catch(e){}
-      }
-      try{ await ref.delete(); }catch(e){}
-      // نشيل الصف من الشاشة في نفس اللحظة
-      try{
-        const b = document.querySelector('[data-act="del"][data-uid="'+uid+'"]');
-        const card = b ? b.closest(".cyber-glass") : null;
-        if(card) card.remove();
-      }catch(e){}
-      toast("اتحذف نهائي: مش هيقدر يدخل تاني");
     }
     loadUsers();
   }catch(e){ toast("فشل: " + (e.code || e.message), false); }
@@ -384,6 +408,62 @@ function renderNotice(){
   $("cfgVersion").value = CFG.latestVersionCode || 1;
   $("cfgApk").value = CFG.apkUrl || "https://github.com/ahmdtamrahmdsyd-prog/tajriba-app/releases/latest/download/tajriba.apk";
 }
+
+// ---- إعلان لكل المستخدمين: الريلاي بيفهم نوع واحد بس هو msg مع توكن جهاز ----
+const PUSH_RELAY = "https://mado-mail-api.vercel.app/api/push";
+function annPush(body){
+  return auth.currentUser.getIdToken().then(t => fetch(PUSH_RELAY, {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "Authorization": "Bearer " + t},
+    body: JSON.stringify(body)
+  })).then(async r => {
+    const txt = await r.text();
+    if(!r.ok) throw new Error(r.status + " " + txt);
+    try { const j = JSON.parse(txt); if(j && j.ok === false) throw new Error(txt); } catch(e) { if(!(e instanceof SyntaxError)) throw e; }
+    return txt;
+  });
+}
+function annFields(title, body){
+  const t = String(title||"").trim().slice(0,60), b = String(body||"").trim().slice(0,300);
+  if(!t || !b) return null;
+  return {title: t, body: b, sentAt: String(Date.now())};
+}
+window.annBuildPayload = annFields;
+$("annSend").onclick = async () => {
+  const f = annFields($("annTitle").value, $("annBody").value);
+  const msg = $("annMsg"); msg.style.color = "#6ee7b7";
+  if(!f){ msg.style.color = "#fca5a5"; msg.textContent = "اكتب عنوان ونص الإعلان"; return; }
+  const btn = $("annSend"); btn.disabled = true; msg.textContent = "جاري الإرسال...";
+  let pushed = 0, failed = 0, firstErr = "";
+  const fromUid = (auth.currentUser && auth.currentUser.uid) || "";
+  try{ await db.collection("announcements").add({title:f.title, body:f.body, sentAt:f.sentAt, from:"admin"}); }catch(e){}
+  let toks = [];
+  try{
+    const snap = await db.collection("tokens").get();
+    snap.forEach(d => { const tk = (d.data()||{}).token; if(tk) toks.push(tk); });
+  }catch(e){ firstErr = "قراءة الأجهزة: " + (e.code || e.message); }
+  for(const tk of toks){
+    try{
+      await annPush({type:"msg", targetToken: tk, chatId:"@admin_@announce", fromUid: fromUid, fromName: f.title, text: f.body, avatar:""});
+      pushed++;
+    }catch(e){ failed++; if(!firstErr) firstErr = String(e.message || e).slice(0,160); }
+  }
+  btn.disabled = false;
+  if(!toks.length){
+    msg.style.color = "#fca5a5";
+    msg.textContent = "مفيش أجهزة مسجّلة" + (firstErr ? " — " + firstErr : "");
+    return;
+  }
+  if(pushed){
+    msg.style.color = "#6ee7b7";
+    msg.textContent = "اتبعت لـ " + pushed + " جهاز" + (failed ? " — فشل " + failed + " (" + firstErr + ")" : "");
+    toast("الإعلان اتبعت");
+    $("annTitle").value = ""; $("annBody").value = "";
+  } else {
+    msg.style.color = "#fca5a5";
+    msg.textContent = "فشل الإرسال لـ " + failed + " جهاز" + (firstErr ? " — " + firstErr : "");
+  }
+};
 $("noticeSave").onclick = async () => {
   try{
     await db.collection("config").doc("app").set({
@@ -479,5 +559,243 @@ $("styleSave").onclick = async () => {
   }catch(e){ toast("فشل الحفظ: " + (e.code||e.message), false); }
 };
 </script>
+<script id="cs-admin-module">
+(function(){
+  if (window.__csAdmin) return; window.__csAdmin = 1;
+  var CS_PEER = '@dardasha_cs';
+  var CS_RESERVED = 'dardasha_cs';
+  var adminUser = null;
+
+  // capture the username used at login (the page's own login form)
+  try {
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      if (t && t.id === 'lgBtn') {
+        var u = document.getElementById('lgUser');
+        if (u && u.value) adminUser = u.value.trim().replace(/^@/, '').toLowerCase();
+      }
+    }, true);
+  } catch(e) {}
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+  function chatId(a, b){ a = '@' + String(a).replace(/^@/,''); b = '@' + String(b).replace(/^@/,''); return a < b ? a + '_' + b : b + '_' + a; }
+  function fmt(ts){ try { return new Date(ts).toLocaleString('ar-EG', {hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}); } catch(e){ return ''; } }
+
+  var card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'csCard';
+  card.style.cssText = 'margin-top:18px';
+  card.innerHTML = ''
+    + '<h3 style="margin:0 0 10px">خدمة العملاء</h3>'
+    + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">'
+    +   '<input id="csAdminUser" placeholder="اسم حساب خدمة العملاء (مثال: admin)" style="flex:1;padding:9px 11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e2e8f0">'
+    + '</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
+    +   '<input id="csName" placeholder="اسم خدمة العملاء" style="flex:1;min-width:160px;padding:9px 11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e2e8f0">'
+    +   '<input id="csAvatarFile" type="file" accept="image/*" style="font-size:12px">'
+    +   '<button id="csSave" class="btn" style="padding:9px 14px;border-radius:10px">حفظ</button>'
+    + '</div>'
+    + '<div id="csMsg" style="font-size:12px;color:#94a3b8;margin-bottom:12px"></div>'
+    + '<h4 style="margin:6px 0 8px">صندوق رسائل العملاء</h4>'
+    + '<div id="csInbox" style="display:flex;flex-direction:column;gap:8px"></div>'
+    + '<div id="csThread" style="display:none;margin-top:14px;border-top:1px solid #1e293b;padding-top:12px">'
+    +   '<div id="csThreadHead" style="font-weight:700;margin-bottom:8px"></div>'
+    +   '<div id="csThreadBody" style="max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>'
+    +   '<div style="display:flex;gap:8px">'
+    +     '<input id="csReply" placeholder="اكتب الرد..." style="flex:1;padding:9px 11px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e2e8f0">'
+    +     '<button id="csSend" class="btn" style="padding:9px 14px;border-radius:10px">إرسال</button>'
+    +   '</div>'
+    + '</div>';
+
+  var current = null;
+  var avBuf = '';
+
+  function me(){
+    var v = null;
+    try { var i = document.getElementById('csAdminUser'); if (i && i.value) v = i.value; } catch(e){}
+    if (!v) v = adminUser;
+    if (!v) { try { v = document.getElementById('lgUser').value; } catch(e){} }
+    if (!v) { try { v = localStorage.getItem('cs_admin_user'); } catch(e){} }
+    v = v ? String(v).trim().replace(/^@/,'').toLowerCase() : null;
+    if (v) { adminUser = v; try { localStorage.setItem('cs_admin_user', v); } catch(e){} }
+    return v;
+  }
+
+  function loadSettings(){
+    try {
+      db.collection('chat_users').doc(CS_PEER).get().then(function(d){
+        var v = d.exists ? d.data() : {};
+        if ($('csName') && v.csName) $('csName').value = v.csName;
+        if (v.csUser && $('csAdminUser')) $('csAdminUser').value = v.csUser;
+        $('csMsg').textContent = v.csAvatar ? 'الصورة الحالية محفوظة' : 'الصورة الافتراضية: شعار دردشة';
+      }).catch(function(e){ $('csMsg').textContent = 'تعذر قراءة الإعدادات: ' + (e && e.code || ''); });
+    } catch(e) {}
+  }
+
+  function saveSettings(){
+    var name = $('csName').value.trim();
+    var au = $('csAdminUser');
+    var wanted = au ? String(au.value || '').trim().replace(/^@/,'').toLowerCase() : '';
+    if (!wanted) wanted = CS_RESERVED;
+    if (!/^[a-z0-9._]{3,20}$/.test(wanted)) { $('csMsg').textContent = 'اسم حساب خدمة العملاء غير صالح'; return; }
+    // اسم خدمة العملاء مايتساويش مع اسم أي حساب حقيقي
+    db.collection('usernames').doc(wanted).get().then(function(d){
+      if (d.exists) {
+        $('csMsg').textContent = 'الاسم "' + wanted + '" مستخدم لحساب حقيقي، اختار اسم محجوز زي ' + CS_RESERVED;
+        return;
+      }
+      var patch = { csName: name, csUser: wanted };
+      if (avBuf) patch.csAvatar = avBuf;
+      try { localStorage.setItem('cs_admin_user', wanted); } catch(e) {}
+      if (au) au.value = wanted;
+      adminUser = wanted;
+      db.collection('chat_users').doc(CS_PEER).set(patch, { merge: true })
+        .then(function(){ $('csMsg').textContent = 'تم الحفظ'; renderInbox(); })
+        .catch(function(e){ $('csMsg').textContent = 'فشل الحفظ: ' + (e && e.code || e); });
+    }).catch(function(e){ $('csMsg').textContent = 'تعذر التحقق من الاسم: ' + (e && e.code || e); });
+  }
+
+  function renderInbox(){
+    var box = $('csInbox');
+    if (!box) return;
+    var m = me();
+    if (!m) { box.innerHTML = '<div style="color:#94a3b8;font-size:12px">سجل الدخول الأول</div>'; return; }
+    box.innerHTML = '<div style="color:#94a3b8;font-size:12px">جاري التحميل…</div>';
+    db.collection('chat_users').get().then(function(us){
+      var peers = [];
+      us.forEach(function(d){ if (d.id !== CS_PEER) peers.push(d.id); });
+      if (!peers.length) { box.innerHTML = '<div style="color:#94a3b8;font-size:12px">مفيش رسائل لسه</div>'; return; }
+      var rows = [], pending = peers.length;
+      function done(){
+        if (--pending > 0) return;
+        rows.sort(function(a,b){ return (b.time||0) - (a.time||0); });
+        paint(rows);
+      }
+      function paint(list){
+        if (!list.length) { box.innerHTML = '<div style="color:#94a3b8;font-size:12px">مفيش رسائل لسه</div>'; return; }
+        box.innerHTML = '';
+        list.forEach(function(r){
+          var el = document.createElement('div');
+          el.style.cssText = 'display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:#0b1220;border:1px solid #1e293b;cursor:pointer';
+          el.innerHTML = '<div style="width:34px;height:34px;border-radius:999px;background:#1e293b;overflow:hidden;flex:0 0 34px"><img id="csav_' + esc(r.peer) + '" style="width:100%;height:100%;object-fit:cover;display:none"></div>'
+            + '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">' + esc(r.peer.replace(/^@/,'')) + '</div>'
+            + '<div style="font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.lastMsg) + '</div></div>'
+            + '<div style="font-size:11px;color:#64748b">' + esc(fmt(r.time)) + '</div>'
+            + '<div id="csu_' + esc(r.peer) + '" style="min-width:20px;height:20px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;' + (r.unread > 0 ? 'display:flex' : 'display:none') + ';align-items:center;justify-content:center">' + (r.unread > 9 ? '9+' : String(r.unread||0)) + '</div>';
+          el.onclick = function(){ openThread(r.peer); };
+          box.appendChild(el);
+          db.collection('chat_users').doc(r.peer).get().then(function(d){
+            var v = d.exists ? d.data() : {};
+            if (v.avatar) { var im = document.getElementById('csav_' + r.peer); if (im) { im.src = v.avatar; im.style.display = 'block'; } }
+          }).catch(function(){});
+        });
+      }
+      peers.forEach(function(peer){
+        db.collection('chat_messages').doc(chatId(m, peer)).collection('msgs').get().then(function(s){
+          var msgs = [];
+          s.forEach(function(d){
+            var v = d.data() || {};
+            var txt = v.text || (v.type === 'audio' ? 'رسالة صوتية' : '');
+            msgs.push({ sender: String(v.sender||'').replace(/^@/,'').toLowerCase(), text: txt, time: Date.parse(v.time || 0) || 0 });
+          });
+          if (!msgs.length) return done();
+          msgs.sort(function(a,b){ return a.time - b.time; });
+          var last = msgs[msgs.length-1];
+          var seen = Number(localStorage.getItem('cs_admin_seen_' + peer) || 0) || 0;
+          var n = 0;
+          msgs.forEach(function(x){ if (x.sender === String(m).replace(/^@/,'').toLowerCase()) return; if (x.time > seen) n++; });
+          rows.push({ peer: peer, lastMsg: last.text, time: last.time, unread: n });
+          done();
+        }).catch(function(){ done(); });
+      });
+    }).catch(function(e){ box.innerHTML = '<div style="color:#f87171;font-size:12px">تعذر قراءة الصندوق: ' + esc(e && e.code || '') + '</div>'; });
+  }
+
+  function openThread(peer){
+    current = peer;
+    var m = me();
+    $('csThread').style.display = 'block';
+    $('csThreadHead').textContent = 'محادثة مع ' + peer.replace(/^@/,'');
+    try { localStorage.setItem('cs_admin_seen_' + peer, String(Date.now())); } catch(e) {}
+    db.collection('chat_messages').doc(chatId(m, peer)).collection('msgs').orderBy('time').onSnapshot(function(snap){
+      var body = $('csThreadBody');
+      body.innerHTML = '';
+      snap.forEach(function(d){
+        var v = d.data() || {};
+        var mine = String(v.sender||'').replace(/^@/,'') === m;
+        var row = document.createElement('div');
+        row.style.cssText = 'align-self:' + (mine ? 'flex-end' : 'flex-start') + ';max-width:80%;padding:8px 11px;border-radius:14px;font-size:12.5px;line-height:1.5;'
+          + (mine ? 'background:#6d28d9;color:#fff' : 'background:#1e293b;color:#e2e8f0');
+        row.textContent = v.type === 'audio' ? 'رسالة صوتية' : (v.text || '');
+        body.appendChild(row);
+      });
+      body.scrollTop = body.scrollHeight;
+    }, function(err){ $('csThreadBody').innerHTML = '<div style="color:#f87171;font-size:12px">تعذر قراءة المحادثة: ' + esc(err && err.code || '') + '</div>'; });
+  }
+
+  function sendReply(){
+    var m = me(), text = ($('csReply').value || '').trim();
+    if (!m || !current || !text) return;
+    $('csReply').value = '';
+    db.collection('chat_messages').doc(chatId(m, current)).collection('msgs')
+      .add({ sender: '@' + m, type: 'text', text: text, time: new Date().toISOString(), seen: false })
+      .then(function(){
+        // الرد نفسه اتبعت. تحديث قائمة العميل خطوة تانية مستقلة — لو اترفضت مالهاش لازمة
+        // نعرض للمستخدم رسالة فشل والرسالة وصلت فعلًا.
+        return db.collection('chat_user_lists').doc(current).collection('items').doc('@' + m)
+          .set({ peer: '@' + m, lastMsg: text, time: Date.now() })
+          .catch(function(){});
+      })
+      .then(function(){ $('csMsg').textContent = 'تم الإرسال'; })
+      .catch(function(e){ $('csMsg').textContent = 'فشل الإرسال: ' + (e && e.code || e); });
+  }
+
+  function mount(){
+    var panel = document.getElementById('panel');
+    if (!panel || document.getElementById('csCard')) { return !!document.getElementById('csCard'); }
+    if (panel.classList.contains('hidden')) return false;
+    panel.appendChild(card);
+    try {
+      var au = document.getElementById('csAdminUser');
+      if (au) {
+        au.value = CS_RESERVED;
+        au.addEventListener('change', function(){
+          var v = au.value.trim().replace(/^@/,'').toLowerCase();
+          if (v) { try { localStorage.setItem('cs_admin_user', v); } catch(e){} adminUser = v; renderInbox(); }
+        });
+      }
+    } catch(e) {}
+    loadSettings();
+    // الإعدادات بتتقرا بدري قبل ما فايربيس يرجّع الجلسة، فالقراءة بترجع permission-denied.
+    // بنعيد القراءة أول ما تسجيل الدخول يبقى جاهز.
+    try { auth.onAuthStateChanged(function(u){ if(u) loadSettings(); }); } catch(e) {}
+    renderInbox();
+    return true;
+  }
+
+  try {
+    var lg = document.getElementById('lgUser');
+    if (lg) lg.addEventListener('change', function(){ adminUser = lg.value.trim().replace(/^@/,'').toLowerCase(); });
+    document.addEventListener('change', function(e){
+      if (e.target && e.target.id === 'csAvatarFile') {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var fr = new FileReader();
+        fr.onload = function(){ avBuf = String(fr.result || ''); $('csMsg').textContent = 'صورة جديدة جاهزة للحفظ'; };
+        fr.readAsDataURL(f);
+      }
+      if (e.target && e.target.id === 'csName') { /* noop */ }
+    });
+    document.addEventListener('click', function(e){
+      if (e.target && e.target.id === 'csSave') saveSettings();
+      if (e.target && e.target.id === 'csSend') sendReply();
+    });
+    setInterval(mount, 1200);
+    setTimeout(mount, 400);
+  } catch(e) {}
+})();
+</script>
+
 </body>
 </html>
