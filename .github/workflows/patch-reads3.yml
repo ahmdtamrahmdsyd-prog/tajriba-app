@@ -1,0 +1,67 @@
+name: patch-reads3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/patch-reads3.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: patch-reads3
+  cancel-in-progress: false
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: wait for the apk build to finish
+        run: |
+          for i in $(seq 1 40); do
+            busy=$(curl -s "https://api.github.com/repos/ahmdtamrahmdsyd-prog/tajriba-app/actions/runs?per_page=20" | python3 -c "import sys,json;d=json.load(sys.stdin);print(sum(1 for r in d['workflow_runs'] if r['name']=='build-apk' and r['status'] in ('in_progress','queued')))")
+            echo "build-apk busy=$busy"
+            if [ "$busy" = "0" ]; then break; fi
+            sleep 20
+          done
+      - name: cut the three read polls
+        run: |
+          set -e
+          python3 - <<'PY'
+          import io, json
+          src = 'web/offline.html'
+          s = io.open(src, encoding='utf-8').read()
+          edits = [
+              ("        }, 2500);", "        }, 60000);"),
+              ("            if (!currentUser || CALL) return;\n            try {",
+               "            if (!currentUser || CALL) return;\n            if (document.visibilityState !== 'visible') return;\n            try {"),
+              ("                }, 15000);", "                }, 300000);"),
+              ("            }, 10000);", "            }, 60000);"),
+          ]
+          for before, after in edits:
+              n = s.count(before)
+              print('occurrences', n, repr(before[:44]))
+              assert n == 1, 'expected exactly one occurrence'
+              s = s.replace(before, after)
+          io.open(src, 'w', encoding='utf-8').write(s)
+          io.open('web/web/web/offline.html', 'w', encoding='utf-8').write(s)
+          vp = 'web/v.json'
+          d = json.load(io.open(vp, encoding='utf-8'))
+          d['v'] = '279'
+          d['build'] = '279'
+          io.open(vp, 'w', encoding='utf-8').write(json.dumps(d, separators=(',', ':')))
+          print('patched, v.json', d)
+          PY
+          sha256sum web/offline.html web/web/web/offline.html
+          cat web/v.json
+          git config user.name instinct
+          git config user.email instinct@users.noreply.github.com
+          git add web/offline.html web/web/web/offline.html web/v.json
+          git diff --cached --stat
+          git commit -m "reads: ring poll 2.5s->60s (visible only), deleted-uids poll 15s->5m, presence 10s->60s" || echo nothing
+          git pull --rebase origin main || true
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then echo pushed; break; fi
+            sleep 10
+            git pull --rebase origin main || true
+          done
